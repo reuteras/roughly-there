@@ -1,5 +1,6 @@
 ---
 title: Roughly There
+url: sv/
 ---
 
 # Vet var den andra är, på lika villkor
