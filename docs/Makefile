@@ -1,6 +1,6 @@
 # The site at roughlythere.app, built with Pelican. Dependencies are pinned in uv.lock.
 
-PELICAN = uv run --frozen pelican
+PELICAN = uv run --locked pelican
 
 .PHONY: help publish serve clean
 

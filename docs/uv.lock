@@ -7,7 +7,7 @@ exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for 
 exclude-newer-span = "P7D"
 
 [manifest]
-overrides = [{ name = "pygments", specifier = "==2.21.0" }]
+overrides = [{ name = "pygments", specifier = ">=2.21.0" }]
 
 [[package]]
 name = "anyio"
@@ -207,8 +207,8 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "markdown", specifier = "==3.11.4" },
-    { name = "pelican", specifier = "==4.12.0" },
+    { name = "markdown", specifier = ">=3.11.4" },
+    { name = "pelican", specifier = ">=4.12.0" },
 ]
 
 [[package]]
