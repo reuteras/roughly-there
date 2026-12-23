@@ -1,0 +1,45 @@
+import RoughlyThereCore
+import SwiftUI
+
+struct SettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirmingUnpair = false
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Partner's name", text: Binding(
+                        get: { model.state.partnerName }, set: model.setPartnerName))
+                } header: { Text("Partner's name") } footer: { Text("Stays on this phone.") }
+
+                Section {
+                    let mine = model.state.pair?.myDailyMax ?? 3
+                    Stepper("At most \(mine) a day", value: Binding(get: { mine }, set: { new in
+                        Task { await model.run { try await model.setDailyMax(new) } }
+                    }), in: 0...20)
+                    .disabled(model.busy)
+                    LabeledContent("Applies to both of you", value: String(
+                        localized: "\(model.state.pair?.dailyLimit ?? 0) a day"))
+                } header: { Text("Checks") } footer: {
+                    Text("The lower of your two numbers applies to both, so raising it takes both of you.")
+                }
+
+                Section {
+                    Button("Stop sharing with \(model.partnerName)", role: .destructive) { confirmingUnpair = true }
+                    Button("Delete my account", role: .destructive) { confirmingDelete = true }
+                } footer: { Text("Takes effect at once and erases the shared history. No approval is needed.") }
+            }
+            .navigationTitle("Settings")
+            .confirmationDialog("Stop sharing?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
+                Button("Stop sharing", role: .destructive) { Task { await model.run { try await model.unpair() } } }
+            } message: { Text("Neither of you can check the other after this.") }
+            .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete account", role: .destructive) {
+                    Task { await model.run { try await model.deleteAccount() } }
+                }
+            } message: { Text("Everything about you is removed from the server and this phone.") }
+        }
+    }
+}

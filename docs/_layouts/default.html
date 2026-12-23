@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- biome-ignore lint/a11y/useValidLang: Jekyll fills it in -->
+<html lang="{{ page.lang }}">
+<head>
+{% if page.lang == "sv" %}{% assign root = "/sv" %}{% assign english = page.url | remove_first: "/sv" %}{% assign swedish = page.url %}{% else %}{% assign root = "" %}{% assign english = page.url %}{% assign swedish = page.url | prepend: "/sv" %}{% endif %}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title == site.title %}{{ site.title }}{% else %}{{ page.title }} · {{ site.title }}{% endif %}</title>
+<meta name="description" content="{{ page.description | default: site.description }}">
+<link rel="canonical" href="{{ page.url | absolute_url }}">
+<link rel="alternate" hreflang="en" href="{{ english | absolute_url }}">
+<link rel="alternate" hreflang="sv" href="{{ swedish | absolute_url }}">
+<link rel="alternate" hreflang="x-default" href="{{ english | absolute_url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site.title }}">
+<meta property="og:title" content="{% if page.title == site.title %}{{ site.title }}{% else %}{{ page.title }}{% endif %}">
+<meta property="og:description" content="{{ page.description | default: site.description }}">
+<meta property="og:url" content="{{ page.url | absolute_url }}">
+<meta property="og:image" content="{{ '/assets/social-preview.png' | absolute_url }}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Roughly There: {{ page.description | default: site.description }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{ '/assets/icon.png' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ root }}/"><img src="{{ '/assets/icon.png' | relative_url }}" alt="" width="32" height="32">{{ site.title }}</a>
+  <nav>
+    {%- if page.lang == "sv" %}
+    <a href="/sv/guide">Använda</a>
+    <a href="/sv/build">Bygga</a>
+    <a href="/sv/server">Server</a>
+    <a href="/sv/testflight">TestFlight</a>
+    <a href="/sv/how-it-works">Så fungerar det</a>
+    <a href="{{ english }}" lang="en" hreflang="en">English</a>
+    {%- else %}
+    <a href="/guide">Using it</a>
+    <a href="/build">Build it</a>
+    <a href="/server">Server</a>
+    <a href="/testflight">TestFlight</a>
+    <a href="/how-it-works">How it works</a>
+    <a href="{{ swedish }}" lang="sv" hreflang="sv">Svenska</a>
+    {%- endif %}
+  </nav>
+</header>
+<main>{{ content }}</main>
+<footer>
+  {%- if page.lang == "sv" %}
+  <a href="/sv/privacy">Integritetspolicy</a>
+  <a href="/sv/support">Hjälp</a>
+  {%- else %}
+  <a href="/privacy">Privacy policy</a>
+  <a href="/support">Support</a>
+  {%- endif %}
+</footer>
+</body>
+</html>

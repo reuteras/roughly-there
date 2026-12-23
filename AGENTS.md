@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Instructions for coding agents in this repository. The rules here override the global ones where they differ.
+
+## The parts
+
+| Folder    | What                                                                                                  |
+| --------- | ----------------------------------------------------------------------------------------------------- |
+| `core/`   | Swift package: privacy rules, routes, encryption, API client                                          |
+| `ios/`    | SwiftUI app. `ios/project.yml` is the source: XcodeGen makes the `.xcodeproj`, which is not committed |
+| `server/` | Cloudflare Worker in plain JavaScript. `service.js` has the rules and knows nothing about Cloudflare  |
+| `docs/`   | The site at roughlythere.app (Jekyll), in English and in Swedish under `docs/sv/`                     |
+| `ci/`     | `check_strings.py` (every text translated) and the pinned SwiftLint image                             |
+
+`AnswerBuilder` in `core` is the only code that turns a position into something to share. `docs/how-it-works.md`
+explains the design and what the server can see.
+
+## Checks
+
+Run these before committing. They are what CI runs.
+
+```sh
+pre-commit run --all-files
+(cd server && npm ci && npm test)
+(cd core && swift test -Xswiftc -warnings-as-errors)
+(cd ios && xcodegen generate && xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere \
+    -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build)
+```
+
+- `swift test` needs Xcode, not only the command-line tools. If `xcode-select -p` shows
+  `/Library/Developer/CommandLineTools`, prefix the command with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+- One core test talks to a real server, and is skipped unless `ROUGHLYTHERE_SERVER` is set, for example to
+  `http://127.0.0.1:8080` with `npm start` running in `server/`.
+- Only in CI: Super-linter (`linter.yml`), SwiftLint (in Docker, pinned in `ci/swiftlint/Dockerfile`), the
+  translation check, simulator screenshots, and the site build. To run SwiftLint locally, with Docker running:
+  `docker build -t swiftlint ci/swiftlint && docker run --rm -v "$PWD:$PWD" -w "$PWD" swiftlint lint --strict`.
+- CI builds the app with Xcode 27.3 on GitHub's `xcode-27` image. Use the same Xcode locally, so that both report
+  the same warnings.
+- Warnings fail the build, in Swift and in SwiftLint. Fix them, old ones included.
+
+## Rules
+
+- Every text exists in English and Swedish: `ios/App/en.lproj` and `sv.lproj` for the app, `docs/` and `docs/sv/`
+  for the site. A change to one is a change to both.
+- No dependencies in `core/` or the app: Apple frameworks only. The server's only package is Wrangler, a
+  development tool; nothing from npm runs on Cloudflare.
+- Manifests pin exact versions (`server/package.json`, `docs/Gemfile`), and builds use the lockfiles
+  (`npm ci`, `BUNDLE_FROZEN`). Dependabot proposes every update a week after its release.
+- `.markdownlint.json` is the standard file from dev-docs, plus two rules for the Jekyll pages: `MD041` off,
+  since a page starts with front matter, and `MD025` ignoring the front matter title, which is for the browser tab.
+- Never commit the APNs key (`*.p8`) or anything from `keys/`, `.env` or `.dev.vars`. The key goes to Cloudflare
+  with `npx wrangler secret put`.
+- The only Python is `ci/check_strings.py`, a standard library script that Super-linter checks. There is no
+  `pyproject.toml`, so the global rule to run ruff and mypy with the repo's pinned versions doesn't apply here.
+
+## Bumped by hand
+
+- `CURRENT_PROJECT_VERSION` in `ios/project.yml`, before each upload to TestFlight. `MARKETING_VERSION` for a new
+  release.
+- `Expires` in `docs/.well-known/security.txt`, before 1 December 2027.
+- The Xcode version in `.github/workflows/ci.yml` (`DEVELOPER_DIR`), when the Mac moves to a newer Xcode.
+- `xcodegen` is installed from Homebrew in CI, not pinned. How to pin it is still open in dev-docs.

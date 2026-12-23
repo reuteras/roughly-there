@@ -1,0 +1,43 @@
+---
+title: Privacy policy
+---
+
+# Privacy policy
+
+**Who is responsible:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Last changed:** 23 December 2026.
+
+## What is handled, and why
+
+| Data                                                         | Why                                         | Kept                                              |
+| ------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------------- |
+| A random user ID, a public key and a scrambled sign-in token | To know which phone is which                | Until you delete your account                     |
+| Who you are paired with, your time zone and your daily limit | To apply the shared rules                   | Until you unpair or delete your account           |
+| Apple's address for notifications to your phone              | To tell you about checks                    | Until it stops working or you delete your account |
+| When checks were made and answered                           | To show both of you the history             | 30 days, or until you unpair                      |
+| Answers, encrypted                                           | To deliver them to your partner             | 30 days, or until you unpair                      |
+| A stored status, encrypted                                   | To answer when your phone cannot be reached | At most 24 hours                                  |
+
+Answers can hold a position, a place name or a message. They are encrypted on your phone, and only you and your partner can read them.
+Your IP address is used briefly in memory to stop abuse, and is not stored by the app's server. Deleted data can be recovered from Cloudflare's automatic backups for up to 30 days, after which it is gone.
+
+Your places, routes, settings and your partner's name stay on your phone.
+
+## Who else is involved
+
+- **Your partner** sees your answers.
+- **Apple** delivers notifications, which hold no names or positions, and provides maps and address search under its own privacy policy.
+- **Cloudflare** runs the server and stores its data, and sees your IP address, under its own privacy policy.
+
+Nothing is sold, used for advertising or used to track you.
+
+## Your choices
+
+You can lower what you share, turn off location, unpair or delete your account in the app at any time. Deleting takes effect at once in the app, and within 30 days in backups.
+
+The data is handled to provide the service you ask for when you pair (a contract, in the terms of the GDPR). The protection
+against abuse rests on a legitimate interest in keeping the service running. You can ask for a copy or correction of your data at the
+address above, and complain to your data protection authority.
+
+## Children
+
+The app is not meant for children under 16.

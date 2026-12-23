@@ -1,0 +1,105 @@
+import Foundation
+
+public struct Point: Codable, Hashable, Sendable {
+    public var latitude: Double
+    public var longitude: Double
+
+    public init(latitude: Double, longitude: Double) {
+        self.latitude = latitude
+        self.longitude = longitude
+    }
+
+    static let metersPerDegree = 111_320.0
+
+    public func distance(to other: Point) -> Double {
+        let toRadians = Double.pi / 180
+        let dLat = (other.latitude - latitude) * toRadians
+        let dLon = (other.longitude - longitude) * toRadians
+        let h = pow(sin(dLat / 2), 2)
+            + cos(latitude * toRadians) * cos(other.latitude * toRadians) * pow(sin(dLon / 2), 2)
+        return 2 * 6_371_000 * asin(min(1, sqrt(h)))
+    }
+
+    /// Distance to a straight segment. Accurate enough for a city-sized route.
+    func distance(toSegmentFrom a: Point, to b: Point) -> Double {
+        let scale = cos(latitude * .pi / 180)
+        func local(_ p: Point) -> (x: Double, y: Double) {
+            ((p.longitude - longitude) * scale * Self.metersPerDegree,
+                (p.latitude - latitude) * Self.metersPerDegree)
+        }
+        let (p, q) = (local(a), local(b))
+        let (dx, dy) = (q.x - p.x, q.y - p.y)
+        let length = dx * dx + dy * dy
+        let t = length == 0 ? 0 : max(0, min(1, -(p.x * dx + p.y * dy) / length))
+        return hypot(p.x + t * dx, p.y + t * dy)
+    }
+}
+
+/// A position as the phone measured it. Never leaves the phone as is, unless
+/// the owner chose `Precision.exact`.
+public struct Fix: Codable, Hashable, Sendable {
+    public var point: Point
+    public var accuracy: Double
+    public var date: Date
+
+    public init(point: Point, accuracy: Double, date: Date) {
+        self.point = point
+        self.accuracy = accuracy
+        self.date = date
+    }
+}
+
+/// How much of a position to share, finest first.
+public enum Precision: String, Codable, CaseIterable, Comparable, Sendable {
+    case exact, block, neighbourhood, city, region, nothing
+
+    /// Side of the grid square, or nil when there is no square.
+    public var cellMeters: Double? {
+        switch self {
+        case .exact, .nothing: nil
+        case .block: 500
+        case .neighbourhood: 2_000
+        case .city: 10_000
+        case .region: 50_000
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .exact: String(localized: "Exact position", bundle: Texts.bundle)
+        case .block: String(localized: "Within 500 m", bundle: Texts.bundle)
+        case .neighbourhood: String(localized: "Within 2 km", bundle: Texts.bundle)
+        case .city: String(localized: "Within 10 km", bundle: Texts.bundle)
+        case .region: String(localized: "Within 50 km", bundle: Texts.bundle)
+        case .nothing: String(localized: "No position", bundle: Texts.bundle)
+        }
+    }
+
+    private var rank: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+
+    public static func < (lhs: Precision, rhs: Precision) -> Bool {
+        lhs.rank < rhs.rank
+    }
+}
+
+/// A square of a fixed, worldwide grid. Asking again inside the same square gives
+/// the same answer, so repeated checks cannot be averaged into a finer position.
+public struct Area: Codable, Hashable, Sendable {
+    public var center: Point
+    public var sizeMeters: Double
+
+    public init(center: Point, sizeMeters: Double) {
+        self.center = center
+        self.sizeMeters = sizeMeters
+    }
+
+    public init(containing point: Point, sizeMeters: Double) {
+        let latStep = sizeMeters / Point.metersPerDegree
+        let latitude = min(89, max(-89, (floor(point.latitude / latStep) + 0.5) * latStep))
+        // Taken from the row, not the point, so that everyone in a row shares its columns.
+        let lonStep = latStep / cos(latitude * .pi / 180)
+        let longitude = (floor(point.longitude / lonStep) + 0.5) * lonStep
+        self.init(center: Point(latitude: latitude, longitude: min(180, max(-180, longitude))),
+            sizeMeters: sizeMeters)
+    }
+}

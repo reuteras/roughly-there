@@ -1,0 +1,154 @@
+const HOSTS = {
+  production: "https://api.push.apple.com",
+  sandbox: "https://api.sandbox.push.apple.com",
+};
+
+// Lock screens are public, so no names, places or positions here. The phone shows these texts
+// in its own language, from ios/App/*.lproj/Localizable.strings.
+const MESSAGES = {
+  check: {
+    aps: {
+      alert: {
+        "title-loc-key": "Location check",
+        "loc-key": "Your partner asked where you are.",
+      },
+      sound: "default",
+      category: "CHECK",
+      "content-available": 1,
+    },
+  },
+  answer: {
+    aps: {
+      alert: {
+        "title-loc-key": "Answer",
+        "loc-key": "Your check has an answer.",
+      },
+      category: "ANSWER",
+    },
+  },
+  joined: {
+    aps: {
+      alert: {
+        "title-loc-key": "Your invite was used",
+        "loc-key": "Open the app to approve or turn down.",
+      },
+      sound: "default",
+      category: "PAIR",
+    },
+  },
+  approved: {
+    aps: {
+      alert: {
+        "title-loc-key": "You are paired",
+        "loc-key": "Your partner approved you.",
+      },
+      category: "PAIR",
+    },
+  },
+};
+
+const base64url = (bytes) => Buffer.from(bytes).toString("base64url");
+
+/** `fetch` must speak HTTP/2, which Cloudflare's does and Node's does not. */
+export function createApns({
+  key,
+  keyId,
+  teamId,
+  topic,
+  cache,
+  fetch = globalThis.fetch,
+  now = Date.now,
+}) {
+  async function bearer() {
+    // Apple wants a token reused for 20 to 60 minutes.
+    const saved = await cache.get();
+    if (
+      saved &&
+      saved.keyId === keyId &&
+      saved.teamId === teamId &&
+      now() - saved.at < 40 * 60 * 1000
+    )
+      return saved.value;
+    const der = Buffer.from(key.replace(/-----[^-]+-----|\s/g, ""), "base64");
+    const algorithm = { name: "ECDSA", namedCurve: "P-256", hash: "SHA-256" };
+    const privateKey = await crypto.subtle.importKey(
+      "pkcs8",
+      der,
+      algorithm,
+      false,
+      ["sign"],
+    );
+    const unsigned = [
+      { alg: "ES256", kid: keyId },
+      { iss: teamId, iat: Math.floor(now() / 1000) },
+    ]
+      .map((part) => base64url(JSON.stringify(part)))
+      .join(".");
+    const signature = await crypto.subtle.sign(
+      algorithm,
+      privateKey,
+      Buffer.from(unsigned),
+    );
+    const value = `${unsigned}.${base64url(signature)}`;
+    await cache.set({ at: now(), keyId, teamId, value });
+    return value;
+  }
+
+  async function send(env, token, payload) {
+    const response = await fetch(`${HOSTS[env]}/3/device/${token}`, {
+      method: "POST",
+      headers: {
+        authorization: `bearer ${await bearer()}`,
+        "apns-topic": topic,
+        "apns-push-type": "alert",
+        "apns-priority": "10",
+        // A check is dead after 15 minutes, so is its notification.
+        "apns-expiration": String(Math.floor(now() / 1000) + 15 * 60),
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const text = await response.text();
+    let reason;
+    try {
+      ({ reason } = JSON.parse(text));
+    } catch {
+      /* no reason given */
+    }
+    return { status: response.status, reason };
+  }
+
+  return {
+    async push({ token, env, kind, checkId }) {
+      const { status, reason } = await send(env, token, {
+        ...MESSAGES[kind],
+        checkId,
+      });
+      if (status === 200) return { ok: true };
+      if (status === 410 || reason === "BadDeviceToken")
+        return { unregistered: true };
+      throw new Error(`APNs answered ${status} ${reason ?? ""}`);
+    },
+
+    /** Sends to a device that does not exist. Apple checks the key before the device. */
+    async check() {
+      const result = {};
+      for (const env of ["sandbox", "production"]) {
+        try {
+          const { status, reason } = await send(
+            env,
+            "0".repeat(64),
+            MESSAGES.answer,
+          );
+          result[env] =
+            reason === "BadDeviceToken"
+              ? "ok"
+              : `${status} ${reason ?? ""}`.trim();
+        } catch (error) {
+          result[env] = `could not reach Apple: ${error.message}`;
+        }
+      }
+      return result;
+    },
+  };
+}

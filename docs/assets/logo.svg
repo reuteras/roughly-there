@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 500" role="img" aria-label="Roughly There">
+  <circle cx="250" cy="250" r="250" fill="#f4a261" />
+  <circle cx="510" cy="250" r="250" fill="#74c6be" />
+  <path d="M380 36.5a250 250 0 0 1 0 427a250 250 0 0 1 0-427z" fill="#fffaf0" />
+</svg>

@@ -1,0 +1,327 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { beforeEach, test } from "node:test";
+import {
+  CHECK_TTL,
+  createService,
+  HISTORY_TTL,
+  INVITE_TTL,
+  LIVE_GRACE,
+} from "../src/service.js";
+import { openStore } from "./store.js";
+
+const KEY = Buffer.alloc(32, 7).toString("base64");
+const SECRET = Buffer.from("ciphertext").toString("base64");
+const HOUR = 3_600_000;
+const code = (expected) => (error) => error.code === expected;
+
+let clock, pushes, pushResult, service, anna, bo;
+
+function newUser() {
+  const { token } = service.register({ publicKey: KEY });
+  // Read afresh on use, as each request does.
+  return () => service.authenticate(token);
+}
+
+function pairUp() {
+  const { inviteId } = service.createInvite(anna(), {
+    timeZone: "Europe/Stockholm",
+  });
+  service.acceptInvite(bo(), inviteId);
+  return service.approvePair(anna(), { partnerId: bo().id });
+}
+
+/** Lets Bo be notified, without which a stored status is never released. */
+function connectPhone() {
+  service.setDevice(bo(), {
+    apnsToken: "ab".repeat(32),
+    environment: "sandbox",
+  });
+}
+
+const settled = () => new Promise(setImmediate);
+
+beforeEach(() => {
+  clock = Date.parse("2026-12-22T12:00:00Z");
+  pushes = [];
+  pushResult = { ok: true };
+  service = createService({
+    store: openStore(),
+    now: () => clock,
+    push: async (message) => {
+      pushes.push(message);
+      return pushResult;
+    },
+  });
+  anna = newUser();
+  bo = newUser();
+});
+
+test("an invite works once, and not after it expires", () => {
+  const { inviteId } = service.createInvite(anna(), {
+    timeZone: "Europe/Stockholm",
+  });
+  clock += INVITE_TTL;
+  assert.throws(
+    () => service.acceptInvite(bo(), inviteId),
+    code("invite_not_found"),
+  );
+  assert.equal(pairUp().paired, true);
+  assert.throws(
+    () => service.createInvite(anna(), { timeZone: "UTC" }),
+    code("already_paired"),
+  );
+});
+
+test("nobody can pair with themselves", () => {
+  const { inviteId } = service.createInvite(anna(), { timeZone: "UTC" });
+  assert.throws(
+    () => service.acceptInvite(anna(), inviteId),
+    code("bad_request"),
+  );
+});
+
+test("the lower maximum applies to both, whoever set it", () => {
+  pairUp();
+  service.setDailyMax(anna(), { dailyMax: 10 });
+  assert.equal(service.pairState(anna()).dailyLimit, 3);
+  service.setDailyMax(bo(), { dailyMax: 1 });
+  assert.equal(service.pairState(anna()).dailyLimit, 1);
+  assert.equal(service.pairState(bo()).dailyLimit, 1);
+});
+
+test("checks run out, separately per person, and return at local midnight", () => {
+  pairUp();
+  service.setDailyMax(anna(), { dailyMax: 1 });
+  const { id } = service.createCheck(anna());
+  service.answerCheck(bo(), id, { answer: SECRET });
+  assert.throws(() => service.createCheck(anna()), code("daily_limit"));
+  assert.equal(service.pairState(bo()).remaining, 1);
+  clock = Date.parse("2026-12-22T22:59:00Z");
+  assert.throws(() => service.createCheck(anna()), code("daily_limit"));
+  clock = Date.parse("2026-12-22T23:01:00Z"); // 00:01 in Stockholm
+  assert.equal(service.createCheck(anna()).state, "pending");
+});
+
+test("every check notifies the person checked", async () => {
+  pairUp();
+  service.setDevice(bo(), {
+    apnsToken: "ab".repeat(32),
+    environment: "sandbox",
+  });
+  const { id } = service.createCheck(anna());
+  await new Promise(setImmediate);
+  assert.deepEqual(pushes, [
+    { token: "ab".repeat(32), env: "sandbox", kind: "check", checkId: id },
+  ]);
+});
+
+test("only the person checked can answer, and only once", () => {
+  pairUp();
+  const { id } = service.createCheck(anna());
+  assert.throws(
+    () => service.answerCheck(anna(), id, { answer: SECRET }),
+    code("check_not_found"),
+  );
+  service.answerCheck(bo(), id, { answer: SECRET });
+  assert.throws(
+    () => service.answerCheck(bo(), id, { answer: SECRET }),
+    code("check_closed"),
+  );
+  assert.equal(service.getCheck(anna(), id).answer, SECRET);
+  assert.equal(
+    service.getCheck(bo(), id).answer,
+    SECRET,
+    "they see what was shown",
+  );
+});
+
+test("strangers cannot read a check", () => {
+  pairUp();
+  const { id } = service.createCheck(anna());
+  const stranger = newUser();
+  assert.throws(
+    () => service.getCheck(stranger(), id),
+    code("check_not_found"),
+  );
+  assert.deepEqual(service.listChecks(stranger()), []);
+});
+
+test("a stored status is released by a check, and only after the phone had its chance", async () => {
+  pairUp();
+  connectPhone();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  assert.ok(!JSON.stringify(service.pairState(anna())).includes(SECRET));
+  const { id } = service.createCheck(anna());
+  await settled();
+  assert.equal(service.getCheck(anna(), id).state, "pending");
+  clock += LIVE_GRACE;
+  const check = service.getCheck(anna(), id);
+  assert.deepEqual(
+    [check.state, check.source, check.answer],
+    ["answered", "status", SECRET],
+  );
+  assert.equal(service.listChecks(bo()).length, 1, "it is still in their log");
+});
+
+test("a cleared or expired status is never released", async () => {
+  pairUp();
+  connectPhone();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + 5000 });
+  const { id } = service.createCheck(anna());
+  await settled();
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), id).state, "pending");
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  service.clearStatus(bo());
+  assert.equal(service.getCheck(anna(), id).state, "pending");
+});
+
+test("one check at a time, and an unanswered one expires", () => {
+  pairUp();
+  const { id } = service.createCheck(anna());
+  assert.throws(() => service.createCheck(anna()), code("check_pending"));
+  clock += CHECK_TTL;
+  assert.throws(
+    () => service.answerCheck(bo(), id, { answer: SECRET }),
+    code("check_closed"),
+  );
+  assert.equal(service.createCheck(anna()).state, "pending");
+  assert.equal(
+    service.pairState(anna()).remaining,
+    1,
+    "unanswered checks count too",
+  );
+});
+
+test("either person can leave at once, and it erases the history", () => {
+  pairUp();
+  service.setStatus(anna(), { status: SECRET, expiresAt: clock + HOUR });
+  service.createCheck(anna());
+  service.unpair(bo());
+  assert.equal(service.pairState(anna()).paired, false);
+  assert.deepEqual(service.listChecks(anna()), []);
+  assert.equal(anna().status, null);
+});
+
+test("deleting an account frees the partner and drops both statuses", () => {
+  pairUp();
+  service.setStatus(anna(), { status: SECRET, expiresAt: clock + HOUR });
+  service.deleteAccount(bo());
+  assert.throws(() => bo(), code("unauthorized"));
+  assert.equal(service.pairState(anna()).paired, false);
+  assert.equal(anna().status, null);
+});
+
+test("history is removed after 30 days", () => {
+  pairUp();
+  service.createCheck(anna());
+  clock += HISTORY_TTL;
+  service.cleanUp();
+  assert.deepEqual(service.listChecks(anna()), []);
+});
+
+test("nothing is shared until the inviter approves who joined", async () => {
+  service.setDevice(anna(), {
+    apnsToken: "cd".repeat(32),
+    environment: "sandbox",
+  });
+  const { inviteId } = service.createInvite(anna(), { timeZone: "UTC" });
+  const joined = service.acceptInvite(bo(), inviteId);
+  assert.deepEqual([joined.paired, joined.waiting], [false, "partnerApproval"]);
+  assert.equal(service.pairState(anna()).waiting, "yourApproval");
+  await settled();
+  assert.deepEqual(
+    pushes.map(({ kind }) => kind),
+    ["joined"],
+  );
+
+  for (const person of [anna, bo]) {
+    assert.throws(() => service.createCheck(person()), code("not_paired"));
+    assert.throws(
+      () =>
+        service.setStatus(person(), {
+          status: SECRET,
+          expiresAt: clock + HOUR,
+        }),
+      code("not_paired"),
+    );
+  }
+  assert.throws(
+    () => service.approvePair(bo(), { partnerId: anna().id }),
+    code("nobody_waiting"),
+    "the one who joined cannot approve",
+  );
+  assert.throws(
+    () => service.approvePair(anna(), { partnerId: newUser()().id }),
+    code("nobody_waiting"),
+    "only the person who was shown can be approved",
+  );
+  assert.equal(
+    service.approvePair(anna(), { partnerId: bo().id }).paired,
+    true,
+  );
+  assert.equal(service.createCheck(bo()).state, "pending");
+});
+
+test("the inviter can turn someone down and invite again", () => {
+  const { inviteId } = service.createInvite(anna(), { timeZone: "UTC" });
+  const stranger = newUser();
+  service.acceptInvite(stranger(), inviteId);
+  service.unpair(anna());
+  assert.deepEqual(service.pairState(stranger()), { paired: false });
+  assert.equal(pairUp().paired, true);
+});
+
+test("someone who is never approved does not block either person forever", () => {
+  const { inviteId } = service.createInvite(anna(), { timeZone: "UTC" });
+  service.acceptInvite(bo(), inviteId);
+  clock += INVITE_TTL;
+  service.cleanUp();
+  assert.deepEqual(service.pairState(anna()), { paired: false });
+  pairUp();
+  clock += INVITE_TTL;
+  service.cleanUp();
+  assert.equal(service.pairState(anna()).paired, true);
+});
+
+test("no stored status is released when the notification did not get through", async () => {
+  pairUp();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  const first = service.createCheck(anna()).id; // no phone to notify
+  await settled();
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), first).state, "pending");
+
+  clock += CHECK_TTL;
+  connectPhone();
+  pushResult = { unregistered: true }; // the app was removed
+  const second = service.createCheck(anna()).id;
+  await settled();
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), second).state, "pending");
+});
+
+test("declining late, or looking, does not release the stored status", async () => {
+  pairUp();
+  connectPhone();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  const { id } = service.createCheck(anna());
+  await settled();
+  clock += LIVE_GRACE * 2;
+  assert.equal(service.listChecks(bo())[0].state, "pending");
+  const decline = Buffer.from("not available").toString("base64");
+  service.answerCheck(bo(), id, { answer: decline });
+  const seen = service.getCheck(anna(), id);
+  assert.deepEqual([seen.source, seen.answer], ["live", decline]);
+});
+
+test("a database from the first version is updated", () => {
+  const db = new DatabaseSync(":memory:");
+  openStore(db);
+  db.exec("ALTER TABLE pairs DROP COLUMN approved");
+  db.exec("ALTER TABLE checks DROP COLUMN notified");
+  const store = openStore(db);
+  assert.deepEqual(store.all("SELECT approved FROM pairs"), []);
+  assert.deepEqual(store.all("SELECT notified FROM checks"), []);
+});

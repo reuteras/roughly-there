@@ -1,0 +1,13 @@
+// The website: a Cloudflare Worker with static files only (no code). Settings: README.md.
+{
+  "name": "roughlythere-site",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./_site",
+    "not_found_handling": "404-page",
+  },
+  // Only on the domain. A deploy overrides the dashboard.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "roughlythere.app", "custom_domain": true }],
+}

@@ -1,0 +1,108 @@
+import CoreLocation
+import RoughlyThereCore
+
+@MainActor
+final class LocationService: NSObject, CLLocationManagerDelegate {
+    enum Event { case left(UUID), arrived(UUID), passed(UUID) }
+
+    var onEvent: (Event) -> Void = { _ in }
+    var onAuthorization: (CLAuthorizationStatus) -> Void = { _ in }
+
+    private let manager = CLLocationManager()
+    private var waiting: [UUID: CheckedContinuation<Fix?, Never>] = [:]
+
+    override init() {
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        // Without this, a check that wakes the app would get no position.
+        manager.allowsBackgroundLocationUpdates = true
+    }
+
+    var status: CLAuthorizationStatus { manager.authorizationStatus }
+
+    /// iOS shows "While Using" first, and "Always" only when asked again.
+    func askPermission(always: Bool) {
+        if always, status == .authorizedWhenInUse {
+            manager.requestAlwaysAuthorization()
+        } else if status == .notDetermined {
+            manager.requestWhenInUseAuthorization()
+        }
+    }
+
+    func currentFix(timeout: Duration = .seconds(10)) async -> Fix? {
+        guard status == .authorizedAlways || status == .authorizedWhenInUse else { return nil }
+        if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -30, recent.horizontalAccuracy >= 0,
+            recent.horizontalAccuracy < 100 { return Self.fix(recent) }
+        let id = UUID()
+        return await withCheckedContinuation { continuation in
+            waiting[id] = continuation
+            manager.requestLocation()
+            Task {
+                try? await Task.sleep(for: timeout)
+                let last = manager.location.map(Self.fix)
+                waiting.removeValue(forKey: id)?.resume(returning: last)
+            }
+        }
+    }
+
+    func watch(_ regions: [WatchedRegion]) {
+        let wanted = status == .authorizedAlways ? Array(regions.prefix(WatchedRegion.limit)) : []
+        let current = manager.monitoredRegions.compactMap { $0 as? CLCircularRegion }
+        let matches = { (old: CLCircularRegion, new: WatchedRegion) in
+            old.identifier == new.identifier && old.radius == new.radius
+                && old.center.latitude == new.center.latitude && old.center.longitude == new.center.longitude
+        }
+        for old in current where !wanted.contains(where: { matches(old, $0) }) { manager.stopMonitoring(for: old) }
+        for new in wanted where !current.contains(where: { matches($0, new) }) {
+            let region = CLCircularRegion(center: new.center.coordinate, radius: new.radius, identifier: new.identifier)
+            region.notifyOnExit = new.kind == .place
+            manager.startMonitoring(for: region)
+        }
+    }
+
+    private static func fix(_ location: CLLocation) -> Fix {
+        Fix(point: Point(location.coordinate), accuracy: location.horizontalAccuracy, date: location.timestamp)
+    }
+
+    private func finish(_ fix: Fix?) {
+        let all = waiting
+        waiting = [:]
+        all.values.forEach { $0.resume(returning: fix) }
+    }
+
+    // CLLocationManager calls its delegate on the thread that made it: the main one.
+    nonisolated func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        MainActor.assumeIsolated { finish(locations.last.map(Self.fix)) }
+    }
+
+    nonisolated func locationManager(_: CLLocationManager, didFailWithError _: Error) {
+        MainActor.assumeIsolated { finish(nil) }
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        MainActor.assumeIsolated { onAuthorization(manager.authorizationStatus) }
+    }
+
+    nonisolated func locationManager(_: CLLocationManager, didEnterRegion region: CLRegion) {
+        MainActor.assumeIsolated {
+            guard let (kind, id) = WatchedRegion.parse(region.identifier) else { return }
+            onEvent(kind == .place ? .arrived(id) : .passed(id))
+        }
+    }
+
+    nonisolated func locationManager(_: CLLocationManager, didExitRegion region: CLRegion) {
+        MainActor.assumeIsolated {
+            guard let (kind, id) = WatchedRegion.parse(region.identifier), kind == .place else { return }
+            onEvent(.left(id))
+        }
+    }
+}
+
+extension Point {
+    init(_ coordinate: CLLocationCoordinate2D) {
+        self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
+    }
+
+    var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+}

@@ -1,0 +1,177 @@
+---
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Runs everything, the app included, for example to check the Mac build after a push to main.
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # The app job needs a Mac runner, so it runs only when a pull request changes what it builds or tests.
+  # A push to main skips it, since the pull request already tested that code.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          case $EVENT in
+            workflow_dispatch) app=true ;;
+            pull_request)
+              if git diff --name-only "$BASE...HEAD" | grep -E '^(core|ios|server|ci)/|^\.github/workflows/ci\.yml$' > /dev/null; then
+                app=true
+              else
+                app=false
+              fi
+              ;;
+            *) app=false ;;
+          esac
+          echo "app=$app" | tee -a "$GITHUB_OUTPUT"
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci && npm test
+        working-directory: server
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The Ruby that Cloudflare builds with, so that what fails there fails here first.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+          working-directory: docs
+      - name: Build, and check that Cloudflare's files are there
+        working-directory: docs
+        env:
+          BUNDLE_FROZEN: "true"
+          BUNDLE_PATH: ${{ runner.temp }}/gems
+          JEKYLL_ENV: production
+        run: |
+          bundle install
+          bundle exec jekyll build --strict_front_matter
+          for file in index.html 404.html privacy.html _headers _redirects .well-known/security.txt; do
+            test -f "_site/$file"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: docs/_site
+          include-hidden-files: true
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    # The newest Xcode GitHub offers. The image's default is older, so pick the same version as the Mac
+    # the app is built on, to get the same warnings. The image lists its versions in
+    # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Core tests, against a real server
+        run: |
+          cd server
+          npm ci
+          npx wrangler dev --port 8099 --persist-to "$RUNNER_TEMP/db" &
+          server=$!
+          cd ..
+          curl -s --fail --retry 40 --retry-connrefused --retry-delay 1 http://127.0.0.1:8099/health
+          cd core
+          status=0
+          ROUGHLYTHERE_SERVER=http://127.0.0.1:8099 swift test -Xswiftc -warnings-as-errors || status=$?
+          kill $server
+          exit $status
+      - name: Build the app
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES -quiet build
+      - name: Every text is translated
+        run: python3 ci/check_strings.py "$RUNNER_TEMP/build"
+      - name: Screenshots
+        run: |
+          device=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+          for language in en sv; do
+            mkdir -p "screenshots/$language"
+            for screen in pairing approve home private sharing place route history settings; do
+              SIMCTL_CHILD_DEMO=$screen xcrun simctl launch --terminate-running-process \
+                "$device" net.reuteras.roughlythere -AppleLanguages "($language)" -AppleLocale "${language}_SE"
+              # The first start is slow, and maps are fetched.
+              case $screen in pairing | home | place) sleep 12 ;; *) sleep 5 ;; esac
+              xcrun simctl io "$device" screenshot "screenshots/$language/$screen.png"
+            done
+          done
+          # A screen that hangs is almost empty, and so compresses to very little.
+          blank=$(find screenshots -name '*.png' -size -100k)
+          if [ -n "$blank" ]; then echo "::error::Blank screens: $blank"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+
+  # The required check (ruleset required-checks) that Dependabot auto-merge
+  # waits for. The app job may be skipped, the others must succeed.
+  checks-passed:
+    name: Checks passed
+    if: always()
+    needs: [changes, server, docs, app]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check job results
+        env:
+          RESULTS: ${{ needs.changes.result }} ${{ needs.server.result }} ${{ needs.docs.result }}
+          APP: ${{ needs.app.result }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != "success" ]; then
+              echo "A job ended with: $result"
+              exit 1
+            fi
+          done
+          if [ "$APP" != "success" ] && [ "$APP" != "skipped" ]; then
+            echo "The app job ended with: $APP"
+            exit 1
+          fi

@@ -1,0 +1,68 @@
+---
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  super-linter:
+    name: Super-linter
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      # Report each linter as a commit status on the pull request.
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Super-linter needs the history to work out which files changed.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Super-linter
+        uses: super-linter/super-linter/slim@2da136927bd4a73596db63044b504547c62cb854 # v9.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEFAULT_BRANCH: main
+          # Pull requests lint only the files they change. A push to main lints everything.
+          VALIDATE_ALL_CODEBASE: ${{ github.event_name != 'pull_request' }}
+          # The same markdownlint rules as the pre-commit hook. The path is relative to .github/linters.
+          MARKDOWN_CONFIG_FILE: ../../.markdownlint.json
+          # Prettier and Biome format disagree on JSON (spaces vs tabs); Prettier already checks
+          # Markdown here, so it is the one formatter. Biome lint still runs.
+          VALIDATE_BIOME_FORMAT: false
+          # As in the dev-docs templates: the hook revs are written by `pre-commit autoupdate --freeze`,
+          # in a format Prettier rejects. yamllint still checks the YAML.
+          VALIDATE_YAML_PRETTIER: false
+          # Jekyll templates are not valid HTML until they are built, and the npm lock file is generated.
+          FILTER_REGEX_EXCLUDE: (docs/_layouts/.*|server/package-lock\.json)
+
+  swiftlint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The official SwiftLint image is pinned by tag and digest in ci/swiftlint/Dockerfile,
+      # where Dependabot updates it.
+      - name: Build SwiftLint image
+        run: docker build --tag swiftlint ci/swiftlint
+
+      - name: SwiftLint
+        # Warnings fail the job too. Findings show up as annotations on the pull request.
+        # The workspace is mounted at the same path so the annotations point at the right files.
+        # The image runs swiftlint as its entrypoint, as the non-root user nobody (hence --no-cache).
+        run: >-
+          docker run --rm
+          --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE"
+          --workdir "$GITHUB_WORKSPACE"
+          swiftlint lint --strict --no-cache --reporter github-actions-logging

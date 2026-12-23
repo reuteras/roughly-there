@@ -1,0 +1,226 @@
+import MapKit
+import RoughlyThereCore
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(AppModel.self) private var model
+    @State private var editingPrivateTime = AppDelegate.demo == "private"
+
+    @State private var now = Date()
+
+    private var period: PrivateTime? { model.settings.activePrivateTime(at: max(now, Date())) }
+    private var latest: Check? { model.checks.first { $0.direction == .outgoing } }
+    private var waitingForMe: [Check] { model.checks.filter { $0.direction == .incoming && $0.state == .pending } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                PermissionSection()
+
+                ForEach(waitingForMe) { check in
+                    Section("\(model.partnerName) asks where you are") {
+                        Button("Share now") { Task { await model.handleAction("SHARE", check: check.id) } }
+                        Button("Not available") { Task { await model.handleAction("DECLINE", check: check.id) } }
+                    }
+                }
+
+                Section {
+                    if let latest { LatestCheck(check: latest) }
+                    Button { Task { await model.run { try await model.checkPartner() } } } label: {
+                        Label("Check where \(model.partnerName) is", systemImage: "location.magnifyingglass")
+                    }
+                    .disabled(model.busy || latest?.state == .pending || model.state.pair?.remaining == 0)
+                } header: {
+                    Text(model.partnerName)
+                } footer: {
+                    if let left = model.state.pair?.remaining, let limit = model.state.pair?.dailyLimit {
+                        Text("\(left) of \(limit) left today. \(model.partnerName) is told about each check.")
+                    }
+                }
+
+                Section {
+                    if let period {
+                        LabeledContent("Message", value: period.message)
+                        LabeledContent("Shows", value: period.precision.title)
+                        LabeledContent("Until") { Text(period.end, format: .dateTime.weekday().hour().minute()) }
+                        Button("End private time") { model.update { $0.privateTime = nil } }
+                    } else {
+                        Button { editingPrivateTime = true } label: { Label("Start private time", systemImage: "moon") }
+                    }
+                } header: {
+                    Text("Private time")
+                } footer: {
+                    if period == nil {
+                        Text("Share a message of your choice, and less detail than usual, for a while.")
+                    }
+                }
+            }
+            .navigationTitle("Now")
+            .refreshable { await model.refresh() }
+            .task(id: period) {
+                // Redraw when private time ends.
+                guard let period else { return }
+                try? await Task.sleep(for: .seconds(max(0, period.end.timeIntervalSinceNow)))
+                if !Task.isCancelled { now = max(period.end, Date()) }
+            }
+            .sheet(isPresented: $editingPrivateTime) { PrivateTimeEditor() }
+            .task(id: latest?.state == .pending ? latest?.id : nil) {
+                if let latest, latest.state == .pending { await model.follow(latest.id) }
+            }
+        }
+    }
+}
+
+private struct LatestCheck: View {
+    @Environment(AppModel.self) private var model
+    let check: Check
+
+    var body: some View {
+        switch check.state {
+        case .pending:
+            Label { Text("Waiting for an answer") } icon: { ProgressView() }
+        case .expired:
+            Text("No answer. The phone may be off or without signal.").foregroundStyle(.secondary)
+        case .answered:
+            if let answer = model.answer(to: check) {
+                AnswerView(answer: answer)
+            } else {
+                Text("This answer cannot be read on this phone.").foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct AnswerView: View {
+    let answer: Answer
+    var showsMap = true
+
+    var body: some View {
+        // Redrawn each minute, because "On route" stops being true.
+        TimelineView(.everyMinute) { context in
+            let text = AnswerText(answer, now: context.date)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(text.title).font(.headline)
+                if !text.detail.isEmpty { Text(text.detail).font(.subheadline).foregroundStyle(.secondary) }
+                if showsMap { map }
+            }
+        }
+    }
+
+    @ViewBuilder private var map: some View {
+        switch answer.content {
+        case .area(let area), .privateTime(_, .some(let area)):
+            Map(initialPosition: region(area.center, meters: area.sizeMeters * 1.6)) {
+                // A square and no pin: a pin would look like an exact position.
+                MapPolygon(coordinates: area.corners)
+                    .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
+            }
+            .frame(height: 220).clipShape(.rect(cornerRadius: 12))
+        case .exact(let point, let accuracy):
+            Map(initialPosition: region(point, meters: 800)) {
+                MapCircle(center: point.coordinate, radius: max(15, accuracy))
+                    .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
+            }
+            .frame(height: 220).clipShape(.rect(cornerRadius: 12))
+        default:
+            EmptyView()
+        }
+    }
+
+    private func region(_ center: Point, meters: Double) -> MapCameraPosition {
+        .region(MKCoordinateRegion(center: center.coordinate, latitudinalMeters: meters, longitudinalMeters: meters))
+    }
+}
+
+private extension Area {
+    var corners: [CLLocationCoordinate2D] {
+        let dLat = sizeMeters / 111_320 / 2
+        let dLon = dLat / cos(center.latitude * .pi / 180)
+        return [(-1.0, -1.0), (-1, 1), (1, 1), (1, -1)].map {
+            .init(latitude: center.latitude + $0.0 * dLat, longitude: center.longitude + $0.1 * dLon)
+        }
+    }
+}
+
+struct PermissionSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        if AppDelegate.isDemo {
+            EmptyView()
+        } else if !model.notificationsAllowed {
+            Section {
+                Button("Allow notifications") {
+                    Task { await model.askForNotifications(); if !model.notificationsAllowed { openSettings() } }
+                }
+            } footer: { Text("So that you are told about every check. Until then, nothing is answered automatically.") }
+        } else if model.authorization == .notDetermined {
+            Section {
+                Button("Allow location") { model.location.askPermission(always: false) }
+            } footer: { Text("So that you can answer checks.") }
+        } else if model.authorization == .denied || model.authorization == .restricted {
+            Section {
+                Button("Open iPhone Settings", action: openSettings)
+            } footer: { Text("Location is off, so your answers will be \"Not available\".") }
+        }
+    }
+
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
+}
+
+struct PrivateTimeEditor: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var message = PrivateTime.suggestedMessages[0]
+    @State private var precision = Precision.city
+    @State private var end = Date().addingTimeInterval(2 * 3600)
+
+    private var choices: [Precision] { Precision.allCases.filter { $0 >= max(.block, model.settings.precision) } }
+    private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Message to \(model.partnerName)") {
+                    TextField("Message", text: $message)
+                        .onChange(of: message) { message = String(message.prefix(PrivateTime.maxMessageLength)) }
+                    ForEach(PrivateTime.suggestedMessages, id: \.self) { suggestion in
+                        Button { message = suggestion } label: {
+                            HStack {
+                                Text(suggestion)
+                                Spacer()
+                                if message == suggestion { Image(systemName: "checkmark") }
+                            }
+                        }
+                        .accessibilityAddTraits(message == suggestion ? .isSelected : [])
+                    }
+                }
+                Section {
+                    Picker("Position", selection: $precision) { ForEach(choices, id: \.self) { Text($0.title) } }
+                    DatePicker("Until", selection: $end, in: Date()...Date().addingTimeInterval(7 * 86_400))
+                } footer: {
+                    Text("""
+                    Your places and routes are hidden meanwhile. \
+                    \(model.partnerName) sees the message only when checking.
+                    """)
+                }
+            }
+            .navigationTitle("Private time").navigationBarTitleDisplayMode(.inline)
+            .onAppear { precision = max(precision, choices[0]) }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Start") {
+                        let period = PrivateTime(message: trimmed, precision: precision, start: Date(), end: end)
+                        model.update { $0.privateTime = period }
+                        dismiss()
+                    }
+                    .disabled(trimmed.isEmpty || end <= Date())
+                }
+            }
+        }
+    }
+}

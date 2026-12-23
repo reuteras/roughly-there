@@ -1,0 +1,67 @@
+---
+title: How it works
+---
+
+# How it works
+
+## The parts
+
+| Folder    | What                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------ |
+| `core/`   | Swift package: privacy rules, routes, encryption, API client                               |
+| `ios/`    | SwiftUI app                                                                                |
+| `server/` | JavaScript server for Cloudflare Workers, storing to a SQLite database in a Durable Object |
+
+## A check, step by step
+
+Before the first check, both phones show a code made from their shared key, and the one who sent the invite approves the other.
+
+1. The server counts the check and notifies the partner's phone.
+2. If the app may answer automatically, and notifications are on, it wakes up, applies the owner's rules and sends an encrypted answer.
+3. After 20 seconds without an answer, the server hands over the _stored status_, if there is one. The phone leaves it,
+   encrypted, when a route or private time starts. It is released only by a check, to the one who asked, and only if Apple accepted the notification.
+4. Otherwise the check stays open for 15 minutes.
+
+The first of these that fits decides the answer:
+
+1. Private time: the message, and an area no finer than usual
+2. A place: its name
+3. A route: from, to, when the owner left and the last station
+4. The owner's level of detail
+
+## What the server can see
+
+| It sees                              | It does not see                    |
+| ------------------------------------ | ---------------------------------- |
+| Who is paired with whom              | Positions                          |
+| When checks were made and answered   | Names of places, routes and people |
+| Daily limits, time zone, push tokens | Messages                           |
+
+The phones agree on a key with X25519, mixed with a secret in the invite link. The server never gets
+that secret, so it cannot pretend to be your partner. All normal answers have the same length, so that size reveals nothing.
+
+The server does decide _when_ things happen. Whoever runs it could drop checks or ignore the daily limit.
+
+## Why there is a server
+
+Phones cannot reliably reach each other directly. The server passes on checks and answers, tells Apple to notify, keeps
+the daily limit and the history honest, and holds the stored status until someone checks.
+
+It has no machine of its own. Cloudflare starts it when a request comes, and one small database holds everything.
+`service.js` has the rules and knows nothing about Cloudflare, so it could be moved elsewhere.
+
+## Areas
+
+A rough position is a square in a fixed grid. Every check inside the same square gives the same answer, so
+many checks don't add up to an exact position. A check just before and one just after crossing a line do reveal that line.
+
+## Known limits
+
+- iOS does not wake an app that was swiped away, and may delay others.
+- iOS follows at most 20 areas per app. Only the ends and stations of routes use them.
+- If private time starts without a connection, an earlier "On route" can be shown until the phone is online.
+- Apple accepting a notification does not prove that it was seen. If someone turns notifications off while a status is stored,
+  it can be released until it expires or the app next runs.
+- The phone decides what it answers. Someone who changes the app can send anything. Values that make no sense are not shown.
+- Anyone with your unlocked phone can change what you share.
+- Leaving erases the history for both, including who checked whom.

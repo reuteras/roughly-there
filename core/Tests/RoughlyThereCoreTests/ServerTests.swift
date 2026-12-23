@@ -1,0 +1,64 @@
+import CryptoKit
+import XCTest
+@testable import RoughlyThereCore
+
+/// Runs the real client against the real server. CI starts one and sets the variable.
+final class ServerTests: XCTestCase {
+    func testPairCheckAnswerAndRead() async throws {
+        guard let address = ProcessInfo.processInfo.environment["ROUGHLYTHERE_SERVER"],
+            let url = URL(string: address) else {
+            throw XCTSkip("ROUGHLYTHERE_SERVER is not set")
+        }
+        let (annaKey, boKey) = (Curve25519.KeyAgreement.PrivateKey(), Curve25519.KeyAgreement.PrivateKey())
+        var (anna, bo) = (API(baseURL: url), API(baseURL: url))
+        let annaAccount = try await anna.register(publicKey: annaKey.publicKey.rawRepresentation)
+        let boAccount = try await bo.register(publicKey: boKey.publicKey.rawRepresentation)
+        anna.token = annaAccount.token
+        bo.token = boAccount.token
+
+        let unpaired = try await anna.pair()
+        XCTAssertFalse(unpaired.paired)
+        let stockholm = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        let ticket = try await anna.createInvite(timeZone: stockholm)
+        XCTAssertGreaterThan(ticket.expiresAt, Date())
+        let invite = Invite(inviteID: ticket.inviteId, secret: Invite.newSecret())
+        let boPair = try await bo.acceptInvite(invite.inviteID)
+        let annaPair = try await anna.pair()
+        XCTAssertEqual([boPair.waiting, annaPair.waiting], [.partnerApproval, .yourApproval])
+        XCTAssertFalse(annaPair.paired)
+        XCTAssertEqual(annaPair.partnerId, boAccount.userId)
+        let annaCipher = try PairCipher(
+            privateKey: annaKey, partnerPublicKey: XCTUnwrap(annaPair.partnerPublicKey), secret: invite.secret)
+        let boCipher = try PairCipher(
+            privateKey: boKey, partnerPublicKey: XCTUnwrap(boPair.partnerPublicKey), secret: invite.secret)
+
+        XCTAssertEqual(annaCipher.code, boCipher.code)
+        let approved = try await anna.approvePair(partnerId: XCTUnwrap(annaPair.partnerId))
+        XCTAssertTrue(approved.paired)
+
+        let limited = try await bo.setDailyMax(1)
+        XCTAssertEqual(limited.dailyLimit, 1)
+        let answer = Answer(content: .place(label: "At work"), madeAt: Date(timeIntervalSince1970: 1_766_400_000))
+        let status = try boCipher.seal(answer, purpose: .status, author: boAccount.userId)
+        try await bo.setStatus(status, expiresAt: Date() + 600)
+        try await bo.clearStatus()
+
+        let check = try await anna.createCheck()
+        let sealed = try boCipher.seal(answer, purpose: .check(id: check.id), author: boAccount.userId)
+        _ = try await bo.answer(check.id, with: sealed)
+        let seen = try await anna.check(check.id)
+        XCTAssertEqual(seen.open(with: annaCipher, me: annaAccount.userId, partner: boAccount.userId), answer)
+        let log = try await bo.checks()
+        XCTAssertEqual(log.first?.direction, .incoming)
+        XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
+
+        do {
+            _ = try await anna.createCheck()
+            XCTFail("The limit was 1")
+        } catch let error as APIError {
+            XCTAssertEqual(error.error, "daily_limit")
+        }
+        try await bo.unpair()
+        try await anna.deleteAccount()
+    }
+}

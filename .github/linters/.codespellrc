@@ -1,0 +1,5 @@
+[codespell]
+# A Swift keyword.
+ignore-words-list = inout
+# The names of Ruby packages, and texts in Swedish.
+skip = *Gemfile.lock,*/sv/*,*/sv.lproj/*,*/TextsTests.swift

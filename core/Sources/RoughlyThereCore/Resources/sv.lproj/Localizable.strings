@@ -1,0 +1,40 @@
+/* Answers */
+"At %@" = "Kl. %@";
+"Somewhere in this area" = "Någonstans i det här området";
+"About %@ wide, at %@" = "Cirka %1$@ brett, kl. %2$@";
+"On the map" = "På kartan";
+"Within %lld m, at %@" = "Inom %1$lld m, kl. %2$@";
+"Somewhere in an area about %@ wide" = "Någonstans i ett område som är cirka %@ brett";
+"Not available" = "Inte tillgänglig";
+"No newer position" = "Ingen nyare position";
+"Last seen near %@, %@" = "Senast nära %1$@, kl. %2$@";
+"Left %@ %@" = "Lämnade %1$@ kl. %2$@";
+"Probably on route: %@ → %@" = "Troligen på väg: %1$@ → %2$@";
+"On route: %@ → %@" = "På väg: %1$@ → %2$@";
+"Left %@, usually %lld min" = "Gick kl. %1$@, tar oftast %2$lld min";
+
+/* Level of detail */
+"Exact position" = "Exakt position";
+"Within 500 m" = "Inom 500 m";
+"Within 2 km" = "Inom 2 km";
+"Within 10 km" = "Inom 10 km";
+"Within 50 km" = "Inom 50 km";
+"No position" = "Ingen position";
+
+/* Suggested messages for private time */
+"Busy" = "Upptagen";
+"Out" = "Ute";
+"Shopping" = "Handlar";
+"Appointment" = "Har en tid att passa";
+"Need some time to myself" = "Behöver lite egen tid";
+
+/* Errors */
+"One of you is already paired." = "En av er är redan ihopkopplad med någon.";
+"The server could not be reached." = "Servern gick inte att nå.";
+"This check already has an answer or has expired." = "Frågan har redan fått ett svar eller har gått ut.";
+"Your last check is still waiting for an answer." = "Din förra fråga väntar fortfarande på svar.";
+"No checks left today." = "Inga frågor kvar i dag.";
+"This invite is used or has expired." = "Inbjudan är använd eller har gått ut.";
+"They are no longer waiting for you." = "Personen väntar inte längre på dig.";
+"You are not paired." = "Du är inte ihopkopplad med någon.";
+"Too many attempts. Try again later." = "För många försök. Försök igen senare.";

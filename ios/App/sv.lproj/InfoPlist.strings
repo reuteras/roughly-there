@@ -1,0 +1,2 @@
+"NSLocationWhenInUseUsageDescription" = "Din position används för att svara när din partner frågar var du är, så noggrant som du själv väljer. Du får veta om varje fråga.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Med ”Alltid” kan appen svara på din partners frågor när den är stängd, och märka när du ger dig av på en resväg som du har lagt till. Du får veta om varje fråga och kan stänga av det här.";

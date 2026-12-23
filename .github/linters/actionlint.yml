@@ -1,0 +1,6 @@
+---
+# Runner labels newer than the actionlint in Super-linter may know.
+# xcode-27: GitHub's image with Xcode 27, used by the app job in ci.yml.
+self-hosted-runner:
+  labels:
+    - xcode-27

@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+# What builds the site. Exact versions; Cloudflare and CI install exactly the versions in Gemfile.lock.
+source 'https://rubygems.org'
+
+# Used by Jekyll, but not included in Ruby from 3.4.
+gem 'bigdecimal', '4.1.4'
+gem 'jekyll', '4.4.1'
+gem 'jekyll-relative-links', '0.9.2'

@@ -1,0 +1,67 @@
+---
+title: Så fungerar det
+---
+
+# Så fungerar det
+
+## Delarna
+
+| Mapp      | Vad                                                                                           |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `core/`   | Swift-paket: regler för vad som delas, resvägar, kryptering, API-klient                       |
+| `ios/`    | SwiftUI-app                                                                                   |
+| `server/` | JavaScript-server för Cloudflare Workers, som lagrar i en SQLite-databas i ett Durable Object |
+
+## En fråga, steg för steg
+
+Före den första frågan visar båda telefonerna en kod som görs av deras gemensamma nyckel, och den som skickade inbjudan godkänner den andra.
+
+1. Servern räknar frågan och skickar en notis till partnerns telefon.
+2. Om appen får svara automatiskt, och notiser är på, vaknar den, tillämpar ägarens regler och skickar ett krypterat svar.
+3. Efter 20 sekunder utan svar lämnar servern ut den _lagrade statusen_, om det finns en. Telefonen lämnar den där,
+   krypterad, när en resväg eller egen tid börjar. Den lämnas bara ut vid en fråga, till den som frågade, och bara om Apple tog emot notisen.
+4. Annars är frågan öppen i 15 minuter.
+
+Det första av de här som passar avgör svaret:
+
+1. Egen tid: meddelandet, och ett område som aldrig är finare än vanligt
+2. En plats: dess namn
+3. En resväg: från, till, när ägaren gick och den senaste stationen
+4. Ägarens noggrannhet
+
+## Vad servern kan se
+
+| Den ser                                 | Den ser inte                           |
+| --------------------------------------- | -------------------------------------- |
+| Vem som är ihopkopplad med vem          | Positioner                             |
+| När frågor ställdes och besvarades      | Namn på platser, resvägar och personer |
+| Gränser per dag, tidszon, notisadresser | Meddelanden                            |
+
+Telefonerna kommer överens om en nyckel med X25519, blandad med en hemlighet i inbjudans länk. Servern får aldrig
+hemligheten, så den kan inte utge sig för att vara din partner. Alla normala svar är lika långa, så storleken avslöjar ingenting.
+
+Servern bestämmer däremot _när_ saker händer. Den som driver den skulle kunna kasta frågor eller strunta i gränsen per dag.
+
+## Varför det finns en server
+
+Telefoner kan inte nå varandra direkt på ett pålitligt sätt. Servern skickar vidare frågor och svar, ber Apple skicka notiser, håller
+reda på gränsen per dag och historiken, och förvarar den lagrade statusen tills någon frågar.
+
+Den har ingen egen maskin. Cloudflare startar den när ett anrop kommer, och en liten databas rymmer allt.
+`service.js` har reglerna och vet inget om Cloudflare, så den kan flyttas någon annanstans.
+
+## Områden
+
+En grov position är en kvadrat i ett fast rutnät. Varje fråga inom samma kvadrat ger samma svar, så
+många frågor kan inte läggas ihop till en exakt position. En fråga strax före och en strax efter att en linje passeras avslöjar däremot linjen.
+
+## Kända begränsningar
+
+- iOS väcker inte en app som har svepts bort, och kan fördröja andra.
+- iOS följer högst 20 områden per app. Bara resvägarnas ändar och stationer använder dem.
+- Om egen tid börjar utan uppkoppling kan ett tidigare ”På väg” visas tills telefonen är uppkopplad.
+- Att Apple tar emot en notis bevisar inte att någon såg den. Om någon stänger av notiser medan en status är lagrad
+  kan den lämnas ut tills den går ut eller appen körs nästa gång.
+- Telefonen bestämmer vad den svarar. Den som ändrar appen kan skicka vad som helst. Orimliga värden visas inte.
+- Den som har din upplåsta telefon kan ändra vad du delar.
+- Den som avslutar raderar historiken för båda, även vem som frågade vem.

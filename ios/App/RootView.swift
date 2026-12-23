@@ -1,0 +1,40 @@
+import RoughlyThereCore
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @State private var tab = Self.firstTab
+
+    /// "home", or the tab of the screen that a screenshot asks for.
+    private static var firstTab: String {
+        switch AppDelegate.demo {
+        case "place", "route": "sharing"
+        case "private", nil: "home"
+        case .some(let screen): screen
+        }
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        Group {
+            if model.isPaired {
+                TabView(selection: $tab) {
+                    HomeView().tabItem { Label("Now", systemImage: "location") }.tag("home")
+                    SharingView().tabItem { Label("I share", systemImage: "hand.raised") }.tag("sharing")
+                    HistoryView().tabItem { Label("History", systemImage: "clock") }.tag("history")
+                    SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
+                }
+            } else {
+                PairingView()
+            }
+        }
+        .alert("Something went wrong", isPresented: Binding(
+            get: { model.errorMessage != nil },
+            set: { if !$0 { model.errorMessage = nil } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+}

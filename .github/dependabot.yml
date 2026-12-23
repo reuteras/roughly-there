@@ -1,0 +1,97 @@
+---
+# Every update is proposed a week after its release (cooldown), so a compromised or broken
+# release has time to be noticed and pulled. One grouped PR per ecosystem, majors included.
+# The manifests pin exact versions and builds use the lock files, so nothing changes
+# until one of these PRs is merged. dependabot-automerge.yml matches the group names in the
+# branch names: keep them in step.
+version: 2
+updates:
+  # GitHub Actions used in .github/workflows, pinned to commit SHAs. Dependabot updates the
+  # SHA and the version comment next to it. Auto-merged.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    labels:
+      - dependencies
+    groups:
+      actions-deps:
+        patterns:
+          - "*"
+
+  # The hooks in .pre-commit-config.yaml, frozen to commit SHAs. Auto-merged.
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    labels:
+      - dependencies
+    groups:
+      pre-commit-deps:
+        patterns:
+          - "*"
+
+  # The SwiftLint image used by the lint workflow, pinned in ci/swiftlint/Dockerfile.
+  # It lives outside .github/: Dependabot's docker updates can't open a pull request
+  # that changes files under .github/ (they fail with a 400 "invalid or unauthorized changes").
+  # Merged by hand: a new SwiftLint can bring new rules.
+  - package-ecosystem: docker
+    directory: /ci/swiftlint
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+    labels:
+      - dependencies
+    groups:
+      docker-deps:
+        patterns:
+          - "*"
+    ignore:
+      # Old images were tagged "<swift>-<swiftlint>" (e.g. 5.5-0.48.0), which Dependabot
+      # reads as newer than the real 0.x releases. Remove this when SwiftLint reaches 1.0.
+      - dependency-name: realm/swiftlint
+        versions: [">= 1.0"]
+
+  # Jekyll in docs/, which builds the website. Merged by hand.
+  - package-ecosystem: bundler
+    directory: /docs
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    labels:
+      - dependencies
+    groups:
+      bundler-deps:
+        patterns:
+          - "*"
+
+  # Wrangler in server/, used to test and upload the server. Nothing from npm runs on
+  # Cloudflare. Auto-merged: CI runs the whole server in Cloudflare's runtime with it.
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+    labels:
+      - dependencies
+    groups:
+      npm-deps:
+        patterns:
+          - "*"

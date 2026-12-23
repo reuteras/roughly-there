@@ -1,0 +1,34 @@
+---
+# Based on the dev-docs template, for the ecosystems used here.
+# Turns on auto-merge for Dependabot PRs that update GitHub Actions, pre-commit
+# hooks or npm (Wrangler, a development tool), majors included. GitHub merges
+# once the required checks pass. This needs a ruleset on main that requires
+# "Checks passed", "Super-linter" and "SwiftLint", and allow_auto_merge.
+name: Dependabot auto-merge
+
+"on":
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  automerge:
+    name: Enable auto-merge
+    runs-on: ubuntu-latest
+    # Branch names are dependabot/<ecosystem>/<directory>/<group>-<hash>.
+    # The groups are in .github/dependabot.yml.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' && (
+      startsWith(github.head_ref, 'dependabot/github_actions/') ||
+      startsWith(github.head_ref, 'dependabot/pre_commit/') ||
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/server/npm-deps-'))
+    permissions:
+      contents: write # the merge itself
+      pull-requests: write # enabling auto-merge on the PR
+    steps:
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"

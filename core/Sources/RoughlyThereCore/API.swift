@@ -1,0 +1,178 @@
+import Foundation
+
+public struct Account: Codable, Hashable, Sendable {
+    public var userId: String
+    public var token: String
+
+    public init(userId: String, token: String) {
+        self.userId = userId
+        self.token = token
+    }
+}
+
+public struct InviteTicket: Codable, Hashable, Sendable {
+    public var inviteId: String
+    public var expiresAt: Date
+}
+
+public struct PairState: Codable, Hashable, Sendable {
+    /// Someone has joined, but the one who sent the invite has not approved them yet.
+    public enum Waiting: String, Codable, Sendable { case yourApproval, partnerApproval }
+
+    public var paired: Bool
+    public var waiting: Waiting?
+    public var partnerId: String?
+    public var partnerPublicKey: Data?
+    public var myDailyMax: Int?
+    public var dailyLimit: Int?
+    public var remaining: Int?
+
+    public init(paired: Bool, waiting: Waiting? = nil, partnerId: String? = nil, partnerPublicKey: Data? = nil,
+                myDailyMax: Int? = nil, dailyLimit: Int? = nil, remaining: Int? = nil) {
+        self.paired = paired
+        self.waiting = waiting
+        self.partnerId = partnerId
+        self.partnerPublicKey = partnerPublicKey
+        self.myDailyMax = myDailyMax
+        self.dailyLimit = dailyLimit
+        self.remaining = remaining
+    }
+}
+
+public struct Check: Codable, Hashable, Identifiable, Sendable {
+    public enum Direction: String, Codable, Sendable { case outgoing, incoming }
+    public enum State: String, Codable, Sendable { case pending, answered, expired }
+    public enum Source: String, Codable, Sendable { case live, status }
+
+    public var id: String
+    public var direction: Direction
+    public var state: State
+    public var source: Source?
+    public var answer: Data?
+    public var createdAt: Date
+    public var answeredAt: Date?
+
+    public init(id: String, direction: Direction, state: State, source: Source? = nil,
+                answer: Data? = nil, createdAt: Date, answeredAt: Date? = nil) {
+        self.id = id
+        self.direction = direction
+        self.state = state
+        self.source = source
+        self.answer = answer
+        self.createdAt = createdAt
+        self.answeredAt = answeredAt
+    }
+
+    /// Both people can open an answer: one to read it, the other to see what was shown.
+    public func open(with cipher: PairCipher, me: String, partner: String) -> Answer? {
+        guard let answer, let source,
+            let opened = try? cipher.open(answer, purpose: source == .live ? .check(id: id) : .status,
+                author: direction == .outgoing ? partner : me),
+            opened.isPlausible else { return nil }
+        return opened
+    }
+}
+
+public struct APIError: LocalizedError, Codable, Hashable, Sendable {
+    public var error: String
+    public var message: String
+
+    public init(error: String, message: String) {
+        self.error = error
+        self.message = message
+    }
+    public var errorDescription: String? { Texts.error(error) ?? message }
+}
+
+public struct API: Sendable {
+    public var baseURL: URL
+    public var token: String?
+    private let session: URLSession
+
+    public init(baseURL: URL, token: String? = nil) {
+        self.baseURL = baseURL
+        self.token = token
+        let configuration = URLSessionConfiguration.ephemeral
+        // A background wake-up lasts about 30 seconds.
+        configuration.timeoutIntervalForRequest = 12
+        session = URLSession(configuration: configuration)
+    }
+
+    private struct Empty: Codable {}
+    private struct CheckList: Codable { var checks: [Check] }
+
+    private func call<Result: Decodable>(
+        _ method: String, _ path: String, _ body: (any Encodable)? = nil
+    ) async throws -> Result {
+        var request = URLRequest(url: baseURL.appending(path: path))
+        request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .custom { date, encoder in
+                var container = encoder.singleValueContainer()
+                try container.encode(Int64(date.timeIntervalSince1970 * 1000))
+            }
+            request.httpBody = try encoder.encode(body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await session.data(for: request)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+            throw (try? decoder.decode(APIError.self, from: data))
+                ?? APIError(error: "bad_response", message: "The server could not be reached")
+        }
+        return try decoder.decode(Result.self, from: data)
+    }
+
+    public func register(publicKey: Data) async throws -> Account {
+        try await call("POST", "v1/register", ["publicKey": publicKey])
+    }
+
+    public func deleteAccount() async throws { let _: Empty = try await call("DELETE", "v1/me") }
+
+    public func setDevice(apnsToken: String, environment: String) async throws {
+        let _: Empty = try await call("PUT", "v1/device", ["apnsToken": apnsToken, "environment": environment])
+    }
+
+    public func createInvite(timeZone: TimeZone = .current) async throws -> InviteTicket {
+        try await call("POST", "v1/invites", ["timeZone": timeZone.identifier])
+    }
+
+    public func acceptInvite(_ id: String) async throws -> PairState {
+        try await call("POST", "v1/invites/\(id)/accept")
+    }
+
+    public func pair() async throws -> PairState { try await call("GET", "v1/pair") }
+
+    /// Names the partner, so that it applies only to the person whose code was compared.
+    public func approvePair(partnerId: String) async throws -> PairState {
+        try await call("POST", "v1/pair/approve", ["partnerId": partnerId])
+    }
+
+    public func unpair() async throws { let _: Empty = try await call("DELETE", "v1/pair") }
+
+    public func setDailyMax(_ value: Int) async throws -> PairState {
+        try await call("PUT", "v1/pair/limit", ["dailyMax": value])
+    }
+
+    public func createCheck() async throws -> Check { try await call("POST", "v1/checks") }
+    public func check(_ id: String) async throws -> Check { try await call("GET", "v1/checks/\(id)") }
+
+    public func checks() async throws -> [Check] {
+        let list: CheckList = try await call("GET", "v1/checks")
+        return list.checks
+    }
+
+    public func answer(_ id: String, with sealed: Data) async throws -> Check {
+        try await call("POST", "v1/checks/\(id)/answer", ["answer": sealed])
+    }
+
+    public func setStatus(_ sealed: Data, expiresAt: Date) async throws {
+        struct Body: Encodable { var status: Data; var expiresAt: Date }
+        let _: Empty = try await call("PUT", "v1/status", Body(status: sealed, expiresAt: expiresAt))
+    }
+
+    public func clearStatus() async throws { let _: Empty = try await call("DELETE", "v1/status") }
+}

@@ -1,0 +1,134 @@
+import assert from "node:assert/strict";
+import { generateKeyPairSync, verify } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { createApns } from "../src/apns.js";
+
+const keys = generateKeyPairSync("ec", { namedCurve: "P-256" });
+
+function setUp(answer) {
+  const seen = [];
+  let saved;
+  const clock = { now: Date.parse("2026-12-23T12:00:00Z") };
+  const create = () =>
+    createApns({
+      key: keys.privateKey.export({ type: "pkcs8", format: "pem" }),
+      keyId: "KEY",
+      teamId: "TEAM",
+      topic: "net.reuteras.roughlythere",
+      cache: {
+        get: async () => saved,
+        set: async (value) => {
+          saved = value;
+        },
+      },
+      now: () => clock.now,
+      fetch: async (url, options) => {
+        seen.push({ url, ...options });
+        const [status, reason] = answer(url);
+        return new Response(reason ? JSON.stringify({ reason }) : "", {
+          status,
+        });
+      },
+    });
+  return { create, seen, clock };
+}
+
+test("Apple gets a valid token and a message without private details", async () => {
+  const { create, seen } = setUp(() => [200]);
+  assert.deepEqual(
+    await create().push({
+      token: "beef",
+      env: "sandbox",
+      kind: "check",
+      checkId: "c1",
+    }),
+    { ok: true },
+  );
+  assert.equal(seen[0].url, "https://api.sandbox.push.apple.com/3/device/beef");
+  assert.equal(seen[0].headers["apns-topic"], "net.reuteras.roughlythere");
+  const [head, claims, signature] = seen[0].headers.authorization
+    .slice("bearer ".length)
+    .split(".");
+  assert.ok(
+    verify(
+      "sha256",
+      Buffer.from(`${head}.${claims}`),
+      { key: keys.publicKey, dsaEncoding: "ieee-p1363" },
+      Buffer.from(signature, "base64url"),
+    ),
+  );
+  const body = JSON.parse(seen[0].body);
+  assert.deepEqual(
+    [body.checkId, body.aps.category, body.aps["content-available"]],
+    ["c1", "CHECK", 1],
+  );
+});
+
+test("the phone has every notification in both languages", async () => {
+  const { create, seen } = setUp(() => [200, 200, 200, 200]);
+  const apns = create();
+  for (const kind of ["check", "answer", "joined", "approved"])
+    await apns.push({ token: "beef", env: "sandbox", kind });
+  const names = seen.flatMap(({ body }) =>
+    Object.values(JSON.parse(body).aps.alert),
+  );
+  assert.equal(names.length, 8);
+  for (const language of ["en", "sv"]) {
+    const file = `../../ios/App/${language}.lproj/Localizable.strings`;
+    const texts = readFileSync(new URL(file, import.meta.url), "utf8");
+    for (const name of names)
+      assert.ok(texts.includes(`\n"${name}" = "`), name);
+  }
+});
+
+test("the token is reused after a restart, but not when old", async () => {
+  const { create, seen, clock } = setUp(() => [200]);
+  const message = {
+    token: "beef",
+    env: "production",
+    kind: "answer",
+    checkId: "c1",
+  };
+  await create().push(message);
+  clock.now += 30 * 60 * 1000;
+  await create().push(message);
+  clock.now += 30 * 60 * 1000;
+  await create().push(message);
+  const [a, b, c] = seen.map((request) => request.headers.authorization);
+  assert.equal(a, b);
+  assert.notEqual(b, c);
+});
+
+test("dead devices are told apart from real errors", async () => {
+  const message = {
+    token: "beef",
+    env: "production",
+    kind: "check",
+    checkId: "c1",
+  };
+  assert.deepEqual(
+    await setUp(() => [410, "Unregistered"])
+      .create()
+      .push(message),
+    { unregistered: true },
+  );
+  await assert.rejects(
+    setUp(() => [403, "InvalidProviderToken"])
+      .create()
+      .push(message),
+    /403 InvalidProviderToken/,
+  );
+});
+
+test("the push check tells whether the key works", async () => {
+  const { create } = setUp((url) =>
+    url.includes("sandbox")
+      ? [400, "BadDeviceToken"]
+      : [403, "InvalidProviderToken"],
+  );
+  assert.deepEqual(await create().check(), {
+    sandbox: "ok",
+    production: "403 InvalidProviderToken",
+  });
+});

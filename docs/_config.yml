@@ -1,0 +1,24 @@
+---
+title: Roughly There
+description: Know where the other is, on equal terms.
+# Where the site is published. Change it if you run your own copy.
+url: https://roughlythere.app
+# Addresses without .html, as Cloudflare serves them.
+permalink: /:title
+plugins: [jekyll-relative-links]
+relative_links:
+  enabled: true
+# Files for Cloudflare that Jekyll would skip, and one that visitors don't need.
+include: [_headers, _redirects, .well-known]
+exclude: [wrangler.jsonc]
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+      lang: en
+  - scope:
+      path: sv
+    values:
+      lang: sv
+      description: Vet var den andra är, på lika villkor.

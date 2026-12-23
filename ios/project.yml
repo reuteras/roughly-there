@@ -1,0 +1,70 @@
+---
+name: RoughlyThere
+options:
+  bundleIdPrefix: net.reuteras
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  RoughlyThereCore:
+    path: ../core
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Lists the texts found, so that CI can check that they are translated.
+    SWIFT_EMIT_LOC_STRINGS: "YES"
+    # Set these two for your own Apple developer account.
+    DEVELOPMENT_TEAM: Z2QJJPYM6C
+    PRODUCT_BUNDLE_IDENTIFIER: net.reuteras.roughlythere
+targets:
+  RoughlyThere:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: RoughlyThereCore
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Generated/RoughlyThere.entitlements
+      properties:
+        aps-environment: development
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, sv]
+        CFBundleDisplayName: Roughly There
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [location, remote-notification]
+        CFBundleURLTypes:
+          - CFBundleURLName: invite
+            CFBundleURLSchemes: [roughlythere]
+        # For a server on your Mac, used from the simulator.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # The address of the server, as in server/wrangler.jsonc.
+        ServerURL: https://api.roughlythere.app
+        NSLocationWhenInUseUsageDescription: >-
+          Your position is used to answer when your partner checks where you are, at the level of
+          detail you choose. You are told about every check.
+        NSLocationAlwaysAndWhenInUseUsageDescription: >-
+          With "Always", the app can answer your partner's checks while it is closed and notice when
+          you leave for a route you added. You are told about every check, and can turn this off.
+schemes:
+  RoughlyThere:
+    build:
+      targets:
+        RoughlyThere: all
+    run:
+      config: Debug
+      environmentVariables:
+        - variable: ROUGHLYTHERE_SERVER
+          value: http://localhost:8080
+          isEnabled: false

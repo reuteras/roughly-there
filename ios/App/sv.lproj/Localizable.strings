@@ -1,0 +1,150 @@
+/* Notifications. The server sends the names of these texts. */
+"Location check" = "Var är du?";
+"Your partner asked where you are." = "Din partner frågade var du är.";
+"Answer" = "Svar";
+"Your check has an answer." = "Din fråga har fått ett svar.";
+"Your invite was used" = "Din inbjudan har använts";
+"Open the app to approve or turn down." = "Öppna appen för att godkänna eller säga nej.";
+"You are paired" = "Ni är ihopkopplade";
+"Your partner approved you." = "Din partner godkände dig.";
+
+/* General */
+"Cancel" = "Avbryt";
+"OK" = "OK";
+"Partner" = "Partner";
+"Position" = "Position";
+"Save" = "Spara";
+"Something went wrong" = "Något gick fel";
+"Roughly There" = "Roughly There";
+
+/* Tabs */
+"Now" = "Nu";
+"I share" = "Jag delar";
+"History" = "Historik";
+"Settings" = "Inställningar";
+
+/* Pairing */
+"You are told about every check" = "Du får veta om varje fråga";
+"Each of you chooses how much to share" = "Var och en väljer hur mycket som delas";
+"You agree on how many checks a day" = "Ni kommer överens om antal frågor per dag";
+"Either of you can leave at any time" = "Båda kan avsluta när som helst";
+"The same for both of you" = "Samma för er båda";
+"Positions are encrypted on your phone, so only your partner can read them." = "Positioner krypteras i din telefon, så bara din partner kan läsa dem.";
+"Invite your partner" = "Bjud in din partner";
+"QR code with your invite" = "QR-kod med din inbjudan";
+"Send invite" = "Skicka inbjudan";
+"Works once, for 24 hours. Send it only to your partner." = "Fungerar en gång, i 24 timmar. Skicka den bara till din partner.";
+"Check if they have joined" = "Se om din partner har anslutit";
+"Create invite" = "Skapa inbjudan";
+"Create a new invite" = "Skapa en ny inbjudan";
+"Got an invite?" = "Har du fått en inbjudan?";
+"Paste the link" = "Klistra in länken";
+"Join" = "Anslut";
+"Same code, approve" = "Samma kod, godkänn";
+"The code cannot be made on this phone. Start again with a new invite." = "Koden kan inte skapas i den här telefonen. Börja om med en ny inbjudan.";
+"Not my partner" = "Inte min partner";
+"Waiting for your partner" = "Väntar på din partner";
+"Ask your partner which code their phone shows. Approve only if it is the same. Nothing is shared before that." = "Fråga din partner vilken kod som visas i den andra telefonen. Godkänn bara om den är likadan. Inget delas innan dess.";
+"Tell your partner this code. They approve you on their phone." = "Säg koden till din partner, som godkänner dig i sin telefon.";
+"That is not a Roughly There invite. Copy the whole link." = "Det är inte en inbjudan till Roughly There. Kopiera hela länken.";
+
+/* Now */
+"%@ asks where you are" = "%@ frågar var du är";
+"Share now" = "Dela nu";
+"Not available" = "Inte tillgänglig";
+"Check where %@ is" = "Fråga var %@ är";
+"%lld of %lld left today. %@ is told about each check." = "%1$lld av %2$lld kvar i dag. %3$@ får veta om varje fråga.";
+"Waiting for an answer" = "Väntar på svar";
+"No answer. The phone may be off or without signal." = "Inget svar. Telefonen kan vara avstängd eller sakna täckning.";
+"This answer cannot be read on this phone." = "Svaret kan inte läsas i den här telefonen.";
+"Allow notifications" = "Tillåt notiser";
+"So that you are told about every check. Until then, nothing is answered automatically." = "Så att du får veta om varje fråga. Till dess besvaras inget automatiskt.";
+"Allow location" = "Tillåt platsåtkomst";
+"So that you can answer checks." = "Så att du kan svara på frågor.";
+"Open iPhone Settings" = "Öppna Inställningar";
+"Location is off, so your answers will be \"Not available\"." = "Platsåtkomst är avstängd, så dina svar blir ”Inte tillgänglig”.";
+"Too late: this check already had an answer, or has expired. History shows what was sent." = "För sent: frågan har redan fått ett svar eller har gått ut. Historik visar vad som skickades.";
+
+/* Private time */
+"Private time" = "Egen tid";
+"Start private time" = "Börja egen tid";
+"End private time" = "Avsluta egen tid";
+"Share a message of your choice, and less detail than usual, for a while." = "Dela ett meddelande som du väljer, och en grövre position än vanligt, en stund.";
+"Message" = "Meddelande";
+"Message to %@" = "Meddelande till %@";
+"Shows" = "Visar";
+"Until" = "Till";
+"Start" = "Börja";
+"Your places and routes are hidden meanwhile. %@ sees the message only when checking." = "Dina platser och resvägar är dolda under tiden. %@ ser bara meddelandet genom att fråga.";
+
+/* I share */
+"Detail" = "Noggrannhet";
+"See what %@ would see now" = "Visa vad %@ skulle se nu";
+"Outside your places" = "Utanför dina platser";
+"This is your choice alone. %@ chooses separately." = "Det här väljer du själv. %@ gör sitt eget val.";
+"%lld m radius" = "%lld m radie";
+"Places" = "Platser";
+"Add place" = "Lägg till plats";
+"Inside a place, only its name is shared, never where in it you are." = "På en plats delas bara namnet, aldrig var på platsen du är.";
+"Routes" = "Resvägar";
+"Add route" = "Lägg till resväg";
+"Add two places first, such as home and work." = "Lägg först till två platser, till exempel hem och jobb.";
+"Shows \"On route\" where there is no signal, such as the subway. Needs location set to Always." = "Visar ”På väg” där täckning saknas, till exempel i tunnelbanan. Kräver att platsåtkomst är Alltid.";
+"Answer automatically" = "Svara automatiskt";
+"Allow location \"Always\"" = "Tillåt platsåtkomst ”Alltid”";
+"Works with the app closed if location is set to Always, here or in iPhone Settings. When off, or when notifications are off, you tap Share for each check." = "Fungerar med appen stängd om platsåtkomst är Alltid, här eller i Inställningar. Är det här av, eller notiser av, trycker du på Dela nu för varje fråga.";
+"Your sharing settings could not be read. Nothing is shared until you choose again under I share." = "Dina val för delning gick inte att läsa. Inget delas förrän du väljer igen under Jag delar.";
+
+/* Editing a place or a route */
+"New place" = "Ny plats";
+"Place" = "Plats";
+"What %@ sees" = "Det här ser %@";
+"At work, At the gym, Shopping…" = "På jobbet, På gymmet, Handlar …";
+"Search for an address" = "Sök efter en adress";
+"Use my position" = "Använd min position";
+"Move the map to place the circle" = "Flytta kartan för att placera cirkeln";
+"Radius" = "Radie";
+"Shop" = "Butik";
+"Office" = "Kontor";
+"Large office" = "Stort kontor";
+"Campus" = "Campus";
+"Cover the whole building with some margin, since GPS is less exact indoors. For several buildings, add several places with the same name." = "Täck hela byggnaden med lite marginal, eftersom GPS är mindre exakt inomhus. För flera byggnader lägger du till flera platser med samma namn.";
+"Route" = "Resväg";
+"From" = "Från";
+"To" = "Till";
+"Also the other way" = "Även åt andra hållet";
+"Usually %lld min" = "Tar oftast %lld min";
+"Add station" = "Lägg till station";
+"Stations, in order" = "Stationer, i ordning";
+"iPhone can follow %lld points for all your routes, and this makes %lld. Remove some stations." = "iPhone kan följa %1$lld punkter för alla dina resvägar, och nu blir det %2$lld. Ta bort några stationer.";
+"Optional. A station above ground, or one where you change, works best. Without one, the app can only say \"Probably on route\"." = "Valfritt. En station ovan jord, eller där du byter, fungerar bäst. Utan station kan appen bara säga ”Troligen på väg”.";
+"Search" = "Sök";
+"Unnamed" = "Namnlös";
+
+/* History */
+"%@ checked you" = "%@ frågade var du är";
+"You checked %@" = "Du frågade var %@ är";
+"No answer" = "Inget svar";
+"Cannot be read on this phone" = "Kan inte läsas i den här telefonen";
+"Both of you see the same list, with exactly what was shown. Checks are removed after 30 days." = "Ni ser båda samma lista, med exakt det som visades. Frågor tas bort efter 30 dagar.";
+"No checks yet" = "Inga frågor än";
+
+/* Settings */
+"Partner's name" = "Din partners namn";
+"Stays on this phone." = "Stannar i den här telefonen.";
+"At most %lld a day" = "Högst %lld per dag";
+"Applies to both of you" = "Gäller er båda";
+"%lld a day" = "%lld per dag";
+"Checks" = "Frågor";
+"The lower of your two numbers applies to both, so raising it takes both of you." = "Det lägsta av era två tal gäller för båda, så det krävs att ni båda höjer.";
+"Stop sharing with %@" = "Sluta dela med %@";
+"Delete my account" = "Radera mitt konto";
+"Takes effect at once and erases the shared history. No approval is needed." = "Gäller genast och raderar den gemensamma historiken. Inget godkännande behövs.";
+"Stop sharing?" = "Sluta dela?";
+"Stop sharing" = "Sluta dela";
+"Neither of you can check the other after this." = "Ingen av er kan fråga den andra efter det här.";
+"Delete your account?" = "Radera ditt konto?";
+"Delete account" = "Radera konto";
+"Everything about you is removed from the server and this phone." = "Allt om dig tas bort från servern och den här telefonen.";
+"The keychain could not be written (%lld)" = "Det gick inte att skriva till nyckelringen (%lld)";
+"The keychain could not be read. Try again in a moment." = "Nyckelringen gick inte att läsa. Försök igen om en stund.";

@@ -1,0 +1,34 @@
+---
+# SwiftLint configuration. Run locally with `swiftlint lint --strict`.
+included:
+  - core
+  - ios/App
+excluded:
+  - core/.build
+
+# Rules beyond the defaults that catch real mistakes without much noise.
+opt_in_rules:
+  - empty_count
+  - first_where
+  - force_unwrapping
+  - implicit_return
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+
+implicit_return:
+  included:
+    - closure
+    - getter
+
+line_length:
+  warning: 120
+  error: 160
+  ignores_urls: true
+
+# Coordinates and the ends of a route are clearest as a, b, x, y and to.
+identifier_name:
+  min_length:
+    warning: 1
+    error: 1

@@ -1,0 +1,462 @@
+// The rules both people share. The server never sees a position, a place name or
+// a message: answers and statuses arrive already encrypted for the partner.
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+export const INVITE_TTL = DAY;
+/** How long the partner's phone gets to answer before its stored status is used. */
+export const LIVE_GRACE = 20 * SECOND;
+export const CHECK_TTL = 15 * MINUTE;
+export const HISTORY_TTL = 30 * DAY;
+export const MAX_STATUS_TTL = DAY;
+export const MAX_DAILY = 20;
+
+export class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const bad = (message) => new ApiError(400, "bad_request", message);
+const hash = (token) => createHash("sha256").update(token).digest("hex");
+
+export function dayIn(timeZone, ms) {
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(ms);
+}
+
+function requireBase64(value, name, { bytes, maxLength = 8192 } = {}) {
+  if (
+    typeof value !== "string" ||
+    !value ||
+    value.length > maxLength ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(value) ||
+    value.length % 4 !== 0
+  ) {
+    throw bad(`${name} must be base64`);
+  }
+  if (bytes && Buffer.from(value, "base64").length !== bytes) {
+    throw bad(`${name} must be ${bytes} bytes`);
+  }
+  return value;
+}
+
+export function createService({
+  store,
+  push = async () => {},
+  now = Date.now,
+  background = () => {},
+}) {
+  const user = (id) => store.get("SELECT * FROM users WHERE id = ?", id);
+  const pairOf = (id) =>
+    store.get("SELECT * FROM pairs WHERE a = ? OR b = ?", id, id);
+
+  function requirePair(me) {
+    const pair = pairOf(me.id);
+    if (!pair?.approved)
+      throw new ApiError(409, "not_paired", "You are not paired");
+    return { pair, partner: user(pair.a === me.id ? pair.b : pair.a) };
+  }
+
+  function notify(target, message) {
+    if (!target.apns_token) return;
+    background(
+      Promise.resolve()
+        .then(() =>
+          push({ token: target.apns_token, env: target.apns_env, ...message }),
+        )
+        .then((result) => {
+          if (result?.ok && message.kind === "check") {
+            store.run(
+              "UPDATE checks SET notified = 1 WHERE id = ?",
+              message.checkId,
+            );
+          } else if (result?.unregistered) {
+            store.run(
+              "UPDATE users SET apns_token = NULL WHERE id = ? AND apns_token = ?",
+              target.id,
+              target.apns_token,
+            );
+          }
+        })
+        .catch((error) => console.error("push failed:", error.message)),
+    );
+  }
+
+  const usedToday = (pair, requesterId) =>
+    store.get(
+      "SELECT COUNT(*) AS n FROM checks WHERE pair_id = ? AND requester = ? AND day = ?",
+      pair.id,
+      requesterId,
+      dayIn(pair.time_zone, now()),
+    ).n;
+
+  /**
+   * Brings one check up to date: use the stored status, or give up. The status is
+   * released only to the person who asked, so that the other can still decline, and
+   * only once Apple has accepted the notification, so that no check is silent.
+   */
+  function settle(check, reader) {
+    if (check.state !== "pending") return check;
+    const age = now() - check.created_at;
+    if (age >= LIVE_GRACE && age < CHECK_TTL) {
+      const mayRelease = check.notified && reader.id === check.requester;
+      const target = mayRelease ? user(check.target) : undefined;
+      if (target?.status && target.status_expires_at > now()) {
+        store.run(
+          `UPDATE checks SET state = 'answered', source = 'status', answer = ?, answered_at = ?
+          WHERE id = ? AND state = 'pending'`,
+          target.status,
+          now(),
+          check.id,
+        );
+      }
+    } else if (age >= CHECK_TTL) {
+      store.run(
+        "UPDATE checks SET state = 'expired' WHERE id = ? AND state = 'pending'",
+        check.id,
+      );
+    }
+    return store.get("SELECT * FROM checks WHERE id = ?", check.id);
+  }
+
+  const present = (check, me) => ({
+    id: check.id,
+    direction: check.requester === me.id ? "outgoing" : "incoming",
+    state: check.state,
+    source: check.source,
+    answer: check.answer,
+    createdAt: check.created_at,
+    answeredAt: check.answered_at,
+  });
+
+  function pairState(me) {
+    const pair = pairOf(me.id);
+    if (!pair) return { paired: false };
+    const partner = user(pair.a === me.id ? pair.b : pair.a);
+    if (!pair.approved) {
+      return {
+        paired: false,
+        waiting: pair.a === me.id ? "yourApproval" : "partnerApproval",
+        partnerId: partner.id,
+        partnerPublicKey: partner.public_key,
+      };
+    }
+    const dailyLimit = Math.min(me.daily_max, partner.daily_max);
+    return {
+      paired: true,
+      partnerId: partner.id,
+      partnerPublicKey: partner.public_key,
+      timeZone: pair.time_zone,
+      myDailyMax: me.daily_max,
+      dailyLimit,
+      remaining: Math.max(0, dailyLimit - usedToday(pair, me.id)),
+    };
+  }
+
+  return {
+    authenticate(token) {
+      const me =
+        token &&
+        store.get("SELECT * FROM users WHERE token_hash = ?", hash(token));
+      if (!me)
+        throw new ApiError(401, "unauthorized", "Unknown or missing token");
+      return me;
+    },
+
+    register({ publicKey }) {
+      requireBase64(publicKey, "publicKey", { bytes: 32 });
+      const id = randomUUID();
+      const token = randomBytes(32).toString("base64url");
+      store.run(
+        "INSERT INTO users (id, token_hash, public_key, created_at) VALUES (?, ?, ?, ?)",
+        id,
+        hash(token),
+        publicKey,
+        now(),
+      );
+      return { userId: id, token };
+    },
+
+    deleteAccount(me) {
+      store.run("DELETE FROM users WHERE id = ?", me.id);
+      // The cascade removes the pair and its checks, but not the partner's stored status.
+      store.run(`UPDATE users SET status = NULL, status_expires_at = NULL
+        WHERE status IS NOT NULL AND id NOT IN (SELECT a FROM pairs UNION SELECT b FROM pairs)`);
+    },
+
+    setDevice(me, { apnsToken, environment }) {
+      if (
+        typeof apnsToken !== "string" ||
+        !/^[0-9a-f]{32,200}$/i.test(apnsToken)
+      ) {
+        throw bad("apnsToken must be hex");
+      }
+      if (!["sandbox", "production"].includes(environment))
+        throw bad("Unknown environment");
+      store.transaction(() => {
+        // A token names a device, so it must not keep notifying an earlier account on it.
+        store.run(
+          "UPDATE users SET apns_token = NULL WHERE apns_token = ? AND id <> ?",
+          apnsToken,
+          me.id,
+        );
+        store.run(
+          "UPDATE users SET apns_token = ?, apns_env = ? WHERE id = ?",
+          apnsToken,
+          environment,
+          me.id,
+        );
+      });
+    },
+
+    createInvite(me, { timeZone }) {
+      try {
+        if (typeof timeZone !== "string") throw new Error();
+        dayIn(timeZone, now());
+      } catch {
+        throw bad("timeZone must be an IANA time zone");
+      }
+      if (pairOf(me.id))
+        throw new ApiError(409, "already_paired", "You are already paired");
+      const id = randomBytes(16).toString("base64url");
+      const expiresAt = now() + INVITE_TTL;
+      store.run(
+        "INSERT OR REPLACE INTO invites (id, inviter, time_zone, expires_at) VALUES (?, ?, ?, ?)",
+        id,
+        me.id,
+        timeZone,
+        expiresAt,
+      );
+      return { inviteId: id, expiresAt };
+    },
+
+    /** Nothing can be checked until the inviter has approved who joined. */
+    acceptInvite(me, inviteId) {
+      const inviter = store.transaction(() => {
+        const invite = store.get(
+          "SELECT * FROM invites WHERE id = ? AND expires_at > ?",
+          inviteId,
+          now(),
+        );
+        if (!invite)
+          throw new ApiError(
+            404,
+            "invite_not_found",
+            "This invite is used or has expired",
+          );
+        if (invite.inviter === me.id)
+          throw bad("You cannot accept your own invite");
+        if (pairOf(me.id) || pairOf(invite.inviter)) {
+          throw new ApiError(
+            409,
+            "already_paired",
+            "One of you is already paired",
+          );
+        }
+        store.run(
+          "INSERT INTO pairs (id, a, b, time_zone, created_at) VALUES (?, ?, ?, ?, ?)",
+          randomUUID(),
+          invite.inviter,
+          me.id,
+          invite.time_zone,
+          now(),
+        );
+        store.run(
+          "DELETE FROM invites WHERE inviter IN (?, ?)",
+          me.id,
+          invite.inviter,
+        );
+        return user(invite.inviter);
+      });
+      notify(inviter, { kind: "joined" });
+      return pairState(me);
+    },
+
+    /** Names the partner, so that nobody else can slip in between look and tap. */
+    approvePair(me, { partnerId }) {
+      const pair = pairOf(me.id);
+      if (!pair || pair.a !== me.id || pair.b !== partnerId) {
+        throw new ApiError(
+          409,
+          "nobody_waiting",
+          "They are no longer waiting for you",
+        );
+      }
+      if (!pair.approved) {
+        store.run("UPDATE pairs SET approved = 1 WHERE id = ?", pair.id);
+        notify(user(pair.b), { kind: "approved" });
+      }
+      return pairState(me);
+    },
+
+    pairState,
+
+    /** Also turns down someone who is waiting, or stops waiting. */
+    unpair(me) {
+      const pair = pairOf(me.id);
+      if (!pair) throw new ApiError(409, "not_paired", "You are not paired");
+      store.transaction(() => {
+        store.run(
+          "UPDATE users SET status = NULL, status_expires_at = NULL WHERE id IN (?, ?)",
+          pair.a,
+          pair.b,
+        );
+        store.run("DELETE FROM pairs WHERE id = ?", pair.id);
+      });
+    },
+
+    /** The lower of the two maximums applies, so raising the limit takes both people. */
+    setDailyMax(me, { dailyMax }) {
+      if (!Number.isInteger(dailyMax) || dailyMax < 0 || dailyMax > MAX_DAILY) {
+        throw bad(`dailyMax must be 0 to ${MAX_DAILY}`);
+      }
+      store.run("UPDATE users SET daily_max = ? WHERE id = ?", dailyMax, me.id);
+      return pairState(user(me.id));
+    },
+
+    createCheck(me) {
+      const { check, partner } = store.transaction(() => {
+        const { pair, partner } = requirePair(me);
+        for (const open of store.all(
+          "SELECT * FROM checks WHERE pair_id = ? AND requester = ? AND state = 'pending'",
+          pair.id,
+          me.id,
+        )) {
+          if (settle(open, me).state === "pending") {
+            throw new ApiError(
+              409,
+              "check_pending",
+              "Your last check is still waiting for an answer",
+            );
+          }
+        }
+        if (
+          usedToday(pair, me.id) >= Math.min(me.daily_max, partner.daily_max)
+        ) {
+          throw new ApiError(429, "daily_limit", "No checks left today");
+        }
+        const id = randomUUID();
+        store.run(
+          `INSERT INTO checks (id, pair_id, requester, target, day, state, created_at)
+          VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
+          id,
+          pair.id,
+          me.id,
+          partner.id,
+          dayIn(pair.time_zone, now()),
+          now(),
+        );
+        return {
+          check: store.get("SELECT * FROM checks WHERE id = ?", id),
+          partner,
+        };
+      });
+      notify(partner, { kind: "check", checkId: check.id });
+      return present(check, me);
+    },
+
+    getCheck(me, id) {
+      const check = store.get(
+        "SELECT * FROM checks WHERE id = ? AND (requester = ? OR target = ?)",
+        id,
+        me.id,
+        me.id,
+      );
+      if (!check) throw new ApiError(404, "check_not_found", "No such check");
+      return present(settle(check, me), me);
+    },
+
+    listChecks(me) {
+      return store
+        .all(
+          `SELECT * FROM checks WHERE (requester = ? OR target = ?) AND created_at > ?
+        ORDER BY created_at DESC, rowid DESC LIMIT 200`,
+          me.id,
+          me.id,
+          now() - HISTORY_TTL,
+        )
+        .map((check) => present(settle(check, me), me));
+    },
+
+    answerCheck(me, id, { answer }) {
+      requireBase64(answer, "answer");
+      const check = store.get(
+        "SELECT * FROM checks WHERE id = ? AND target = ?",
+        id,
+        me.id,
+      );
+      if (!check) throw new ApiError(404, "check_not_found", "No such check");
+      if (settle(check, me).state !== "pending") {
+        throw new ApiError(
+          409,
+          "check_closed",
+          "This check already has an answer or has expired",
+        );
+      }
+      store.run(
+        "UPDATE checks SET state = 'answered', source = 'live', answer = ?, answered_at = ? WHERE id = ?",
+        answer,
+        now(),
+        id,
+      );
+      notify(user(check.requester), { kind: "answer", checkId: id });
+      return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
+    },
+
+    /** Left in advance for when the phone is underground. Released only by a check. */
+    setStatus(me, { status, expiresAt }) {
+      requirePair(me);
+      requireBase64(status, "status");
+      if (!Number.isSafeInteger(expiresAt) || expiresAt <= now())
+        throw bad("expiresAt must be in the future");
+      store.run(
+        "UPDATE users SET status = ?, status_expires_at = ? WHERE id = ?",
+        status,
+        Math.min(expiresAt, now() + MAX_STATUS_TTL),
+        me.id,
+      );
+    },
+
+    clearStatus(me) {
+      store.run(
+        "UPDATE users SET status = NULL, status_expires_at = NULL WHERE id = ?",
+        me.id,
+      );
+    },
+
+    hasDevices: () =>
+      Boolean(
+        store.get(
+          "SELECT 1 AS n FROM users WHERE apns_token IS NOT NULL LIMIT 1",
+        ),
+      ),
+
+    cleanUp() {
+      store.run(
+        "DELETE FROM checks WHERE created_at <= ?",
+        now() - HISTORY_TTL,
+      );
+      store.run("DELETE FROM invites WHERE expires_at <= ?", now());
+      store.run(
+        "DELETE FROM pairs WHERE approved = 0 AND created_at <= ?",
+        now() - INVITE_TTL,
+      );
+      store.run(
+        "UPDATE users SET status = NULL, status_expires_at = NULL WHERE status_expires_at <= ?",
+        now(),
+      );
+    },
+  };
+}
