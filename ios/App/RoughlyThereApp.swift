@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func application(_: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        print("No push:", error.localizedDescription)
+        Log.push.error("No push: \(error.localizedDescription, privacy: .public)")
     }
 
     /// Wakes the app, also in the background, when the partner checks.
@@ -75,8 +75,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             completion(.noData)
             return
         }
+        Log.push.info("Woken for check \(id, privacy: .private)")
         Task {
             do {
+                // respond(to:) logs the outcome.
                 try await AppModel.shared.respond(to: id, confirmed: false)
                 completion(.newData)
             } catch {
@@ -107,13 +109,16 @@ extension AppModel {
             default: break
             }
         } catch let error as APIError where error.error == "check_closed" {
+            Log.checks.notice("\(action, privacy: .public) on check \(id, privacy: .private) came too late")
             if action == "DECLINE" {
                 errorMessage = String(localized: """
                     Too late: this check already had an answer, or has expired. History shows what was sent.
                     """)
             }
         } catch {
-            errorMessage = error.localizedDescription
+            let reason = error.localizedDescription
+            Log.checks.error("\(action, privacy: .public) \(id, privacy: .private) failed: \(reason, privacy: .public)")
+            errorMessage = reason
         }
         await refresh()
     }

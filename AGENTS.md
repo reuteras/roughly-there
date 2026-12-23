@@ -48,6 +48,9 @@ pre-commit run --all-files
   (`npm ci`, `BUNDLE_FROZEN`). Dependabot proposes every update a week after its release.
 - `.markdownlint.json` is the standard file from dev-docs, plus two rules for the Jekyll pages: `MD041` off,
   since a page starts with front matter, and `MD025` ignoring the front matter title, which is for the browser tab.
+- The app logs with `Log` (`ios/App/Log.swift`, Apple's `os.Logger`), never `print`. The log stays on the phone:
+  nothing is sent to the server or anyone else. Never log a position, a place or route name, a message or a key.
+  Ids are `.private`, and anything about where the person is goes at `.debug`, which iOS doesn't store.
 - Never commit the APNs key (`*.p8`) or anything from `keys/`, `.env` or `.dev.vars`. The key goes to Cloudflare
   with `npx wrangler secret put`.
 - The only Python is `ci/check_strings.py`, a standard library script that Super-linter checks. There is no
