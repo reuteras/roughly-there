@@ -127,19 +127,26 @@ jobs:
       - name: Every text is translated
         run: python3 ci/check_strings.py "$RUNNER_TEMP/build"
       - name: Screenshots
+        # Normally about 4 minutes. A hang fails here, not at the job's limit.
+        timeout-minutes: 10
         run: |
+          # Runs a command, and stops it after the given number of seconds (macOS has no timeout).
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           device=$(xcrun simctl list devices available -j |
             jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
-          xcrun simctl bootstatus "$device" -b
-          xcrun simctl install "$device" "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+          limit 300 xcrun simctl bootstatus "$device" -b
+          limit 120 xcrun simctl install "$device" \
+            "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
           for language in en sv; do
             mkdir -p "screenshots/$language"
             for screen in pairing approve home private sharing place route history settings; do
-              SIMCTL_CHILD_DEMO=$screen xcrun simctl launch --terminate-running-process \
+              # With the time, so that the log shows where a hang happened.
+              echo "$(date +%T) $language/$screen"
+              limit 60 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
                 "$device" net.reuteras.roughlythere -AppleLanguages "($language)" -AppleLocale "${language}_SE"
               # The first start is slow, and maps are fetched.
               case $screen in pairing | home | place) sleep 12 ;; *) sleep 5 ;; esac
-              xcrun simctl io "$device" screenshot "screenshots/$language/$screen.png"
+              limit 60 xcrun simctl io "$device" screenshot "screenshots/$language/$screen.png"
             done
           done
           # A screen that hangs is almost empty, and so compresses to very little.
