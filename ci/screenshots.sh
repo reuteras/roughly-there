@@ -39,6 +39,22 @@ restart() {
     boot
 }
 
+# After a boot the simulator indexes and migrates for minutes, and starves everything else. Wait until the
+# load is down, but not for ever: the screenshots may work anyway.
+settle() {
+    local load
+    for _ in $(seq 40); do
+        load=$(sysctl -n vm.loadavg | awk '{ print int($2) }')
+        if [ "$load" -lt 30 ]; then
+            say "Settled, the load is $load"
+            return
+        fi
+        say "Waiting for the simulator to settle, the load is $load"
+        sleep 15
+    done
+    echo "::warning::The simulator did not settle, the load is $load"
+}
+
 # A screen that hangs is almost empty, and so compresses to very little.
 good() { [ -f "$1" ] && [ "$(wc -c <"$1")" -ge 100000 ]; }
 
@@ -60,10 +76,9 @@ start() {
     nohup bash -c 'while sleep 20; do date +%T; top -l 2 -s 2 -n 12 -o cpu; done' \
         >screenshots/log/load.log 2>&1 </dev/null &
     echo $! >screenshots/log/load.pid
-    boot || true
-    # The first boot of a new simulator migrates data and leaves the simulator busy. Restarting it has
-    # given the best results on GitHub's runners.
-    restart || restart
+    boot || restart
+    sleep 30 # The load rises for a while after the boot.
+    settle
     say "Installing the app"
     limit 120 xcrun simctl install "$device" "$1" ||
         { restart && limit 120 xcrun simctl install "$device" "$1"; }
@@ -110,8 +125,9 @@ main() {
     local command=$1
     shift
     if [ "$command" != check ]; then
+        # The one with the newest iOS.
         device=$(xcrun simctl list devices available -j |
-            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+            jq -r '[.devices | to_entries | sort_by(.key)[].value[] | select(.name == "iPhone 17")] | last.udid')
     fi
     case $command in
     start) start "$@" ;;
