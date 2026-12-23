@@ -68,7 +68,17 @@ run the CI workflow by hand under **Actions**.
 
 Screenshots of every screen, in English and Swedish, come from the **Screenshots** workflow, which runs on
 Mondays and can be run by hand under **Actions**. They are not taken for pull requests: on GitHub's runners the
-simulator's first boot takes the whole machine for minutes. The images are under the run's artifacts.
+simulator's first boot takes the whole machine for minutes. The images are under the run's artifacts, one per
+language, with a log. To take them on a Mac instead (they end up in `screenshots/`):
+
+```sh
+(cd ios && xcodegen generate && xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere \
+    -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ../.build/app \
+    CODE_SIGNING_ALLOWED=NO -quiet build)
+ci/screenshots.sh start .build/app/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+for language in en sv; do ci/screenshots.sh take $language; ci/screenshots.sh check $language; done
+ci/screenshots.sh stop
+```
 
 ## Issues and contributions
 
