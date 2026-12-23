@@ -19,14 +19,14 @@ struct HomeView: View {
 
                 ForEach(waitingForMe) { check in
                     Section("\(model.partnerName) asks where you are") {
-                        Button("Share now") { Task { await model.handleAction("SHARE", check: check.id) } }
-                        Button("Not available") { Task { await model.handleAction("DECLINE", check: check.id) } }
+                        ActionButton("Share now") { await model.handleAction("SHARE", check: check.id) }
+                        ActionButton("Not available") { await model.handleAction("DECLINE", check: check.id) }
                     }
                 }
 
                 Section {
                     if let latest { LatestCheck(check: latest) }
-                    Button { Task { await model.run { try await model.checkPartner() } } } label: {
+                    ActionButton { await model.run { try await model.checkPartner() } } label: {
                         Label("Check where \(model.partnerName) is", systemImage: "location.magnifyingglass")
                     }
                     .disabled(model.busy || latest?.state == .pending || model.state.pair?.remaining == 0)
@@ -175,10 +175,10 @@ struct PrivateTimeEditor: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var message = PrivateTime.suggestedMessages[0]
-    @State private var precision = Precision.city
+    @State private var precision = Precision.km10
     @State private var end = Date().addingTimeInterval(2 * 3600)
 
-    private var choices: [Precision] { Precision.allCases.filter { $0 >= max(.block, model.settings.precision) } }
+    private var choices: [Precision] { Precision.allCases.filter { $0 >= max(.m500, model.settings.precision) } }
     private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {

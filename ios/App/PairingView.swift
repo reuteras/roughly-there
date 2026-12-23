@@ -42,17 +42,17 @@ struct PairingView: View {
                 ShareLink("Send invite", item: invite.url.absoluteString)
                 Text("Works once, for 24 hours. Send it only to your partner.")
                     .font(.footnote).foregroundStyle(.secondary)
-                Button("Check if they have joined") { Task { await model.refresh() } }
+                ActionButton("Check if they have joined") { await model.refresh(); return true }
             }
-            Button(model.invite == nil ? "Create invite" : "Create a new invite") {
-                Task { await model.run { try await model.createInvite() } }
+            ActionButton(model.invite == nil ? "Create invite" : "Create a new invite") {
+                await model.run { try await model.createInvite() }
             }
         }
 
         Section("Got an invite?") {
             TextField("Paste the link", text: $model.incomingInvite)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-            Button("Join") { Task { await model.run { try await model.join(model.incomingInvite) } } }
+            ActionButton("Join") { await model.run { try await model.join(model.incomingInvite) } }
                 .disabled(model.incomingInvite.isEmpty)
         }
     }
@@ -76,13 +76,13 @@ private struct WaitingSection: View {
             if let code = model.pairingCode {
                 Text(code).font(.largeTitle.monospacedDigit().bold()).frame(maxWidth: .infinity)
                 if waiting == .yourApproval {
-                    Button("Same code, approve") { Task { await model.run { try await model.approve() } } }
+                    ActionButton("Same code, approve") { await model.run { try await model.approve() } }
                 }
             } else {
                 Text("The code cannot be made on this phone. Start again with a new invite.")
             }
-            Button(waiting == .yourApproval ? "Not my partner" : "Cancel", role: .destructive) {
-                Task { await model.run { try await model.unpair() } }
+            ActionButton(waiting == .yourApproval ? "Not my partner" : "Cancel", role: .destructive) {
+                await model.run { try await model.unpair() }
             }
         } header: {
             Text(waiting == .yourApproval ? "Your invite was used" : "Waiting for your partner")

@@ -32,6 +32,10 @@ struct SettingsView: View {
                 } footer: { Text("Takes effect at once and erases the shared history. No approval is needed.") }
             }
             .navigationTitle("Settings")
+            .toolbar {
+                // The confirmation closes at once, so show here that the server is being asked.
+                if model.busy { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
+            }
             .confirmationDialog("Stop sharing?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
                 Button("Stop sharing", role: .destructive) { Task { await model.run { try await model.unpair() } } }
             } message: { Text("Neither of you can check the other after this.") }

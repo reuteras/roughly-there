@@ -19,7 +19,7 @@ one who is checked is always told.
 
 - **No silent checks.** You are notified of each one, and see exactly what was shown.
 - **The same rules both ways.** You each choose a maximum number of checks a day. The lower one applies to both.
-- **Your own level of detail.** Exact, or an area 500 m to 50 km wide, or nothing at all.
+- **Your own level of detail.** Exact, or an area 100 m to 50 km wide, or nothing at all.
 - **"At work" means at work.** Inside a place you added, only its name is shared.
 - **Private time.** Show a message of your choice and a rougher position for a while.
 - **"On route" in the subway,** where a phone has no position to give.

@@ -15,7 +15,7 @@ checked is always told.
 
 - **Every check is announced.** The person checked is notified, and sees exactly what was shown.
 - **Same rules both ways.** Each picks a maximum number of checks a day, and the lower one applies to both.
-- **Own level of detail.** Exact, 500 m, 2 km, 10 km, 50 km or nothing.
+- **Own level of detail.** Exact, 100 m, 200 m, 500 m, 1 km, 2 km, 10 km, 50 km or nothing.
 - **Places** (work, gym, shops) share only a name, never where inside. Each has its own size, 50 m to 3 km.
 - **Private time** shows a message and a rougher position for a while.
 - **Routes** show "On route" where there is no signal, such as in the subway.

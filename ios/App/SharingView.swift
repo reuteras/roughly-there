@@ -4,7 +4,6 @@ import SwiftUI
 struct SharingView: View {
     @Environment(AppModel.self) private var model
     @State private var preview: Answer?
-    @State private var loadingPreview = false
     @State private var editedPlace: Place?
     @State private var editedRoute: Route?
 
@@ -18,14 +17,10 @@ struct SharingView: View {
                     )) {
                         ForEach(Precision.allCases, id: \.self) { Text($0.title) }
                     }
-                    Button("See what \(model.partnerName) would see now") {
-                        Task {
-                            loadingPreview = true
-                            preview = await model.preview()
-                            loadingPreview = false
-                        }
+                    ActionButton("See what \(model.partnerName) would see now") {
+                        preview = await model.preview()
+                        return true
                     }
-                    .disabled(loadingPreview)
                     if let preview { AnswerView(answer: preview) }
                 } header: {
                     Text("Outside your places")

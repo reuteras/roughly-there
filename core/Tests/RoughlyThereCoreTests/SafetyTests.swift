@@ -10,7 +10,7 @@ final class SafetyTests: XCTestCase {
 
     func testNothingIsLeftWithTheServerWhenChecksWouldBeSilent() {
         var settings = SharingSettings()
-        settings.privateTime = PrivateTime(message: "Busy", precision: .city, start: now, end: now + 600)
+        settings.privateTime = PrivateTime(message: "Busy", precision: .km10, start: now, end: now + 600)
         XCTAssertNotNil(AnswerBuilder.deposit(settings: settings, departure: nil, canNotify: true, now: now))
         XCTAssertNil(AnswerBuilder.deposit(settings: settings, departure: nil, canNotify: false, now: now))
     }
@@ -80,7 +80,7 @@ final class SafetyTests: XCTestCase {
         XCTAssertNil(LocalState.restored(from: .unreadable, hasAccount: true))
 
         var state = LocalState()
-        state.settings.precision = .region
+        state.settings.precision = .km50
         try JSONEncoder().encode(state).write(to: url)
         XCTAssertEqual(LocalState.restored(from: LocalState.read(from: url), hasAccount: true), state)
 
