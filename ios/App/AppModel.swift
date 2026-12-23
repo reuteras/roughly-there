@@ -10,9 +10,10 @@ import UserNotifications
 final class AppModel {
     static let shared = AppModel()
 
-    private(set) var state: LocalState
-    private(set) var identity: Identity?
-    private(set) var checks: [Check] = []
+    // Set only by AppModel and its extensions, also those in AppModel+Pairing.swift.
+    var state: LocalState
+    var identity: Identity?
+    var checks: [Check] = []
     private(set) var authorization: CLAuthorizationStatus = .notDetermined
     private(set) var notificationsAllowed = true
     var busy = false
@@ -22,7 +23,7 @@ final class AppModel {
     @ObservationIgnored let location = LocationService()
     @ObservationIgnored private var deviceToken: String?
     @ObservationIgnored private var answering: Set<String> = []
-    @ObservationIgnored private var isLoaded = false
+    @ObservationIgnored private(set) var isLoaded = false
 
     private init() {
         state = .closed
@@ -37,7 +38,7 @@ final class AppModel {
     }
 
     /// Reads what is stored. Tried again on each use, since iOS can start the app while nothing can be read.
-    private func load() {
+    func load() {
         guard !isLoaded else { return }
         switch Identity.load() {
         case .locked: return
@@ -56,7 +57,7 @@ final class AppModel {
     }
 
     /// Never writes over stored settings that have not been read yet.
-    private func save() {
+    func save() {
         if isLoaded { state.save() }
     }
 
@@ -84,7 +85,7 @@ final class AppModel {
         return try? identity.cipher(partnerPublicKey: key)
     }
 
-    private var api: API { .forApp(token: identity?.account.token) }
+    var api: API { .forApp(token: identity?.account.token) }
 
     // MARK: Running
 
@@ -231,7 +232,7 @@ final class AppModel {
 
     // MARK: Routes
 
-    private func updateWatchedRegions() {
+    func updateWatchedRegions() {
         if isLoaded { location.watch(WatchedRegion.needed(for: settings)) }
     }
 
@@ -294,7 +295,7 @@ final class AppModel {
         await sendDeviceToken()
     }
 
-    private func sendDeviceToken() async {
+    func sendDeviceToken() async {
         guard let deviceToken, identity != nil else { return }
         let environment = API.pushEnvironment
         do {
@@ -304,87 +305,6 @@ final class AppModel {
             // Without it the server can't wake this phone. Sent again at the next launch.
             Log.push.error("Device token not sent: \(error.localizedDescription, privacy: .public)")
         }
-    }
-}
-
-// MARK: Pairing
-
-extension AppModel {
-    private func register() async throws {
-        load()
-        guard isLoaded else {
-            throw APIError(error: "keychain", message: String(
-                localized: "The keychain could not be read. Try again in a moment."))
-        }
-        guard identity == nil else { return }
-        let key = Curve25519.KeyAgreement.PrivateKey()
-        let account = try await api.register(publicKey: key.publicKey.rawRepresentation)
-        let new = Identity(account: account, privateKey: key.rawRepresentation)
-        try new.save()
-        identity = new
-        save()
-        await sendDeviceToken()
-    }
-
-    func createInvite() async throws {
-        try await register()
-        let ticket = try await api.createInvite()
-        identity?.pairSecret = Invite.newSecret()
-        identity?.openInviteID = ticket.inviteId
-        try identity?.save()
-    }
-
-    func join(_ text: String) async throws {
-        guard let invite = Invite(text) else {
-            throw APIError(error: "invite", message: String(
-                localized: "That is not a Roughly There invite. Copy the whole link."))
-        }
-        try await register()
-        let pair = try await api.acceptInvite(invite.inviteID)
-        identity?.pairSecret = invite.secret
-        identity?.openInviteID = nil
-        try identity?.save()
-        state.pair = pair
-        save()
-        incomingInvite = ""
-    }
-
-    func approve() async throws {
-        guard let partner = state.pair?.partnerId else { return }
-        state.pair = try await api.approvePair(partnerId: partner)
-        save()
-    }
-
-    /// Also turns down someone who used the invite.
-    func unpair() async throws {
-        try await api.unpair()
-        endPairing()
-    }
-
-    private func endPairing() {
-        state.pair = nil
-        state.partnerName = ""
-        save()
-        checks = []
-        identity?.pairSecret = nil
-        identity?.openInviteID = nil
-        do { try identity?.save() } catch {
-            Log.storage.error("Keys not saved after unpairing: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
-    func deleteAccount() async throws {
-        try await api.deleteAccount()
-        forgetEverything()
-    }
-
-    private func forgetEverything() {
-        Identity.delete()
-        identity = nil
-        checks = []
-        state = LocalState()
-        save()
-        updateWatchedRegions()
     }
 }
 
