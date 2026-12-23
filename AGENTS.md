@@ -32,8 +32,9 @@ pre-commit run --all-files
 - One core test talks to a real server, and is skipped unless `ROUGHLYTHERE_SERVER` is set, for example to
   `http://127.0.0.1:8080` with `npm start` running in `server/`.
 - Only in CI: Super-linter (`linter.yml`), SwiftLint (in Docker, pinned in `ci/swiftlint/Dockerfile`), the
-  translation check, simulator screenshots, and the site build. To run SwiftLint locally, with Docker running
-  (`--no-cache`, since the image runs as `nobody`, which can't write the cache):
+  translation check, and the site build. Simulator screenshots are a separate workflow (`screenshots.yml`), run
+  on Mondays and by hand, not on pull requests. To run SwiftLint locally, with Docker running (`--no-cache`,
+  since the image runs as `nobody`, which can't write the cache):
   `docker build -t swiftlint ci/swiftlint && docker run --rm -v "$PWD:$PWD" -w "$PWD" swiftlint lint --strict --no-cache`.
 - CI builds the app with Xcode 27.3 on GitHub's `xcode-27` image. Use the same Xcode locally, so that both report
   the same warnings.
