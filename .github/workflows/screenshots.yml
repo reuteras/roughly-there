@@ -1,0 +1,78 @@
+---
+name: Screenshots
+# The app's screens in English and Swedish, from a simulator, for the site and the App Store.
+# Not on every pull request: on GitHub's runners the simulator's first boot takes the whole machine
+# for minutes and often leaves the simulator too slow to use, so it held up CI and failed at random.
+on:
+  schedule:
+    # Mondays at 05:00 UTC.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+jobs:
+  screenshots:
+    # The same image and Xcode as the app job in ci.yml.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the app
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Screenshots
+        timeout-minutes: 30
+        run: |
+          # Runs a command, and stops it after the given number of seconds (macOS has no timeout).
+          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          device=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+          app="$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+          # The state of the simulator: Booted, Shutting Down, Shutdown.
+          state() { xcrun simctl list devices | grep "$device" | sed 's/.*(\([A-Za-z ]*\)) *$/\1/'; }
+          # The first boot of a new simulator runs a data migration, which on GitHub's runners ends with
+          # bootstatus reporting status 4294967295. The simulator is then shut down, or so slow that
+          # installing and starting the app take minutes. A second boot starts normally, so restart it.
+          boot() { limit 240 xcrun simctl bootstatus "$device" -b 2>&1 | tee "$RUNNER_TEMP/boot.log" || true; }
+          boot
+          if grep -q 'Status=4294967295' "$RUNNER_TEMP/boot.log" || [ "$(state)" != Booted ]; then
+            echo "::warning::The first boot ended as $(state) with status 4294967295; booting again"
+            limit 60 xcrun simctl shutdown "$device" || true
+            for _ in $(seq 60); do [ "$(state)" = Shutdown ] && break; sleep 1; done
+            boot
+          fi
+          if [ "$(state)" != Booted ]; then echo "::error::The simulator did not start: $(state)"; exit 1; fi
+          limit 120 xcrun simctl install "$device" "$app"
+          for language in en sv; do
+            mkdir -p "screenshots/$language"
+            for screen in pairing approve home private sharing place route history settings; do
+              # With the time, so that the log shows where a hang happened.
+              echo "$(date +%T) $language/$screen"
+              limit 120 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
+                "$device" net.reuteras.roughlythere -AppleLanguages "($language)" -AppleLocale "${language}_SE"
+              # The first start is slow, and maps are fetched.
+              case $screen in pairing | home | place) sleep 12 ;; *) sleep 5 ;; esac
+              limit 120 xcrun simctl io "$device" screenshot "screenshots/$language/$screen.png"
+            done
+          done
+          # A screen that hangs is almost empty, and so compresses to very little.
+          blank=$(find screenshots -name '*.png' -size -100k)
+          if [ -n "$blank" ]; then echo "::error::Blank screens: $blank"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
