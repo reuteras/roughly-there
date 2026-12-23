@@ -34,8 +34,9 @@ pre-commit run --all-files
   `http://127.0.0.1:8080` with `npm start` running in `server/`.
 - Only in CI: Super-linter (`linter.yml`), SwiftLint (in Docker, pinned in `ci/swiftlint/Dockerfile`), the
   translation check. Simulator screenshots are a separate workflow (`screenshots.yml`), run on Mondays and
-  by hand, not on pull requests. To run SwiftLint locally, with Docker running:
-  `docker build -t swiftlint ci/swiftlint && docker run --rm -v "$PWD:$PWD" -w "$PWD" swiftlint lint --strict`.
+  by hand, not on pull requests. To run SwiftLint locally, with Docker running (`--no-cache`, since the image
+  runs as `nobody`, which can't write the cache):
+  `docker build -t swiftlint ci/swiftlint && docker run --rm -v "$PWD:$PWD" -w "$PWD" swiftlint lint --strict --no-cache`.
 - CI builds the app with Xcode 27.3 on GitHub's `xcode-27` image. Use the same Xcode locally, so that both report
   the same warnings.
 - Warnings fail the build, in Swift and in SwiftLint. Fix them, old ones included.
@@ -51,6 +52,9 @@ pre-commit run --all-files
   releases older than 7 days (`exclude-newer`).
 - `.markdownlint.json` is the standard file from dev-docs, plus two rules for the site's pages: `MD041` off,
   since a page starts with front matter, and `MD025` ignoring the front matter title, which is for the browser tab.
+- The app logs with `Log` (`ios/App/Log.swift`, Apple's `os.Logger`), never `print`. The log stays on the phone:
+  nothing is sent to the server or anyone else. Never log a position, a place or route name, a message or a key.
+  IDs are `.private`, and anything about where the person is goes at `.debug`, which iOS doesn't store.
 - Never commit the APNs key (`*.p8`) or anything from `keys/`, `.env` or `.dev.vars`. The key goes to Cloudflare
   with `npx wrangler secret put`.
 - The Python is `ci/check_strings.py`, a standard library script, and `docs/pelicanconf.py`, the site's settings.

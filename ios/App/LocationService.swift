@@ -41,7 +41,9 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             Task {
                 try? await Task.sleep(for: timeout)
                 let last = manager.location.map(Self.fix)
-                waiting.removeValue(forKey: id)?.resume(returning: last)
+                guard let continuation = waiting.removeValue(forKey: id) else { return }
+                Log.location.notice("No new position in time; using \(last == nil ? "none" : "the last known")")
+                continuation.resume(returning: last)
             }
         }
     }
@@ -76,17 +78,21 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         MainActor.assumeIsolated { finish(locations.last.map(Self.fix)) }
     }
 
-    nonisolated func locationManager(_: CLLocationManager, didFailWithError _: Error) {
+    nonisolated func locationManager(_: CLLocationManager, didFailWithError error: Error) {
+        Log.location.error("No position: \(error.localizedDescription, privacy: .public)")
         MainActor.assumeIsolated { finish(nil) }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        Log.location.info("Location permission: \(manager.authorizationStatus.rawValue, privacy: .public)")
         MainActor.assumeIsolated { onAuthorization(manager.authorizationStatus) }
     }
 
     nonisolated func locationManager(_: CLLocationManager, didEnterRegion region: CLRegion) {
         MainActor.assumeIsolated {
             guard let (kind, id) = WatchedRegion.parse(region.identifier) else { return }
+            // Where the person is: .debug only, which iOS doesn't store.
+            Log.location.debug("Entered a watched \(kind == .place ? "place" : "station", privacy: .public)")
             onEvent(kind == .place ? .arrived(id) : .passed(id))
         }
     }
@@ -94,6 +100,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_: CLLocationManager, didExitRegion region: CLRegion) {
         MainActor.assumeIsolated {
             guard let (kind, id) = WatchedRegion.parse(region.identifier), kind == .place else { return }
+            Log.location.debug("Left a watched place")
             onEvent(.left(id))
         }
     }

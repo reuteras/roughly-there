@@ -31,8 +31,17 @@ struct Identity: Codable {
         let query = query.merging([kSecReturnData as String: true]) { $1 }
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         guard status != errSecItemNotFound else { return .missing }
-        guard status == errSecSuccess, let data = result as? Data else { return .locked }
-        return (try? JSONDecoder().decode(Identity.self, from: data)).map(Stored.found) ?? .missing
+        guard status == errSecSuccess, let data = result as? Data else {
+            Log.storage.notice("Keys not readable yet (keychain status \(status, privacy: .public))")
+            return .locked
+        }
+        do {
+            return .found(try JSONDecoder().decode(Identity.self, from: data))
+        } catch {
+            // The app then starts over as if never paired.
+            Log.storage.fault("Stored keys could not be read: \(error.localizedDescription, privacy: .public)")
+            return .missing
+        }
     }
 
     func save() throws {
@@ -72,7 +81,7 @@ extension LocalState {
             values.isExcludedFromBackup = true
             try url.setResourceValues(values)
         } catch {
-            print("Could not save:", error)
+            Log.storage.error("Settings not saved: \(error.localizedDescription, privacy: .public)")
         }
     }
 }

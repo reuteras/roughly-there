@@ -84,16 +84,7 @@ final class AppModel {
         return try? identity.cipher(partnerPublicKey: key)
     }
 
-    private var api: API {
-        #if DEBUG
-        let override = ProcessInfo.processInfo.environment["ROUGHLYTHERE_SERVER"]
-        #else
-        let override: String? = nil
-        #endif
-        let address = override ?? Bundle.main.object(forInfoDictionaryKey: "ServerURL") as? String ?? ""
-        guard let url = URL(string: address) else { fatalError("ServerURL in project.yml is not an address") }
-        return API(baseURL: url, token: identity?.account.token)
-    }
+    private var api: API { .forApp(token: identity?.account.token) }
 
     // MARK: Running
 
@@ -106,6 +97,7 @@ final class AppModel {
             try await work()
             return true
         } catch {
+            Log.sync.error("Failed: \(error.localizedDescription, privacy: .public)")
             errorMessage = error.localizedDescription
             return false
         }
@@ -120,9 +112,11 @@ final class AppModel {
             try await loadPair()
             if isPaired { checks = try await api.checks() }
         } catch let error as APIError where error.error == "unauthorized" {
+            Log.sync.error("The server no longer knows this account; forgetting it")
             forgetEverything()
         } catch {
             // Offline. What is on screen stays.
+            Log.sync.info("Refresh failed: \(error.localizedDescription, privacy: .public)")
         }
         await syncDeposit()
         await answerPending()
@@ -170,14 +164,25 @@ final class AppModel {
     /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
     func respond(to id: String, confirmed: Bool) async throws {
         load()
-        guard confirmed || settings.answersAutomatically, answering.insert(id).inserted else { return }
+        guard confirmed || settings.answersAutomatically else { return leftOpen(id, "automatic answers are off") }
+        guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
         // An answer that nobody here was told about would be a silent check.
-        if !confirmed { guard await canNotify() else { return } }
+        if !confirmed, !(await canNotify()) { return leftOpen(id, "notifications are off") }
         let answer = await preview()
         // No position in the background: leave the check open, so that Share still works.
-        if !confirmed, answer.content == .unavailable, settings.precision != .nothing { return }
-        try await send(answer, to: id)
+        if !confirmed, answer.content == .unavailable, settings.precision != .nothing {
+            return leftOpen(id, "no position")
+        }
+        do { try await send(answer, to: id) } catch {
+            Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
+            throw error
+        }
+        Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")
+    }
+
+    private func leftOpen(_ id: String, _ reason: String) {
+        Log.checks.notice("Check \(id, privacy: .private) left open: \(reason, privacy: .public)")
     }
 
     func decline(_ id: String) async throws {
@@ -200,6 +205,7 @@ final class AppModel {
 
     private func answerPending() async {
         for check in checks where check.direction == .incoming && check.state == .pending {
+            // respond(to:) logs why a check failed or was left open.
             try? await respond(to: check.id, confirmed: false)
         }
     }
@@ -262,7 +268,8 @@ final class AppModel {
                 try await api.clearStatus()
             }
         } catch {
-            print("Status not synced:", error)
+            // Repaired at the next wake-up.
+            Log.sync.error("Stored status not updated: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -289,12 +296,14 @@ final class AppModel {
 
     private func sendDeviceToken() async {
         guard let deviceToken, identity != nil else { return }
-        #if DEBUG
-        let environment = "sandbox"
-        #else
-        let environment = "production"
-        #endif
-        try? await api.setDevice(apnsToken: deviceToken, environment: environment)
+        let environment = API.pushEnvironment
+        do {
+            try await api.setDevice(apnsToken: deviceToken, environment: environment)
+            Log.push.info("Device token sent to the server (\(environment, privacy: .public))")
+        } catch {
+            // Without it the server can't wake this phone. Sent again at the next launch.
+            Log.push.error("Device token not sent: \(error.localizedDescription, privacy: .public)")
+        }
     }
 }
 
@@ -359,7 +368,9 @@ extension AppModel {
         checks = []
         identity?.pairSecret = nil
         identity?.openInviteID = nil
-        try? identity?.save()
+        do { try identity?.save() } catch {
+            Log.storage.error("Keys not saved after unpairing: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     func deleteAccount() async throws {
