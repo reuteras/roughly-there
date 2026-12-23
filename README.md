@@ -69,7 +69,8 @@ run the CI workflow by hand under **Actions**.
 Screenshots of every screen, in English and Swedish, come from the **Screenshots** workflow, which runs on
 Mondays and can be run by hand under **Actions**. They are not taken for pull requests: on GitHub's runners the
 simulator's first boot takes the whole machine for minutes. The images are under the run's artifacts, one per
-language, with a log. To take them on a Mac instead (they end up in `screenshots/`):
+language, with a log. GitHub deletes them after 30 days. To take them on a Mac instead (they end up in
+`screenshots/`):
 
 ```sh
 (cd ios && xcodegen generate && xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere \

@@ -40,27 +40,35 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             CODE_SIGNING_ALLOWED=NO -quiet build
       # GitHub's runner can freeze while the simulator runs, and then the job's log is lost. So upload
-      # what there is after every few screens. Each upload replaces the one before.
+      # what there is after every few screens, each time under a new name: an upload that replaces another
+      # deletes it first, and a freeze in between would lose both. GitHub deletes these after 3 days, and the
+      # complete one after 30.
       - name: Start the simulator
         timeout-minutes: 15
-        run: ci/screenshots.sh start "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+        run: |
+          echo PART=log >> "$GITHUB_ENV"
+          ci/screenshots.sh start "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
       - &upload
         name: Upload what there is
         if: always()
         timeout-minutes: 5
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: &files
-          name: screenshots-${{ matrix.language }}
+        with:
+          name: partial-${{ matrix.language }}-${{ env.PART }}
           path: screenshots
-          overwrite: true
+          retention-days: 3
       - name: Screenshots 1 to 3
         timeout-minutes: 12
-        run: ci/screenshots.sh take "$SCREEN_LANGUAGE" pairing approve home
+        run: |
+          echo PART=1-3 >> "$GITHUB_ENV"
+          ci/screenshots.sh take "$SCREEN_LANGUAGE" pairing approve home
       - *upload
       - name: Screenshots 4 to 6
         timeout-minutes: 12
-        run: ci/screenshots.sh take "$SCREEN_LANGUAGE" private sharing place
+        run: |
+          echo PART=4-6 >> "$GITHUB_ENV"
+          ci/screenshots.sh take "$SCREEN_LANGUAGE" private sharing place
       - *upload
       - name: Screenshots 7 to 9
         timeout-minutes: 12
@@ -74,6 +82,9 @@ jobs:
         if: always()
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: *files
+        with:
+          name: screenshots-${{ matrix.language }}
+          path: screenshots
+          retention-days: 30
       - name: Check that all screenshots are there
         run: ci/screenshots.sh check "$SCREEN_LANGUAGE"
