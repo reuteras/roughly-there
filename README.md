@@ -88,15 +88,15 @@ the page layout, `wrangler.jsonc` the Worker's settings, `_headers` the response
 Cloudflare builds and publishes each change to `main`. Connect it once, in the dashboard under
 **Workers & Pages > Create > Import a repository**:
 
-| Setting                   | Value                                 |
-| ------------------------- | ------------------------------------- |
-| Worker name               | `roughlythere-site`                   |
-| Production branch         | `main`                                |
-| Builds for other branches | Off                                   |
-| Root directory            | `docs`                                |
-| Build command             | `uv sync --frozen && make publish`    |
-| Deploy command            | `npx wrangler deploy` (the default)   |
-| Build watch paths         | Include `docs/*`                      |
+| Setting                   | Value                               |
+| ------------------------- | ----------------------------------- |
+| Worker name               | `roughlythere-site`                 |
+| Production branch         | `main`                              |
+| Builds for other branches | Off                                 |
+| Root directory            | `docs`                              |
+| Build command             | `uv sync --frozen && make publish`  |
+| Deploy command            | `npx wrangler deploy` (the default) |
+| Build watch paths         | Include `docs/*`                    |
 
 uv is in Cloudflare's build image. It installs the Python in `docs/.python-version` and exactly the packages in `docs/uv.lock`.
 

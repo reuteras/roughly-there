@@ -7,6 +7,7 @@
 {% set root = "/sv" if lang == "sv" else "" %}
 {% set description = page.description or DESCRIPTION[lang] %}
 {% set title = SITENAME if page.title == SITENAME else page.title %}
+<!-- biome-ignore lint/a11y/useValidLang: Pelican fills it in -->
 <html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">

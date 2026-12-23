@@ -36,6 +36,9 @@ jobs:
           # Prettier and Biome format disagree on JSON (spaces vs tabs); Prettier already checks
           # Markdown here, so it is the one formatter. Biome lint still runs.
           VALIDATE_BIOME_FORMAT: false
+          # ESLint checks JSONC only with a parser plugin, which eslint.config.mjs can't import, so the
+          # check would only warn that it skips the files. Prettier still parses and checks them.
+          VALIDATE_JSONC: false
           # As in the dev-docs templates: the hook revs are written by `pre-commit autoupdate --freeze`,
           # in a format Prettier rejects. yamllint still checks the YAML.
           VALIDATE_YAML_PRETTIER: false
@@ -46,7 +49,6 @@ jobs:
           VALIDATE_PYTHON_FLAKE8: false
           VALIDATE_PYTHON_ISORT: false
           VALIDATE_PYTHON_MYPY: false
-          VALIDATE_PYTHON_PYINK: false
           VALIDATE_PYTHON_PYLINT: false
           # The site's template is not valid HTML until Pelican fills it in, and the lock files are generated.
           FILTER_REGEX_EXCLUDE: (docs/theme/templates/.*|server/package-lock\.json|docs/uv\.lock)

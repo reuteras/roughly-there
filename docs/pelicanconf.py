@@ -8,7 +8,8 @@ from markdown.extensions.toc import slugify_unicode
 from markdown.treeprocessors import Treeprocessor
 
 SITENAME = "Roughly There"
-# Where the site is published, for canonical and social media addresses. Change it if you run your own copy.
+# Where the site is published, for canonical and social media addresses.
+# Change it if you run your own copy.
 SITE_ORIGIN = "https://roughlythere.app"
 # Links between pages start at the root, such as /guide.
 SITEURL = ""
@@ -54,9 +55,9 @@ DEFAULT_LANG = "en"
 class _GitHubMarkdown(Treeprocessor):
     """Two things GitHub does with the pages' Markdown, which Python-Markdown does not.
 
-    Links to other pages, such as guide.md, become Pelican's {filename}guide.md. The pages link to
-    each other's .md files so that the links also work on GitHub. Pelican then replaces them with the
-    page's address, and warns about a link to a page that does not exist.
+    Links to other pages, such as guide.md, become Pelican's {filename}guide.md. The pages link
+    to each other's .md files so that the links also work on GitHub. Pelican then replaces them
+    with the page's address, and warns about a link to a page that does not exist.
 
     List items that start with [ ] or [x] become checkboxes, as task lists on GitHub.
     """
@@ -95,7 +96,8 @@ MARKDOWN = {
         "markdown.extensions.extra": {},
         "markdown.extensions.meta": {},
         "markdown.extensions.smarty": {},
-        # Heading ids keep letters such as å, ä and ö, as on GitHub: "Så fungerar det" is så-fungerar-det.
+        # Heading ids keep letters such as å, ä and ö, as on GitHub:
+        # "Så fungerar det" is så-fungerar-det.
         "markdown.extensions.toc": {"slugify": slugify_unicode},
     },
     "output_format": "html5",
