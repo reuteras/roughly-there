@@ -5,7 +5,7 @@ import os
 /// To read it, connect the phone to a Mac and open Console.app, or run
 /// `log stream --predicate 'subsystem == "net.reuteras.roughlythere"'` for a simulator.
 ///
-/// Never log a position, a place or route name, a message or a key. Mark ids `.private`: iOS then hides
+/// Never log a position, a place or route name, a message or a key. Mark IDs `.private`: iOS then hides
 /// them unless a debug profile is installed. Anything about where the person is, such as arriving at a
 /// place, goes at `.debug`, which iOS doesn't store: it only shows while someone is watching.
 enum Log {

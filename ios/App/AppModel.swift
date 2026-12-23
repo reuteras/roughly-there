@@ -84,16 +84,7 @@ final class AppModel {
         return try? identity.cipher(partnerPublicKey: key)
     }
 
-    private var api: API {
-        #if DEBUG
-        let override = ProcessInfo.processInfo.environment["ROUGHLYTHERE_SERVER"]
-        #else
-        let override: String? = nil
-        #endif
-        let address = override ?? Bundle.main.object(forInfoDictionaryKey: "ServerURL") as? String ?? ""
-        guard let url = URL(string: address) else { fatalError("ServerURL in project.yml is not an address") }
-        return API(baseURL: url, token: identity?.account.token)
-    }
+    private var api: API { .forApp(token: identity?.account.token) }
 
     // MARK: Running
 
@@ -173,33 +164,25 @@ final class AppModel {
     /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
     func respond(to id: String, confirmed: Bool) async throws {
         load()
-        guard confirmed || settings.answersAutomatically else {
-            Log.checks.notice("Check \(id, privacy: .private) left open: answering automatically is off")
-            return
-        }
+        guard confirmed || settings.answersAutomatically else { return leftOpen(id, "automatic answers are off") }
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
         // An answer that nobody here was told about would be a silent check.
-        if !confirmed {
-            guard await canNotify() else {
-                Log.checks.notice("Check \(id, privacy: .private) left open: notifications are off")
-                return
-            }
-        }
+        if !confirmed, !(await canNotify()) { return leftOpen(id, "notifications are off") }
         let answer = await preview()
         // No position in the background: leave the check open, so that Share still works.
         if !confirmed, answer.content == .unavailable, settings.precision != .nothing {
-            Log.checks.notice("Check \(id, privacy: .private) left open: no position")
-            return
+            return leftOpen(id, "no position")
         }
-        do {
-            try await send(answer, to: id)
-            Log.checks.info("Check \(id, privacy: .private) answered, \(confirmed ? "by hand" : "automatically")")
-        } catch {
-            Log.checks.error(
-                "Check \(id, privacy: .private) not answered: \(error.localizedDescription, privacy: .public)")
+        do { try await send(answer, to: id) } catch {
+            Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
             throw error
         }
+        Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")
+    }
+
+    private func leftOpen(_ id: String, _ reason: String) {
+        Log.checks.notice("Check \(id, privacy: .private) left open: \(reason, privacy: .public)")
     }
 
     func decline(_ id: String) async throws {
@@ -313,11 +296,7 @@ final class AppModel {
 
     private func sendDeviceToken() async {
         guard let deviceToken, identity != nil else { return }
-        #if DEBUG
-        let environment = "sandbox"
-        #else
-        let environment = "production"
-        #endif
+        let environment = API.pushEnvironment
         do {
             try await api.setDevice(apnsToken: deviceToken, environment: environment)
             Log.push.info("Device token sent to the server (\(environment, privacy: .public))")
@@ -389,9 +368,7 @@ extension AppModel {
         checks = []
         identity?.pairSecret = nil
         identity?.openInviteID = nil
-        do {
-            try identity?.save()
-        } catch {
+        do { try identity?.save() } catch {
             Log.storage.error("Keys not saved after unpairing: \(error.localizedDescription, privacy: .public)")
         }
     }
