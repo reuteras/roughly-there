@@ -66,6 +66,10 @@ The app is built only for pull requests that change `core/`, `ios/`, `server/`, 
 it needs a Mac runner. A push to `main` skips it: the pull request already built that code. To build it anyway,
 run the CI workflow by hand under **Actions**.
 
+Screenshots of every screen, in English and Swedish, come from the **Screenshots** workflow, which runs on
+Mondays and can be run by hand under **Actions**. They are not taken for pull requests: on GitHub's runners the
+simulator's first boot takes the whole machine for minutes. The images are under the run's artifacts.
+
 ## Issues and contributions
 
 Report bugs and ideas as [issues](https://github.com/reuteras/roughly-there/issues), in English or Swedish.
