@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+{% set lang = "sv" if page.slug.startswith("sv/") else "en" %}
+{# The page's address. An index page is its folder: index is /, sv/index is /sv/. #}
+{% set path = "/" ~ (page.slug[:-5] if page.slug.endswith("index") else page.slug) %}
+{% set english = (path[3:] or "/") if lang == "sv" else path %}
+{% set swedish = path if lang == "sv" else "/sv" ~ path %}
+{% set root = "/sv" if lang == "sv" else "" %}
+{% set description = page.description or DESCRIPTION[lang] %}
+{% set title = SITENAME if page.title == SITENAME else page.title %}
+<!-- biome-ignore lint/a11y/useValidLang: Pelican fills it in -->
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if page.title == SITENAME %}{{ SITENAME }}{% else %}{{ page.title }} · {{ SITENAME }}{% endif %}</title>
+<meta name="description" content="{{ description }}">
+<link rel="canonical" href="{{ SITE_ORIGIN }}{{ path }}">
+<link rel="alternate" hreflang="en" href="{{ SITE_ORIGIN }}{{ english }}">
+<link rel="alternate" hreflang="sv" href="{{ SITE_ORIGIN }}{{ swedish }}">
+<link rel="alternate" hreflang="x-default" href="{{ SITE_ORIGIN }}{{ english }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ SITENAME }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ SITE_ORIGIN }}{{ path }}">
+<meta property="og:image" content="{{ SITE_ORIGIN }}/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Roughly There: {{ description }}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/icon.png">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="{{ root }}/"><img src="/assets/icon.png" alt="" width="32" height="32">{{ SITENAME }}</a>
+  <nav>
+    {% if lang == "sv" %}
+    <a href="/sv/guide">Använda</a>
+    <a href="/sv/build">Bygga</a>
+    <a href="/sv/server">Server</a>
+    <a href="/sv/testflight">TestFlight</a>
+    <a href="/sv/how-it-works">Så fungerar det</a>
+    <a href="{{ english }}" lang="en" hreflang="en">English</a>
+    {% else %}
+    <a href="/guide">Using it</a>
+    <a href="/build">Build it</a>
+    <a href="/server">Server</a>
+    <a href="/testflight">TestFlight</a>
+    <a href="/how-it-works">How it works</a>
+    <a href="{{ swedish }}" lang="sv" hreflang="sv">Svenska</a>
+    {% endif %}
+  </nav>
+</header>
+<main>{{ page.content }}</main>
+<footer>
+  {% if lang == "sv" %}
+  <a href="/sv/privacy">Integritetspolicy</a>
+  <a href="/sv/support">Hjälp</a>
+  {% else %}
+  <a href="/privacy">Privacy policy</a>
+  <a href="/support">Support</a>
+  {% endif %}
+</footer>
+</body>
+</html>

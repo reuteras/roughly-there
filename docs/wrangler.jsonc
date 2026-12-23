@@ -3,7 +3,7 @@
   "name": "roughlythere-site",
   "compatibility_date": "2026-06-01",
   "assets": {
-    "directory": "./_site",
+    "directory": "./output",
     "not_found_handling": "404-page",
   },
   // Only on the domain. A deploy overrides the dashboard.

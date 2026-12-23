@@ -63,8 +63,8 @@ updates:
       - dependency-name: realm/swiftlint
         versions: [">= 1.0"]
 
-  # Jekyll in docs/, which builds the website. Merged by hand.
-  - package-ecosystem: bundler
+  # Pelican in docs/, which builds the website (pyproject.toml and uv.lock). Merged by hand.
+  - package-ecosystem: uv
     directory: /docs
     schedule:
       interval: daily
@@ -75,7 +75,7 @@ updates:
     labels:
       - dependencies
     groups:
-      bundler-deps:
+      uv-deps:
         patterns:
           - "*"
 

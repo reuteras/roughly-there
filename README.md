@@ -85,22 +85,24 @@ Pull requests are welcome, but open an issue first for anything larger than a fi
 ## The site
 
 `docs/` is also the site [roughlythere.app](https://roughlythere.app).
-[Jekyll](https://jekyllrb.com) builds it, and Cloudflare Workers serves it (static files only, no code). It is a separate Worker from the
-server. `docs/wrangler.jsonc` has its settings, `_headers` the response headers and `_redirects` the redirects.
+[Pelican](https://getpelican.com) builds it from the Markdown pages, as for reuteras.com, and Cloudflare Workers serves it (static files
+only, no code). It is a separate Worker from the server. In `docs/`, `pelicanconf.py` has the build settings, `theme/templates/page.html`
+the page layout, `wrangler.jsonc` the Worker's settings, `_headers` the response headers and `_redirects` the redirects.
 
 Cloudflare builds and publishes each change to `main`. Connect it once, in the dashboard under
 **Workers & Pages > Create > Import a repository**:
 
-| Setting                   | Value                                                 |
-| ------------------------- | ----------------------------------------------------- |
-| Worker name               | `roughlythere-site`                                   |
-| Production branch         | `main`                                                |
-| Builds for other branches | Off                                                   |
-| Root directory            | `docs`                                                |
-| Build command             | `bundle install && bundle exec jekyll build`          |
-| Deploy command            | `npx wrangler deploy` (the default)                   |
-| Build variables           | `BUNDLE_FROZEN` = `true`, `JEKYLL_ENV` = `production` |
-| Build watch paths         | Include `docs/*`                                      |
+| Setting                   | Value                               |
+| ------------------------- | ----------------------------------- |
+| Worker name               | `roughlythere-site`                 |
+| Production branch         | `main`                              |
+| Builds for other branches | Off                                 |
+| Root directory            | `docs`                              |
+| Build command             | `uv sync --frozen && make publish`  |
+| Deploy command            | `npx wrangler deploy` (the default) |
+| Build watch paths         | Include `docs/*`                    |
+
+uv is in Cloudflare's build image. It installs the Python in `docs/.python-version` and exactly the packages in `docs/uv.lock`.
 
 - The first deploy connects `roughlythere.app` by itself. It fails if the domain already has a DNS record of type A, AAAA or CNAME with
   the name `@`, so remove that first.
@@ -110,5 +112,9 @@ Cloudflare builds and publishes each change to `main`. Connect it once, in the d
   privacy policy, the support page and `docs/.well-known/security.txt`.
 - `security.txt` expires on 1 December 2027. Move the date forward before then.
 
-To see the site on your own computer, run `cd docs && bundle install && bundle exec jekyll serve`. On a Mac, first run `brew install ruby`
-and follow what it says about `PATH`, since the Ruby that comes with macOS is too old.
+To see the site on your own computer, install [uv](https://docs.astral.sh/uv/) (`brew install uv`) and run `cd docs && make serve`. It
+builds the site again on every change, at <http://localhost:8000>.
+
+The pages link to each other's `.md` files, such as `[the guide](guide.md)`, so that the links also work on GitHub. The build turns
+them into the pages' addresses and stops if a link points to a page that does not exist. It also turns `- [ ]` lists into checkboxes,
+as GitHub does.
