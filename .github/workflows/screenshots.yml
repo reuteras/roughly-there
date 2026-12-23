@@ -44,39 +44,24 @@ jobs:
       - name: Start the simulator
         timeout-minutes: 15
         run: ci/screenshots.sh start "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
-      - name: Upload the log
+      - &upload
+        name: Upload what there is
         if: always()
         timeout-minutes: 5
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
+        with: &files
           name: screenshots-${{ matrix.language }}
           path: screenshots
           overwrite: true
       - name: Screenshots 1 to 3
         timeout-minutes: 12
         run: ci/screenshots.sh take "$SCREEN_LANGUAGE" pairing approve home
-      - name: Upload 1 to 3
-        if: always()
-        timeout-minutes: 5
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screenshots-${{ matrix.language }}
-          path: screenshots
-          overwrite: true
+      - *upload
       - name: Screenshots 4 to 6
         timeout-minutes: 12
         run: ci/screenshots.sh take "$SCREEN_LANGUAGE" private sharing place
-      - name: Upload 4 to 6
-        if: always()
-        timeout-minutes: 5
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screenshots-${{ matrix.language }}
-          path: screenshots
-          overwrite: true
+      - *upload
       - name: Screenshots 7 to 9
         timeout-minutes: 12
         run: ci/screenshots.sh take "$SCREEN_LANGUAGE" route history settings
@@ -89,9 +74,6 @@ jobs:
         if: always()
         timeout-minutes: 5
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screenshots-${{ matrix.language }}
-          path: screenshots
-          overwrite: true
+        with: *files
       - name: Check that all screenshots are there
         run: ci/screenshots.sh check "$SCREEN_LANGUAGE"
