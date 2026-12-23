@@ -128,15 +128,23 @@ jobs:
         run: python3 ci/check_strings.py "$RUNNER_TEMP/build"
       - name: Screenshots
         # Normally about 4 minutes. A hang fails here, not at the job's limit.
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           # Runs a command, and stops it after the given number of seconds (macOS has no timeout).
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           device=$(xcrun simctl list devices available -j |
             jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
-          limit 300 xcrun simctl bootstatus "$device" -b
-          limit 120 xcrun simctl install "$device" \
-            "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+          app="$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+          # The first boot on a new runner sometimes ends broken, after which installing hangs.
+          # Then erase the simulator and start it again.
+          for attempt in 1 2 3; do
+            limit 240 xcrun simctl bootstatus "$device" -b &&
+              limit 120 xcrun simctl install "$device" "$app" && break
+            if [ "$attempt" = 3 ]; then echo "::error::The simulator did not start"; exit 1; fi
+            echo "::warning::The simulator did not start (attempt $attempt), erasing it and trying again"
+            limit 60 xcrun simctl shutdown "$device" || true
+            limit 120 xcrun simctl erase "$device"
+          done
           for language in en sv; do
             mkdir -p "screenshots/$language"
             for screen in pairing approve home private sharing place route history settings; do
