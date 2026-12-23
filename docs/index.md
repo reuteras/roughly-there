@@ -1,5 +1,6 @@
 ---
 title: Roughly There
+url:
 ---
 
 # Know where the other is, on equal terms

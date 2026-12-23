@@ -1,0 +1,16 @@
+# Ruff checks and formats the repository's two Python files: ci/check_strings.py and docs/pelicanconf.py.
+# The baseline from dev-docs (docs/python.md).
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "B",       # bugbear
+    "UP",      # pyupgrade
+    "S",       # bandit
+    "SIM",     # simplify
+    "RUF",     # ruff-specific
+]
