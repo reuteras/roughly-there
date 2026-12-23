@@ -99,6 +99,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Start the simulator first. Its first boot on a new runner runs a data migration that takes a
+      # minute or more and leaves it slow for a while; the tests and the build take about two.
+      - name: Start the simulator
+        run: |
+          device=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+          echo "SIMULATOR=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
@@ -136,23 +144,20 @@ jobs:
         run: |
           # Runs a command, and stops it after the given number of seconds (macOS has no timeout).
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          device=$(xcrun simctl list devices available -j |
-            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+          device=$SIMULATOR
           app="$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
           # The state of the simulator: Booted, Shutting Down, Shutdown.
           state() { xcrun simctl list devices | grep "$device" | sed 's/.*(\([A-Za-z ]*\)) *$/\1/'; }
-          # The first boot of a new simulator runs a data migration, which on GitHub's runners ends with
-          # bootstatus reporting status 4294967295. The simulator is then shut down, or so slow that
-          # installing and starting the app take minutes. A second boot starts normally, so restart it.
-          boot() { limit 240 xcrun simctl bootstatus "$device" -b 2>&1 | tee "$RUNNER_TEMP/boot.log" || true; }
-          boot
-          if grep -q 'Status=4294967295' "$RUNNER_TEMP/boot.log" || [ "$(state)" != Booted ]; then
-            echo "::warning::The first boot ended as $(state) with status 4294967295; booting again"
-            limit 60 xcrun simctl shutdown "$device" || true
+          # Wait for the boot started before the tests. A first boot sometimes ends with the simulator
+          # shut down; then boot it again (erasing it would start the data migration over).
+          for attempt in 1 2; do
+            limit 300 xcrun simctl bootstatus "$device" -b || true
+            if [ "$(state)" = Booted ]; then break; fi
+            if [ "$attempt" = 2 ]; then echo "::error::The simulator did not start: $(state)"; exit 1; fi
+            echo "::warning::The simulator is $(state) after its first boot, booting it again"
             for _ in $(seq 60); do [ "$(state)" = Shutdown ] && break; sleep 1; done
-            boot
-          fi
-          if [ "$(state)" != Booted ]; then echo "::error::The simulator did not start: $(state)"; exit 1; fi
+          done
+          echo "$(date +%T) install"
           limit 120 xcrun simctl install "$device" "$app"
           for language in en sv; do
             mkdir -p "screenshots/$language"
