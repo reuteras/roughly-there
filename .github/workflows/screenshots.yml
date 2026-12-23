@@ -40,39 +40,60 @@ jobs:
           limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
           device=$(xcrun simctl list devices available -j |
             jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
           app="$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
           # The state of the simulator: Booted, Shutting Down, Shutdown.
           state() { xcrun simctl list devices | grep "$device" | sed 's/.*(\([A-Za-z ]*\)) *$/\1/'; }
-          # The first boot of a new simulator runs a data migration, which on GitHub's runners ends with
-          # bootstatus reporting status 4294967295. The simulator is then shut down, or so slow that
-          # installing and starting the app take minutes. A second boot starts normally, so restart it.
-          boot() { limit 240 xcrun simctl bootstatus "$device" -b 2>&1 | tee "$RUNNER_TEMP/boot.log" || true; }
-          boot
-          if grep -q 'Status=4294967295' "$RUNNER_TEMP/boot.log" || [ "$(state)" != Booted ]; then
-            echo "::warning::The first boot ended as $(state) with status 4294967295; booting again"
+          # bootstatus ends with "Status=4294967295, isTerminal=YES", which means finished, not failed.
+          boot() { limit 240 xcrun simctl bootstatus "$device" -b || true; [ "$(state)" = Booted ]; }
+          restart() {
+            echo "::warning::Restarting the simulator, which is $(state)"
             limit 60 xcrun simctl shutdown "$device" || true
             for _ in $(seq 60); do [ "$(state)" = Shutdown ] && break; sleep 1; done
             boot
-          fi
-          if [ "$(state)" != Booted ]; then echo "::error::The simulator did not start: $(state)"; exit 1; fi
-          limit 120 xcrun simctl install "$device" "$app"
+          }
+          # Starts the app on a screen and takes the screenshot. A screen that hangs is almost empty,
+          # and so compresses to very little.
+          capture() {
+            local language=$1 screen=$2 file="screenshots/$1/$2.png" pause=5
+            # The first start is slow, and maps are fetched.
+            case $screen in pairing | home | place) pause=12 ;; esac
+            rm -f "$file"
+            limit 120 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
+              "$device" net.reuteras.roughlythere -AppleLanguages "($language)" -AppleLocale "${language}_SE" &&
+              sleep "$pause" &&
+              limit 60 xcrun simctl io "$device" screenshot "$file" &&
+              [ "$(wc -c < "$file")" -ge 100000 ]
+          }
+          boot || restart || { echo "::error::The simulator did not start: $(state)"; exit 1; }
+          limit 120 xcrun simctl install "$device" "$app" ||
+            { restart && limit 120 xcrun simctl install "$device" "$app"; }
+          missing=""
           for language in en sv; do
             mkdir -p "screenshots/$language"
             for screen in pairing approve home private sharing place route history settings; do
-              # With the time, so that the log shows where a hang happened.
-              echo "$(date +%T) $language/$screen"
-              limit 120 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
-                "$device" net.reuteras.roughlythere -AppleLanguages "($language)" -AppleLocale "${language}_SE"
-              # The first start is slow, and maps are fetched.
-              case $screen in pairing | home | place) sleep 12 ;; *) sleep 5 ;; esac
-              limit 120 xcrun simctl io "$device" screenshot "screenshots/$language/$screen.png"
+              # On GitHub's runners any simctl command can hang, on any screen. So try again, the last
+              # time with the simulator restarted, and go on with the other screens if that fails too.
+              for attempt in 1 2 3; do
+                # With the time, so that the log shows where a hang happened.
+                echo "$(date +%T) $language/$screen, attempt $attempt"
+                if [ "$attempt" = 3 ]; then restart || true; fi
+                if capture "$language" "$screen"; then continue 2; fi
+                echo "::warning::$language/$screen failed, attempt $attempt"
+              done
+              missing="$missing $language/$screen"
             done
           done
-          # A screen that hangs is almost empty, and so compresses to very little.
-          blank=$(find screenshots -name '*.png' -size -100k)
-          if [ -n "$blank" ]; then echo "::error::Blank screens: $blank"; exit 1; fi
+          if [ -n "$missing" ]; then echo "::error::Missing or blank screens:$missing"; exit 1; fi
+      # A running simulator takes so much of the machine that the steps after it hang.
+      - name: Stop the simulator
+        if: always()
+        timeout-minutes: 2
+        continue-on-error: true
+        run: if [ -n "$DEVICE" ]; then xcrun simctl shutdown "$DEVICE"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
+        timeout-minutes: 5
         with:
           name: screenshots
           path: screenshots
