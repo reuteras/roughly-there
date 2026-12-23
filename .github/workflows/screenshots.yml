@@ -18,7 +18,13 @@ jobs:
     # The same image and Xcode as the app job in ci.yml.
     runs-on: xcode-27
     timeout-minutes: 45
+    # A runner per language, so that each takes half the screens.
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [en, sv]
     env:
+      SCREEN_LANGUAGE: ${{ matrix.language }}
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,67 +39,41 @@ jobs:
           xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
             CODE_SIGNING_ALLOWED=NO -quiet build
-      - name: Screenshots
-        timeout-minutes: 30
-        run: |
-          # Runs a command, and stops it after the given number of seconds (macOS has no timeout).
-          limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-          device=$(xcrun simctl list devices available -j |
-            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
-          echo "DEVICE=$device" >> "$GITHUB_ENV"
-          app="$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
-          # The state of the simulator: Booted, Shutting Down, Shutdown.
-          state() { xcrun simctl list devices | grep "$device" | sed 's/.*(\([A-Za-z ]*\)) *$/\1/'; }
-          # bootstatus ends with "Status=4294967295, isTerminal=YES", which means finished, not failed.
-          boot() { limit 240 xcrun simctl bootstatus "$device" -b || true; [ "$(state)" = Booted ]; }
-          restart() {
-            echo "::warning::Restarting the simulator, which is $(state)"
-            limit 60 xcrun simctl shutdown "$device" || true
-            for _ in $(seq 60); do [ "$(state)" = Shutdown ] && break; sleep 1; done
-            boot
-          }
-          # Starts the app on a screen and takes the screenshot. A screen that hangs is almost empty,
-          # and so compresses to very little.
-          capture() {
-            local language=$1 screen=$2 file="screenshots/$1/$2.png" pause=5
-            # The first start is slow, and maps are fetched.
-            case $screen in pairing | home | place) pause=12 ;; esac
-            rm -f "$file"
-            limit 120 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
-              "$device" net.reuteras.roughlythere -AppleLanguages "($language)" -AppleLocale "${language}_SE" &&
-              sleep "$pause" &&
-              limit 60 xcrun simctl io "$device" screenshot "$file" &&
-              [ "$(wc -c < "$file")" -ge 100000 ]
-          }
-          boot || restart || { echo "::error::The simulator did not start: $(state)"; exit 1; }
-          limit 120 xcrun simctl install "$device" "$app" ||
-            { restart && limit 120 xcrun simctl install "$device" "$app"; }
-          missing=""
-          for language in en sv; do
-            mkdir -p "screenshots/$language"
-            for screen in pairing approve home private sharing place route history settings; do
-              # On GitHub's runners any simctl command can hang, on any screen. So try again, the last
-              # time with the simulator restarted, and go on with the other screens if that fails too.
-              for attempt in 1 2 3; do
-                # With the time, so that the log shows where a hang happened.
-                echo "$(date +%T) $language/$screen, attempt $attempt"
-                if [ "$attempt" = 3 ]; then restart || true; fi
-                if capture "$language" "$screen"; then continue 2; fi
-                echo "::warning::$language/$screen failed, attempt $attempt"
-              done
-              missing="$missing $language/$screen"
-            done
-          done
-          if [ -n "$missing" ]; then echo "::error::Missing or blank screens:$missing"; exit 1; fi
-      # A running simulator takes so much of the machine that the steps after it hang.
+      # GitHub's runner can freeze while the simulator runs, and then the job's log is lost. So upload
+      # what there is after every few screens. Each upload replaces the one before.
+      - name: Start the simulator
+        timeout-minutes: 15
+        run: ci/screenshots.sh start "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+      - &upload
+        name: Upload what there is
+        if: always()
+        timeout-minutes: 5
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: &files
+          name: screenshots-${{ matrix.language }}
+          path: screenshots
+          overwrite: true
+      - name: Screenshots 1 to 3
+        timeout-minutes: 12
+        run: ci/screenshots.sh take "$SCREEN_LANGUAGE" pairing approve home
+      - *upload
+      - name: Screenshots 4 to 6
+        timeout-minutes: 12
+        run: ci/screenshots.sh take "$SCREEN_LANGUAGE" private sharing place
+      - *upload
+      - name: Screenshots 7 to 9
+        timeout-minutes: 12
+        run: ci/screenshots.sh take "$SCREEN_LANGUAGE" route history settings
       - name: Stop the simulator
         if: always()
         timeout-minutes: 2
         continue-on-error: true
-        run: if [ -n "$DEVICE" ]; then xcrun simctl shutdown "$DEVICE"; fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: ci/screenshots.sh stop
+      - name: Upload all
         if: always()
         timeout-minutes: 5
-        with:
-          name: screenshots
-          path: screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: *files
+      - name: Check that all screenshots are there
+        run: ci/screenshots.sh check "$SCREEN_LANGUAGE"

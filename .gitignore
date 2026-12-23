@@ -4,6 +4,8 @@ node_modules/
 .env
 *.p8
 .DS_Store
+# From ci/screenshots.sh.
+/screenshots/
 .build/
 DerivedData/
 ios/*.xcodeproj/

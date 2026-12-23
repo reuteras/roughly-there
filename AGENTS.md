@@ -10,7 +10,7 @@ Instructions for coding agents in this repository. The rules here override the g
 | `ios/`    | SwiftUI app. `ios/project.yml` is the source: XcodeGen makes the `.xcodeproj`, which is not committed |
 | `server/` | Cloudflare Worker in plain JavaScript. `service.js` has the rules and knows nothing about Cloudflare  |
 | `docs/`   | The site at roughlythere.app (Pelican), in English and in Swedish under `docs/sv/`                    |
-| `ci/`     | `check_strings.py` (every text translated) and the pinned SwiftLint image                             |
+| `ci/`     | `check_strings.py` (every text translated), `screenshots.sh` and the pinned SwiftLint image           |
 
 `AnswerBuilder` in `core` is the only code that turns a position into something to share. `docs/how-it-works.md`
 explains the design and what the server can see.

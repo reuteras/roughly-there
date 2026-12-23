@@ -1,0 +1,129 @@
+#!/bin/bash
+# Takes the app's screenshots in one language, from a simulator. Used by screenshots.yml.
+#
+#   ci/screenshots.sh start <app>                    boots the simulator and installs the app
+#   ci/screenshots.sh take <language> [<screen>...]  takes screenshots (default: all) to screenshots/<language>/
+#   ci/screenshots.sh check <language>               fails if a screenshot is missing or blank
+#   ci/screenshots.sh stop                           shuts the simulator down
+#
+# Everything is also written to screenshots/log/, along with the load on the machine: when GitHub's
+# runner freezes, the job's own log is lost, and the uploaded files are all that is left.
+# Runs in the bash 3.2 that macOS has.
+set -euo pipefail
+
+bundle=net.reuteras.roughlythere
+screens="pairing approve home private sharing place route history settings"
+
+# Runs a command, and stops it after the given number of seconds (macOS has no timeout).
+limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+
+say() { echo "$(date +%T) $*"; }
+
+# The state of the simulator: Booted, Shutting Down, Shutdown.
+state() { xcrun simctl list devices | grep "$device" | sed 's/.*(\([A-Za-z ]*\)) *$/\1/'; }
+
+# bootstatus ends with "Status=4294967295, isTerminal=YES", which means finished, not failed.
+boot() {
+    say "Booting"
+    limit 240 xcrun simctl bootstatus "$device" -b || true
+    [ "$(state)" = Booted ]
+}
+
+restart() {
+    say "Restarting the simulator, which is $(state)"
+    limit 60 xcrun simctl shutdown "$device" || true
+    for _ in $(seq 60); do
+        if [ "$(state)" = Shutdown ]; then break; fi
+        sleep 1
+    done
+    boot
+}
+
+# A screen that hangs is almost empty, and so compresses to very little.
+good() { [ -f "$1" ] && [ "$(wc -c <"$1")" -ge 100000 ]; }
+
+# Starts the app on a screen and takes the screenshot.
+capture() {
+    local language=$1 screen=$2 file="screenshots/$1/$2.png" pause=5
+    # The first start is slow, and maps are fetched.
+    case $screen in pairing | home | place) pause=12 ;; esac
+    rm -f "$file"
+    limit 120 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
+        "$device" "$bundle" -AppleLanguages "($language)" -AppleLocale "${language}_SE" &&
+        sleep "$pause" &&
+        limit 60 xcrun simctl io "$device" screenshot "$file" &&
+        good "$file"
+}
+
+start() {
+    # The second sample is the one with the processes' real CPU use.
+    nohup bash -c 'while sleep 20; do date +%T; top -l 2 -s 2 -n 12 -o cpu; done' \
+        >screenshots/log/load.log 2>&1 </dev/null &
+    echo $! >screenshots/log/load.pid
+    boot || true
+    # The first boot of a new simulator migrates data and leaves the simulator busy. Restarting it has
+    # given the best results on GitHub's runners.
+    restart || restart
+    say "Installing the app"
+    limit 120 xcrun simctl install "$device" "$1" ||
+        { restart && limit 120 xcrun simctl install "$device" "$1"; }
+}
+
+# Any simctl command can hang, on any screen. So try again, the last time with the simulator restarted,
+# and go on with the other screens if that fails too: check reports what is missing.
+take() {
+    local language=$1 screen attempt
+    shift
+    # shellcheck disable=SC2086 # A list of words.
+    if [ $# = 0 ]; then set -- $screens; fi
+    mkdir -p "screenshots/$language"
+    for screen in "$@"; do
+        for attempt in 1 2 3; do
+            say "$language/$screen, attempt $attempt"
+            if [ "$attempt" = 3 ]; then restart || true; fi
+            if capture "$language" "$screen"; then continue 2; fi
+            echo "::warning::$language/$screen failed, attempt $attempt"
+        done
+    done
+}
+
+stop() {
+    if [ -f screenshots/log/load.pid ]; then
+        kill "$(cat screenshots/log/load.pid)" || true
+        rm screenshots/log/load.pid
+    fi
+    limit 60 xcrun simctl shutdown "$device"
+}
+
+check() {
+    local screen missing=""
+    for screen in $screens; do
+        good "screenshots/$1/$screen.png" || missing="$missing $1/$screen"
+    done
+    if [ -n "$missing" ]; then
+        echo "::error::Missing or blank screens:$missing"
+        return 1
+    fi
+}
+
+main() {
+    local command=$1
+    shift
+    if [ "$command" != check ]; then
+        device=$(xcrun simctl list devices available -j |
+            jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
+    fi
+    case $command in
+    start) start "$@" ;;
+    take) take "$@" ;;
+    check) check "$@" ;;
+    stop) stop ;;
+    *)
+        echo "Unknown command: $command" >&2
+        return 2
+        ;;
+    esac
+}
+
+mkdir -p screenshots/log
+main "$@" 2>&1 | tee -a screenshots/log/screenshots.log
