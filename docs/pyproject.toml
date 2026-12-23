@@ -1,0 +1,18 @@
+# What builds the site in this folder. Exact versions; Cloudflare and CI install exactly what is in uv.lock.
+[project]
+name = "roughlythere-site"
+version = "0"
+description = "The site at roughlythere.app, built with Pelican"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "markdown==3.11.4",
+    "pelican==4.12.0",
+]
+
+[tool.uv]
+package = false
+# Only resolve releases older than 7 days, the same cooldown as Dependabot.
+exclude-newer = "7 days"
+# Pelican 4.12.0 caps pygments below 2.20.0; 2.20.0 fixes CVE-2026-4539.
+# Remove when a Pelican release allows it. As in reuteras.com.
+override-dependencies = ["pygments==2.21.0"]

@@ -12,8 +12,7 @@ xcuserdata/
 keys/
 .wrangler/
 .dev.vars
-_site/
-.jekyll-cache/
-.jekyll-metadata
-vendor/
-.bundle/
+# The site in docs/: Pelican's output and uv's environment.
+docs/output/
+.venv/
+__pycache__/

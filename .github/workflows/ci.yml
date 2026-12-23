@@ -63,27 +63,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The Ruby that Cloudflare builds with, so that what fails there fails here first.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      # uv installs the Python in docs/.python-version and the exact packages in docs/uv.lock,
+      # as Cloudflare's build does.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          ruby-version: "3.4"
-          working-directory: docs
+          enable-cache: false
       - name: Build, and check that Cloudflare's files are there
         working-directory: docs
-        env:
-          BUNDLE_FROZEN: "true"
-          BUNDLE_PATH: ${{ runner.temp }}/gems
-          JEKYLL_ENV: production
         run: |
-          bundle install
-          bundle exec jekyll build --strict_front_matter
-          for file in index.html 404.html privacy.html _headers _redirects .well-known/security.txt; do
-            test -f "_site/$file"
+          uv sync --frozen
+          make publish
+          for file in index.html 404.html privacy.html sv/index.html sv/404.html _headers _redirects .well-known/security.txt; do
+            test -f "output/$file"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
-          path: docs/_site
+          path: docs/output
           include-hidden-files: true
   app:
     needs: changes
