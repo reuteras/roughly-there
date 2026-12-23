@@ -135,16 +135,19 @@ jobs:
           device=$(xcrun simctl list devices available -j |
             jq -r '[.devices[][] | select(.name == "iPhone 17")][0].udid')
           app="$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
-          # The first boot on a new runner sometimes ends broken, after which installing hangs.
-          # Then erase the simulator and start it again.
+          # The state of the simulator: Booted, Shutting Down, Shutdown.
+          state() { xcrun simctl list devices | grep "$device" | sed 's/.*(\([A-Za-z ]*\)) *$/\1/'; }
+          # The first boot of a new simulator runs a data migration, which sometimes ends with the
+          # simulator shut down (bootstatus reports status 4294967295). Booting it again works.
+          # Erasing it would start the migration over.
           for attempt in 1 2 3; do
-            limit 240 xcrun simctl bootstatus "$device" -b &&
-              limit 120 xcrun simctl install "$device" "$app" && break
-            if [ "$attempt" = 3 ]; then echo "::error::The simulator did not start"; exit 1; fi
-            echo "::warning::The simulator did not start (attempt $attempt), erasing it and trying again"
-            limit 60 xcrun simctl shutdown "$device" || true
-            limit 120 xcrun simctl erase "$device"
+            limit 240 xcrun simctl bootstatus "$device" -b || true
+            if [ "$(state)" = Booted ]; then break; fi
+            if [ "$attempt" = 3 ]; then echo "::error::The simulator did not start: $(state)"; exit 1; fi
+            echo "::warning::The simulator is $(state) after boot $attempt, booting it again"
+            for _ in $(seq 60); do [ "$(state)" = Shutdown ] && break; sleep 1; done
           done
+          limit 120 xcrun simctl install "$device" "$app"
           for language in en sv; do
             mkdir -p "screenshots/$language"
             for screen in pairing approve home private sharing place route history settings; do
