@@ -72,7 +72,7 @@ jobs:
       - name: Build, and check that Cloudflare's files are there
         working-directory: docs
         run: |
-          uv sync --frozen
+          uv sync --locked
           make publish
           for file in index.html 404.html privacy.html sv/index.html sv/404.html \
             _headers _redirects .well-known/security.txt; do

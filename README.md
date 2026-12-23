@@ -98,7 +98,7 @@ Cloudflare builds and publishes each change to `main`. Connect it once, in the d
 | Production branch         | `main`                              |
 | Builds for other branches | Off                                 |
 | Root directory            | `docs`                              |
-| Build command             | `uv sync --frozen && make publish`  |
+| Build command             | `uv sync --locked && make publish`  |
 | Deploy command            | `npx wrangler deploy` (the default) |
 | Build watch paths         | Include `docs/*`                    |
 

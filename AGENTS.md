@@ -23,7 +23,7 @@ Run these before committing. They are what CI runs.
 pre-commit run --all-files
 (cd server && npm ci && npm test)
 (cd core && swift test -Xswiftc -warnings-as-errors)
-(cd docs && uv sync --frozen && make publish)
+(cd docs && uv sync --locked && make publish)
 (cd ios && xcodegen generate && xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES build)
 ```
@@ -47,9 +47,10 @@ pre-commit run --all-files
   for the site. A change to one is a change to both.
 - No dependencies in `core/` or the app: Apple frameworks only. The server's only package is Wrangler, a
   development tool; nothing from npm runs on Cloudflare.
-- Manifests pin exact versions (`server/package.json`, `docs/pyproject.toml`), and builds use the lockfiles
-  (`npm ci`, `uv sync --frozen`). Dependabot proposes every update a week after its release, and uv resolves only
-  releases older than 7 days (`exclude-newer`).
+- `server/package.json` pins exact versions; `docs/pyproject.toml` gives lower bounds (`>=`), as dev-docs says
+  for Python, with the exact versions in `docs/uv.lock`. Builds use the lockfiles (`npm ci`, `uv sync --locked`).
+  Dependabot proposes every update a week after its release, and uv resolves only releases older than 7 days
+  (`exclude-newer`).
 - `.markdownlint.json` is the standard file from dev-docs, plus two rules for the site's pages: `MD041` off,
   since a page starts with front matter, and `MD025` ignoring the front matter title, which is for the browser tab.
 - The app logs with `Log` (`ios/App/Log.swift`, Apple's `os.Logger`), never `print`. The log stays on the phone:
