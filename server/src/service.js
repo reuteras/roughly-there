@@ -133,6 +133,24 @@ export function createService({
     return store.get("SELECT * FROM checks WHERE id = ?", check.id);
   }
 
+  /** A check that `me` was asked, and that still waits for an answer. */
+  function openCheckFor(me, id) {
+    const check = store.get(
+      "SELECT * FROM checks WHERE id = ? AND target = ?",
+      id,
+      me.id,
+    );
+    if (!check) throw new ApiError(404, "check_not_found", "No such check");
+    if (settle(check, me).state !== "pending") {
+      throw new ApiError(
+        409,
+        "check_closed",
+        "This check already has an answer or has expired",
+      );
+    }
+    return check;
+  }
+
   const present = (check, me) => ({
     id: check.id,
     direction: check.requester === me.id ? "outgoing" : "incoming",
@@ -395,19 +413,7 @@ export function createService({
 
     answerCheck(me, id, { answer }) {
       requireBase64(answer, "answer");
-      const check = store.get(
-        "SELECT * FROM checks WHERE id = ? AND target = ?",
-        id,
-        me.id,
-      );
-      if (!check) throw new ApiError(404, "check_not_found", "No such check");
-      if (settle(check, me).state !== "pending") {
-        throw new ApiError(
-          409,
-          "check_closed",
-          "This check already has an answer or has expired",
-        );
-      }
+      const check = openCheckFor(me, id);
       store.run(
         "UPDATE checks SET state = 'answered', source = 'live', answer = ?, answered_at = ? WHERE id = ?",
         answer,
@@ -422,19 +428,7 @@ export function createService({
     markWaiting(me, id, { reason }) {
       if (!WAITING_REASONS.includes(reason))
         throw bad(`reason must be one of ${WAITING_REASONS.join(", ")}`);
-      const check = store.get(
-        "SELECT * FROM checks WHERE id = ? AND target = ?",
-        id,
-        me.id,
-      );
-      if (!check) throw new ApiError(404, "check_not_found", "No such check");
-      if (settle(check, me).state !== "pending") {
-        throw new ApiError(
-          409,
-          "check_closed",
-          "This check already has an answer or has expired",
-        );
-      }
+      openCheckFor(me, id);
       store.run("UPDATE checks SET waiting = ? WHERE id = ?", reason, id);
       return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
     },
