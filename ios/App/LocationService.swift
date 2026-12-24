@@ -32,6 +32,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     func currentFix(timeout: Duration = .seconds(10)) async -> Fix? {
+        #if DEBUG
+        // A simulator in CI has no position, and the screenshots should show a map.
+        if AppDelegate.isDemo { return Demo.position }
+        #endif
         guard status == .authorizedAlways || status == .authorizedWhenInUse else { return nil }
         if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -30, recent.horizontalAccuracy >= 0,
             recent.horizontalAccuracy < 100 { return Self.fix(recent) }
