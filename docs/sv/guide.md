@@ -26,7 +26,7 @@ några sekunder om telefonen går att nå. Annars väntar frågan i upp till 15 
 Du kan ha en öppen fråga åt gången. Frågor utan svar räknas också av från dagens antal.
 
 Om notiser är avstängda i telefonen som får frågan besvaras inget automatiskt. **Inte tillgänglig** kan komma för sent,
-om ett svar redan har skickats. Appen säger då det, och **Historik** visar vad som skickades.
+om ett svar redan har skickats. Appen säger då det, och **Inställningar > Historik** visar vad som skickades.
 
 ## Välj vad du delar
 

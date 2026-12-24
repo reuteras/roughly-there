@@ -25,6 +25,7 @@ struct HomeView: View {
                 }
 
                 Section {
+                    AnswerMap(content: latest.flatMap(model.answer(to:))?.content)
                     if let latest { LatestCheck(check: latest) }
                     ActionButton { await model.run { try await model.checkPartner() } } label: {
                         Label("Check where \(model.partnerName) is", systemImage: "location.magnifyingglass")
@@ -83,7 +84,7 @@ private struct LatestCheck: View {
             Text("No answer. The phone may be off or without signal.").foregroundStyle(.secondary)
         case .answered:
             if let answer = model.answer(to: check) {
-                AnswerView(answer: answer)
+                AnswerView(answer: answer, showsMap: false)
             } else {
                 Text("This answer cannot be read on this phone.").foregroundStyle(.secondary)
             }
@@ -102,29 +103,39 @@ struct AnswerView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(text.title).font(.headline)
                 if !text.detail.isEmpty { Text(text.detail).font(.subheadline).foregroundStyle(.secondary) }
-                if showsMap { map }
+                if showsMap { AnswerMap(content: answer.content) }
             }
         }
     }
+}
 
-    @ViewBuilder private var map: some View {
-        switch answer.content {
-        case .area(let area), .privateTime(_, .some(let area)):
-            Map(initialPosition: region(area.center, meters: area.sizeMeters * 1.6)) {
-                // A square and no pin: a pin would look like an exact position.
-                MapPolygon(coordinates: area.corners)
-                    .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
+/// What an answer shows on a map. Gray when it has no position, so that the screen keeps its layout.
+struct AnswerMap: View {
+    let content: Answer.Content?
+
+    var body: some View {
+        Group {
+            switch content {
+            case .area(let area)?, .privateTime(_, let area?)?:
+                Map(initialPosition: region(area.center, meters: area.sizeMeters * 1.6)) {
+                    // A square and no pin: a pin would look like an exact position.
+                    MapPolygon(coordinates: area.corners)
+                        .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
+                }
+            case let .exact(point, accuracy)?:
+                Map(initialPosition: region(point, meters: 800)) {
+                    MapCircle(center: point.coordinate, radius: max(15, accuracy))
+                        .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
+                }
+            default:
+                Rectangle().fill(.quaternary)
+                    .overlay { Image(systemName: "map").font(.largeTitle).foregroundStyle(.secondary) }
+                    .accessibilityElement().accessibilityLabel("No position to show")
             }
-            .frame(height: 220).clipShape(.rect(cornerRadius: 12))
-        case .exact(let point, let accuracy):
-            Map(initialPosition: region(point, meters: 800)) {
-                MapCircle(center: point.coordinate, radius: max(15, accuracy))
-                    .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
-            }
-            .frame(height: 220).clipShape(.rect(cornerRadius: 12))
-        default:
-            EmptyView()
         }
+        // A new answer gets a new map, since the camera is only set when a map is made.
+        .id(content)
+        .frame(height: 220).clipShape(.rect(cornerRadius: 12))
     }
 
     private func region(_ center: Point, meters: Double) -> MapCameraPosition {

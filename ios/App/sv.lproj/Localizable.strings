@@ -79,7 +79,9 @@
 
 /* I share */
 "Detail" = "Noggrannhet";
-"See what %@ would see now" = "Visa vad %@ skulle se nu";
+"Right now %@ would see" = "Just nu skulle %@ se";
+"No position to show" = "Ingen position att visa";
+"Every check, with exactly what was shown." = "Varje fråga, med exakt vad som visades.";
 "Outside your places" = "Utanför dina platser";
 "This is your choice alone. %@ chooses separately." = "Det här väljer du själv. %@ gör sitt eget val.";
 "%lld m radius" = "%lld m radie";

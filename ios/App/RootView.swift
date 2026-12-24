@@ -9,6 +9,7 @@ struct RootView: View {
     private static var firstTab: String {
         switch AppDelegate.demo {
         case "place", "route": "sharing"
+        case "history": "settings"
         case "private", nil: "home"
         case .some(let screen): screen
         }
@@ -21,7 +22,6 @@ struct RootView: View {
                 TabView(selection: $tab) {
                     HomeView().tabItem { Label("Now", systemImage: "location") }.tag("home")
                     SharingView().tabItem { Label("I share", systemImage: "hand.raised") }.tag("sharing")
-                    HistoryView().tabItem { Label("History", systemImage: "clock") }.tag("history")
                     SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
                 }
             } else {
