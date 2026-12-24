@@ -44,7 +44,7 @@ pre-commit run --all-files
 ## Rules
 
 - Every text exists in English and Swedish: `ios/App/en.lproj` and `sv.lproj` for the app, `docs/` and `docs/sv/`
-  for the site. A change to one is a change to both.
+  for the site, and `ios/fastlane/` for App Store Connect (`en-US` and `sv`). A change to one is a change to both.
 - No dependencies in `core/` or the app: Apple frameworks only. The server's only package is Wrangler, a
   development tool; nothing from npm runs on Cloudflare.
 - `server/package.json` pins exact versions; `docs/pyproject.toml` gives lower bounds (`>=`), as dev-docs says
@@ -56,13 +56,16 @@ pre-commit run --all-files
 - The app logs with `Log` (`ios/App/Log.swift`, Apple's `os.Logger`), never `print`. The log stays on the phone:
   nothing is sent to the server or anyone else. Never log a position, a place or route name, a message or a key.
   IDs are `.private`, and anything about where the person is goes at `.debug`, which iOS doesn't store.
-- Never commit the APNs key (`*.p8`) or anything from `keys/`, `.env` or `.dev.vars`. The key goes to Cloudflare
-  with `npx wrangler secret put`.
+- Never commit the APNs key or the App Store Connect key (`*.p8`), or anything from `keys/`, `.env` or `.dev.vars`.
+  The APNs key goes to Cloudflare with `npx wrangler secret put`.
 - The Python is `ci/check_strings.py`, a standard library script, and `docs/pelicanconf.py`, the site's settings.
   ruff checks and formats both (`ruff.toml`, in pre-commit and Super-linter), pinned in `.pre-commit-config.yaml`.
   To type-check the site's settings: `cd docs && uv run --with mypy --with types-Markdown mypy --strict pelicanconf.py`.
 - The site's pages link to each other's `.md` files, so that links work on GitHub too. `make publish` fails on
   any warning, a link to a missing page included.
+- Texts and settings in App Store Connect are changed in `ios/fastlane/`, not on the web, and sent with fastlane from a Mac
+  (`docs/testflight.md`). `fastlane metadata` and `fastlane testflight_info` change what Apple has, so run them only when
+  asked to. fastlane doesn't build, upload or submit the app. Never commit the contact person for Apple's review.
 
 ## Bumped by hand
 
@@ -71,4 +74,5 @@ pre-commit run --all-files
 - `Expires` in `docs/.well-known/security.txt`, before 1 December 2027. The file is signed with Peter's key, so any
   change to it breaks the signature. Only Peter can sign it again: see **The site** in `README.md`.
 - The Xcode version in `.github/workflows/ci.yml` (`DEVELOPER_DIR`), when the Mac moves to a newer Xcode.
-- `xcodegen` is installed from Homebrew in CI, not pinned. How to pin it is still open in dev-docs.
+- `xcodegen` is installed from Homebrew in CI, not pinned. How to pin it is still open in dev-docs. The same
+  goes for `fastlane`, which is only used on the Mac.

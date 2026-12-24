@@ -1,0 +1,54 @@
+# frozen_string_literal: true
+
+# Settings and texts in App Store Connect. Run from ios/. See docs/testflight.md.
+
+# No usage statistics to fastlane, and no generated README.md in this folder.
+opt_out_usage
+skip_docs
+
+default_platform(:ios)
+
+# Lanes run in fastlane/.
+def text(path)
+  File.read(File.expand_path(path, __dir__), encoding: "UTF-8").strip
+end
+
+platform :ios do
+  desc "Fetch the App Store texts and settings to metadata/, to compare with git diff"
+  lane :fetch do
+    Dir.chdir("..") { sh("fastlane", "deliver", "download_metadata", "--force") }
+  end
+
+  desc "Send metadata/ to the App Store page, after showing a preview"
+  lane :metadata do
+    upload_to_app_store
+  end
+
+  desc "Send testflight/ to TestFlight's test information, for the latest build"
+  lane :testflight_info do
+    languages = { "en-US" => "https://roughlythere.app/", "sv" => "https://roughlythere.app/sv/" }
+    upload_to_testflight(
+      app_identifier: "net.reuteras.roughlythere",
+      api_key_path: "../keys/app-store-connect.json",
+      # Only change the texts: no upload, no new testers, no review.
+      distribute_only: true,
+      skip_submission: true,
+      skip_waiting_for_build_processing: true,
+      beta_app_review_info: {
+        notes: text("metadata/review_information/notes.txt"),
+        demo_account_required: false
+      },
+      localized_app_info: languages.to_h do |language, site|
+        [language, {
+          description: text("testflight/#{language}/description.txt"),
+          feedback_email: "support@roughlythere.app",
+          marketing_url: site,
+          privacy_policy_url: "#{site}privacy"
+        }]
+      end,
+      localized_build_info: languages.to_h do |language, _|
+        [language, { whats_new: text("testflight/#{language}/whats_new.txt") }]
+      end
+    )
+  end
+end

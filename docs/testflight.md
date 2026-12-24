@@ -36,20 +36,60 @@ Builds stop working after 90 days, so upload a new one before then.
 
 ## In App Store Connect
 
-Check these against your own version before using them. Add Swedish as a language for the Swedish texts, which are on
-[the Swedish page](sv/testflight.md).
+The texts and some of the settings are files in [`ios/fastlane`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane), in English and Swedish, and
+[fastlane](https://fastlane.tools) sends them to App Store Connect. The rest is filled in by hand, as below. Check it all
+against your own version before using it.
+
+### Send the texts with fastlane
+
+Once, on your Mac:
+
+1. Install it: `brew install fastlane`.
+2. In App Store Connect, under **Users and Access > Integrations > App Store Connect API**, create a team key with the
+   role **App Manager**. Download it to `keys/` in the unzipped folder. It can only be downloaded once. This is not the
+   key for [notifications](server.md).
+3. In the unzipped folder, put the key in the form that fastlane reads. Replace both `KEYID` and `ISSUER` with the key ID
+   and the issuer ID from the same page:
+
+```sh
+jq -n --arg key_id KEYID --arg issuer_id ISSUER --rawfile key keys/AuthKey_KEYID.p8 '$ARGS.named' \
+    > keys/app-store-connect.json
+chmod 600 keys/*
+```
+
+Never share or commit these files. Git ignores `keys/`.
+
+If you run your own copy, change the bundle ID in `Deliverfile` and `Fastfile`, and the addresses and texts. The English
+texts are for **English (U.S.)**. If your app has another English in App Store Connect, rename the `en-US` folders and
+change `en-US` in `Fastfile`, or the app gets both.
+
+Then, in `ios/`:
+
+| Command                    | What it does                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `fastlane fetch`           | Overwrites `metadata/` with what App Store Connect has now. `git status` and `git diff` show what differs |
+| `fastlane metadata`        | Sends `metadata/` to the App Store page, after you approve a preview. Adds Swedish if it is missing       |
+| `fastlane testflight_info` | Sends `testflight/` and the notes for the reviewer to TestFlight. Needs an uploaded build                 |
+
+Run `fastlane fetch` first, so that you don't overwrite something you changed on the web. `git restore fastlane/metadata`
+brings the files back. An empty or missing file changes nothing in App Store Connect. None of the commands upload a
+build, invite anyone or submit anything for review.
+
+Phased release and resetting the ratings are chosen in `Deliverfile`, where both are off. `fastlane metadata` removes them
+from the version if you turned them on in App Store Connect.
 
 ### App information
 
-- **Subtitle:** Where you are, on equal terms
-- **Category:** Lifestyle, and Navigation as the second. Social Networking would make Apple expect a feed with moderation.
+- **Name, subtitle, categories and the address of the privacy policy:** sent by `fastlane metadata`. The category is Lifestyle,
+  and Navigation as the second. Social Networking would make Apple expect a feed with moderation.
 - **Content rights:** no third-party content. Apple's maps don't count.
 - **Age rating:** none of the content in the questions. A private time message is written text that only the paired partner
   sees, so answer yes if asked about messaging. The privacy policy says the app is not meant for children under 16, so
   choose 16+ if the questionnaire offers a higher rating.
-- **Privacy policy address:** [roughlythere.app/privacy](https://roughlythere.app/privacy).
 
 ### App privacy
+
+By hand, since Apple doesn't let an API key change it.
 
 Precise location, other user content (the private time message) and user ID. All linked to the user, for app
 functionality. Tracking, in Apple's sense of advertising or data brokers: no. Positions and messages are encrypted
@@ -57,31 +97,14 @@ end-to-end, but declaring them is the cautious choice. `ios/App/PrivacyInfo.xcpr
 
 ### Test information
 
-**Feedback email:** [support@roughlythere.app](mailto:support@roughlythere.app). **Marketing address:** [roughlythere.app](https://roughlythere.app).
-No sign-in is needed.
-
-#### Beta description
-
-> Roughly There lets two people who agreed to it check where the other is. Everyone is told about each check and
-> decides how much to share: an exact position, a rough area, a place name or nothing.
-
-#### What to test
-
-> Pair two phones, add a place and check each other. Try private time, and a route if you commute.
+Sent by `fastlane testflight_info`: the [description and what to test](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/testflight/en-US), the email address for
+feedback and the site's address. No sign-in is needed.
 
 ### Notes for the reviewer
 
-Only for external testers and the App Store. Apple's reviewers read English, so this text is the same for every language.
-
-> The app needs two people. Please install it on two devices. On the first, tap Create invite and share the link.
-> On the second, paste it and tap Join. On the first, tap Check if they have joined, compare the codes and tap Same code, approve.
-> No sign-in is needed.
->
-> Sharing requires consent from both. The person checked always gets a notification and an entry in Settings > History with
-> exactly what was shown. Either can stop at once under Settings, where the account can also be deleted.
->
-> Background location is used to answer a check while the app is closed, and to notice departure and arrival on routes the
-> user added. It is optional: with "While Using", the user answers by tapping Share now.
+Only for external testers and the App Store. Apple's reviewers read English, so [the text](https://github.com/reuteras/roughly-there/blob/main/ios/fastlane/metadata/review_information/notes.txt)
+is the same for every language. Both `fastlane metadata` and `fastlane testflight_info` send it. Fill in the contact person's name, phone number
+and email address by hand. Git ignores them if `fastlane fetch` fetches them.
 
 ### For the App Store
 
@@ -89,43 +112,11 @@ Not needed for TestFlight.
 
 - **Version:** App Store Connect starts with a version called 1.0. Submit a build whose `MARKETING_VERSION` is the same,
   and change one of them so that they match. Every later version must be higher.
-- **Support address:** [roughlythere.app/support](https://roughlythere.app/support).
-- **Copyright:** 2026 Peter Reuterås
+- **Description, promotional text, keywords, copyright and support address:** in [`metadata`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/metadata), sent by
+  `fastlane metadata`.
 - **Availability:** leave out China mainland. Apps there need a Chinese ICP filing number, and App Store Connect asks for
   more forms, such as a security assessment.
-- **Keywords:** `location,share,partner,couple,where,find,privacy,consent,check in,family,friends,commute`
 - **Screenshots:** 6.9-inch iPhone, from the Screenshots workflow.
-
-#### Promotional text
-
-> Check where your partner is – and they always know you asked. You each decide how much to show: an exact spot, a rough
-> area, a place name or nothing.
-
-#### Description
-
-> Roughly There is for two people who want to know roughly where the other is – on equal terms.
->
-> NO SILENT CHECKS
-> Whenever your partner checks where you are, you are told, and you can see exactly what was shown.
->
-> THE SAME RULES BOTH WAYS
-> You each choose a maximum number of checks a day. The lower number applies to both of you.
->
-> YOUR OWN LEVEL OF DETAIL
-> Share an exact position, an area from 100 m to 50 km wide, or nothing at all. Inside a place you added, such as work
-> or the gym, only its name is shown – never where in it you are.
->
-> PRIVATE TIME
-> Show a message of your choice and a rougher position for a while.
->
-> ON ROUTE
-> Add your commute, and checks answer "On route" even in the subway, where a phone has no position.
->
-> PRIVATE BY DESIGN
-> Positions are encrypted between your two phones, so not even the server can read them. No ads, no tracking, no
-> account with your name.
->
-> Roughly There is not an emergency service: an answer can be late, missing or wrong.
 
 ## Ask for instant wake-ups
 

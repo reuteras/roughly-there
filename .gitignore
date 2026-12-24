@@ -18,3 +18,12 @@ keys/
 docs/output/
 .venv/
 __pycache__/
+# From fastlane. `fastlane fetch` also fetches the contact person for Apple's review, whose name and phone
+# number don't belong here, and empty files for what the app doesn't use.
+ios/fastlane/report.xml
+ios/fastlane/Preview.html
+ios/fastlane/screenshots/
+ios/fastlane/metadata/review_information/*
+!ios/fastlane/metadata/review_information/notes.txt
+ios/fastlane/metadata/*_sub_category.txt
+ios/fastlane/metadata/*/apple_tv_privacy_policy.txt

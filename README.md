@@ -30,7 +30,7 @@ checked is always told.
 | [Using the app](docs/guide.md)                                   | Pairing, places, routes and private time                           |
 | [Build it yourself](docs/build.md)                               | From zero, for someone new to Xcode                                |
 | [Run the server](docs/server.md)                                 | Free on Cloudflare, with nothing to manage, and push notifications |
-| [TestFlight](docs/testflight.md)                                 | Uploading, inviting, and texts for Apple's review                  |
+| [TestFlight](docs/testflight.md)                                 | Uploading, inviting, and App Store Connect with fastlane           |
 | [How it works](docs/how-it-works.md)                             | Design, what the server can see, known limits                      |
 | [Privacy policy](docs/privacy.md) and [support](docs/support.md) | Templates to fill in                                               |
 
