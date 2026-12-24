@@ -4,7 +4,7 @@ title: Privacy policy
 
 # Privacy policy
 
-**Who is responsible:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Last changed:** 23 December 2026.
+**Who is responsible:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Last changed:** 24 December 2026.
 
 ## What is handled, and why
 
@@ -27,6 +27,7 @@ Your places, routes, settings and your partner's name stay on your phone.
 - **Your partner** sees your answers.
 - **Apple** delivers notifications, which hold no names or positions, and provides maps and address search under its own privacy policy.
 - **Cloudflare** runs the server and stores its data, and sees your IP address, under its own privacy policy.
+- **Fastmail** handles email to and from the support address, if you write to it, under its own privacy policy.
 
 Nothing is sold, used for advertising or used to track you.
 
