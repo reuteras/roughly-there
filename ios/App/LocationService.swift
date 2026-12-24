@@ -79,8 +79,17 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_: CLLocationManager, didFailWithError error: Error) {
-        Log.location.error("No position: \(error.localizedDescription, privacy: .public)")
-        MainActor.assumeIsolated { finish(nil) }
+        MainActor.assumeIsolated {
+            // "Unknown" means no position yet, such as indoors or just after start. Ask again
+            // until currentFix's time is up, which then uses the last known position.
+            if (error as? CLError)?.code == .locationUnknown, !waiting.isEmpty {
+                Log.location.notice("No position yet; asking again")
+                manager.requestLocation()
+                return
+            }
+            Log.location.error("No position: \(error.localizedDescription, privacy: .public)")
+            finish(nil)
+        }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
