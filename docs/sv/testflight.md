@@ -15,7 +15,10 @@ TestFlight är Apples app för att prova appar som inte finns i App Store. Se f�
 3. I fönstret som öppnas väljer du **Distribute App > App Store Connect** (eller **TestFlight Internal Only**) och **Upload**.
 4. Vänta tills bygget syns under **TestFlight** i App Store Connect. Det kan ta en stund.
 5. Svara på frågan om kryptering. Appen använder standardalgoritmer (X25519, HKDF, ChaCha20-Poly1305) mellan
-   de två telefonerna, utöver HTTPS. Det är du som intygar det, så läs Apples förklaring där.
+   de två telefonerna, utöver HTTPS, allt genom Apples CryptoKit och URLSession: bara krypteringen i iOS, ingen egen.
+   För det första bygget, i december 2026, var svaret **None of the algorithms mentioned above**. Det är du som intygar
+   det, så läs Apples förklaring där. `ITSAppUsesNonExemptEncryption` är false i `ios/project.yml`, så senare
+   uppladdningar frågar inte igen. Ändra det om appen får kryptering som inte är Apples.
 
 För varje ny uppladdning höjer du `CURRENT_PROJECT_VERSION` i `ios/project.yml` och kör `xcodegen generate`.
 

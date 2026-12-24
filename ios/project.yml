@@ -43,6 +43,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [location, remote-notification]
+        # Only Apple's encryption (CryptoKit, URLSession), so App Store Connect needn't ask. See docs/testflight.md.
+        ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: invite
             CFBundleURLSchemes: [roughlythere]

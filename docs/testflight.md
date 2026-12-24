@@ -15,7 +15,10 @@ TestFlight is Apple's app for trying apps that are not in the App Store. First g
 3. In the window that opens, choose **Distribute App > App Store Connect** (or **TestFlight Internal Only**) and **Upload**.
 4. Wait for the build to appear under **TestFlight** in App Store Connect. It can take a while.
 5. Answer the question about encryption. The app uses standard algorithms (X25519, HKDF, ChaCha20-Poly1305) between
-   the two phones, in addition to HTTPS. You are the one declaring this, so read Apple's explanation there.
+   the two phones, in addition to HTTPS, all through Apple's CryptoKit and URLSession: only the encryption in iOS, none of
+   its own. For the first build, in December 2026, the answer was **None of the algorithms mentioned above**. You are the
+   one declaring this, so read Apple's explanation there. `ITSAppUsesNonExemptEncryption` is false in `ios/project.yml`,
+   so later uploads don't ask again. Change it if the app gets encryption that isn't Apple's.
 
 For each new upload, raise `CURRENT_PROJECT_VERSION` in `ios/project.yml` and run `xcodegen generate`.
 
