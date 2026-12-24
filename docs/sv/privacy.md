@@ -4,7 +4,7 @@ title: Integritetspolicy
 
 # Integritetspolicy
 
-**Ansvarig:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Senast ändrad:** 23 december 2026.
+**Ansvarig:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Senast ändrad:** 24 december 2026.
 
 ## Vad som hanteras, och varför
 
@@ -27,6 +27,7 @@ Dina platser, resvägar och inställningar och din partners namn stannar i din t
 - **Din partner** ser dina svar.
 - **Apple** levererar notiser, som inte innehåller namn eller positioner, och tillhandahåller kartor och adressökning enligt sin egen integritetspolicy.
 - **Cloudflare** kör servern och lagrar dess uppgifter, och ser din IP-adress, enligt sin egen integritetspolicy.
+- **Fastmail** hanterar e-post till och från supportadressen, om du skriver dit, enligt sin egen integritetspolicy.
 
 Inget säljs, används för reklam eller används för att spåra dig.
 
