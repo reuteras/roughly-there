@@ -1,0 +1,5 @@
+The app needs two people. Please install it on two devices. On the first, tap Create invite and share the link. On the second, paste it and tap Join. On the first, tap Check if they have joined, compare the codes and tap Same code, approve. No sign-in is needed.
+
+Sharing requires consent from both. The person checked always gets a notification and an entry in Settings > History with exactly what was shown. Either can stop at once under Settings, where the account can also be deleted.
+
+Background location is used to answer a check while the app is closed, and to notice departure and arrival on routes the user added. It is optional: with "While Using", the user answers by tapping Share now.

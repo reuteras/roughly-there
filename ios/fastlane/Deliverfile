@@ -1,0 +1,13 @@
+# What fastlane sends to the App Store page in App Store Connect. The texts are in metadata/. See docs/testflight.md.
+
+app_identifier("net.reuteras.roughlythere")
+# Paths are from ios/. The key is never committed: keys/ is in .gitignore.
+api_key_path("../keys/app-store-connect.json")
+
+# Only settings and texts. Builds are uploaded from Xcode, and submitted for review in App Store Connect.
+skip_binary_upload(true)
+skip_screenshots(true)
+submit_for_review(false)
+
+# The check for in-app purchases needs an Apple ID, and the app has none.
+precheck_include_in_app_purchases(false)

@@ -36,15 +36,52 @@ Byggen slutar fungera efter 90 dagar, så ladda upp ett nytt före dess.
 
 ## I App Store Connect
 
-Jämför dem med din egen version innan du använder dem. Lägg till svenska som språk i App Store Connect för de svenska
-texterna. Valen som inte är texter står på [den engelska sidan](../testflight.md#app-information).
+Texterna och en del av inställningarna är filer i [`ios/fastlane`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane), på engelska och svenska, och
+[fastlane](https://fastlane.tools) skickar dem till App Store Connect. Resten fyller du i för hand. De valen står på
+[den engelska sidan](../testflight.md#app-information). Jämför allt med din egen version innan du använder det.
+
+### Skicka texterna med fastlane
+
+En gång, på din Mac:
+
+1. Installera det: `brew install fastlane`.
+2. I App Store Connect, under **Users and Access > Integrations > App Store Connect API**, skapar du en teamnyckel med
+   rollen **App Manager**. Ladda ner den till `keys/` i den uppackade mappen. Den går bara att ladda ner en gång. Det är
+   inte samma nyckel som för [notiser](server.md).
+3. I den uppackade mappen gör du om nyckeln till den form som fastlane läser. Byt ut båda `KEYID` och `ISSUER` mot
+   nyckelns id och ”issuer ID” från samma sida:
+
+```sh
+jq -n --arg key_id KEYID --arg issuer_id ISSUER --rawfile key keys/AuthKey_KEYID.p8 '$ARGS.named' \
+    > keys/app-store-connect.json
+chmod 600 keys/*
+```
+
+Dela aldrig filerna och lägg aldrig in dem i Git. Git ignorerar `keys/`.
+
+Om du kör en egen kopia ändrar du bundle ID i `Deliverfile` och `Fastfile`, och adresserna och texterna. De engelska
+texterna är för **English (U.S.)**. Om din app har en annan engelska i App Store Connect byter du namn på mapparna `en-US`
+och ändrar `en-US` i `Fastfile`, annars får appen båda.
+
+Sedan, i `ios/`:
+
+| Kommando                   | Vad det gör                                                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `fastlane fetch`           | Skriver över `metadata/` med det som finns i App Store Connect nu. `git status` och `git diff` visar vad som skiljer |
+| `fastlane metadata`        | Skickar `metadata/` till sidan i App Store, när du har godkänt en förhandsvisning. Lägger till svenska om det saknas |
+| `fastlane testflight_info` | Skickar `testflight/` och texten till granskaren till TestFlight. Kräver ett uppladdat bygge                         |
+
+Kör `fastlane fetch` först, så att du inte skriver över något som du har ändrat på webben. `git restore fastlane/metadata`
+tar tillbaka filerna. En tom fil eller en fil som saknas ändrar ingenting i App Store Connect. Inget av kommandona laddar
+upp ett bygge, bjuder in någon eller skickar något till granskning.
 
 ### Appinformation
 
-- **Undertitel:** Var du är, på lika villkor
-- **Integritetspolicyns adress:** [roughlythere.app/sv/privacy](https://roughlythere.app/sv/privacy).
+Namnet, undertiteln, kategorierna och integritetspolicyns adress skickas av `fastlane metadata`.
 
 ### Appens integritet
+
+För hand, eftersom Apple inte låter en API-nyckel ändra det.
 
 Exakt plats (”precise location”), annat användarinnehåll (”other user content”, meddelandet för egen tid) och användar-id
 (”user ID”). Alla är kopplade till användaren, för appens funktion. Spårning, i Apples mening av reklam eller
@@ -53,59 +90,23 @@ dem. `ios/App/PrivacyInfo.xcprivacy` anger samma sak.
 
 ### Information till testare
 
-#### Beskrivning av betaversionen
-
-> Roughly There låter två personer som är överens fråga var den andra är. Den som får en fråga får alltid veta det och
-> bestämmer hur mycket som delas: en exakt position, ett ungefärligt område, namnet på en plats eller ingenting.
-
-#### Vad som ska testas
-
-> Koppla ihop två telefoner, lägg till en plats och fråga varandra. Prova egen tid, och en resväg om du pendlar.
+Skickas av `fastlane testflight_info`: [beskrivningen och vad som ska testas](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/testflight/sv), e-postadressen för
+synpunkter och webbplatsens adress. Ingen inloggning behövs.
 
 ### Till Apples granskare
 
-Granskaren läser engelska, så texten är densamma för alla språk. Använd texten på
-[den engelska sidan](../testflight.md#notes-for-the-reviewer).
+Granskaren läser engelska, så [texten](https://github.com/reuteras/roughly-there/blob/main/ios/fastlane/metadata/review_information/notes.txt) är densamma för alla språk. Både `fastlane metadata` och
+`fastlane testflight_info` skickar den. Fyll i kontaktpersonens namn, telefonnummer och e-postadress för hand. Git ignorerar dem om `fastlane fetch`
+hämtar dem.
 
 ### För App Store
 
 Behövs inte för TestFlight.
 
-- **Supportadress:** [roughlythere.app/sv/support](https://roughlythere.app/sv/support).
+- **Beskrivning, reklamtext, nyckelord, copyright och supportadress:** finns i [`metadata`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/metadata) och skickas av
+  `fastlane metadata`.
 - **Tillgänglighet:** välj bort Kina (fastlandet). Appar där behöver ett kinesiskt ICP-registreringsnummer, och App Store
   Connect frågar efter fler formulär, som en säkerhetsbedömning.
-- **Nyckelord:** `plats,dela,position,partner,par,var,hitta,integritet,samtycke,familj,vänner,pendla`
-
-#### Reklamtext
-
-> Fråga var din partner är – och hen får alltid veta att du frågade. Ni bestämmer var för sig hur mycket som visas: exakt,
-> ett ungefärligt område, en plats eller inget.
-
-#### Beskrivning
-
-> Roughly There är till för två personer som vill veta ungefär var den andra är – på lika villkor.
->
-> INGA TYSTA FRÅGOR
-> När din partner frågar var du är får du veta det, och du ser exakt vad som visades.
->
-> SAMMA REGLER ÅT BÅDA HÅLL
-> Ni väljer var för sig hur många frågor per dag som får ställas. Det lägre antalet gäller för er båda.
->
-> DIN EGEN NOGGRANNHET
-> Dela en exakt position, ett område som är 100 m till 50 km brett, eller ingenting alls. Inne på en plats du har lagt
-> till, som jobbet eller gymmet, visas bara namnet – aldrig var på platsen du är.
->
-> EGEN TID
-> Visa ett eget meddelande och en grövre position en stund.
->
-> PÅ VÄG
-> Lägg till din pendling, så svarar frågor ”På väg” även i tunnelbanan, där telefonen inte har någon position.
->
-> INTEGRITET FRÅN BÖRJAN
-> Positionerna krypteras mellan era två telefoner, så inte ens servern kan läsa dem. Ingen reklam, ingen spårning,
-> inget konto med ditt namn.
->
-> Roughly There är ingen larmtjänst: ett svar kan dröja, saknas eller vara fel.
 
 ## Be om omedelbar väckning
 

@@ -1,0 +1,1 @@
+Roughly There lets two people who agreed to it check where the other is. Everyone is told about each check and decides how much to share: an exact position, a rough area, a place name or nothing.
