@@ -9,6 +9,11 @@ struct Demo {
     private(set) var state = LocalState()
     private(set) var checks: [Check] = []
 
+    /// Where the phone is in screenshots: Mariatorget, outside the sample places.
+    static var position: Fix {
+        Fix(point: Point(latitude: 59.3171, longitude: 18.0637), accuracy: 10, date: Date())
+    }
+
     /// - Parameter waiting: someone has used the invite, but is not approved yet.
     init(waiting: Bool) {
         let key = Curve25519.KeyAgreement.PrivateKey(), secret = Invite.newSecret()
