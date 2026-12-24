@@ -75,7 +75,7 @@ jobs:
           uv sync --locked
           make publish
           for file in index.html 404.html privacy.html sv/index.html sv/404.html \
-            _headers _redirects .well-known/security.txt; do
+            _headers _redirects .well-known/security.txt pgp-key.txt; do
             test -f "output/$file"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

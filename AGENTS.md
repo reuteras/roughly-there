@@ -68,6 +68,7 @@ pre-commit run --all-files
 
 - `CURRENT_PROJECT_VERSION` in `ios/project.yml`, before each upload to TestFlight. `MARKETING_VERSION` for a new
   release.
-- `Expires` in `docs/.well-known/security.txt`, before 1 December 2027.
+- `Expires` in `docs/.well-known/security.txt`, before 1 December 2027. The file is signed with Peter's key, so any
+  change to it breaks the signature. Only Peter can sign it again: see **The site** in `README.md`.
 - The Xcode version in `.github/workflows/ci.yml` (`DEVELOPER_DIR`), when the Mac moves to a newer Xcode.
 - `xcodegen` is installed from Homebrew in CI, not pinned. How to pin it is still open in dev-docs.

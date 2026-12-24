@@ -58,3 +58,20 @@ test("the push check closes when a phone is connected", async () => {
   });
   assert.equal((await pushCheck()).error, "setup_done");
 });
+
+test("security.txt redirects to the site, if there is one", async () => {
+  const service = createService({ store: openStore() });
+  const url = "https://server/.well-known/security.txt";
+  const securityTxt = "https://example.com/.well-known/security.txt";
+  const handle = createHandler(service, { securityTxt });
+  for (const method of ["GET", "HEAD"]) {
+    const response = await handle(new Request(url, { method }));
+    assert.equal(response.status, 301);
+    assert.equal(response.headers.get("location"), securityTxt);
+  }
+  assert.equal(
+    (await handle(new Request(url, { method: "POST" }))).status,
+    401,
+  );
+  assert.equal((await createHandler(service)(new Request(url))).status, 401);
+});

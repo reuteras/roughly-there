@@ -121,8 +121,20 @@ uv is in Cloudflare's build image. It installs the Python in `docs/.python-versi
 - `www.roughlythere.app`: add a proxied DNS record (AAAA, `www`, `100::`) and a redirect rule from the template
   **Redirect from WWW to root**. A `_redirects` file cannot match a host.
 - Turn on **Email Routing** for `support@roughlythere.app`. If you run your own copy, put your own details in the
-  privacy policy, the support page and `docs/.well-known/security.txt`.
-- `security.txt` expires on 1 December 2027. Move the date forward before then.
+  privacy policy, the support page, `docs/.well-known/security.txt`, `docs/pgp-key.txt` and `SECURITY_TXT` in `server/wrangler.jsonc`.
+- `security.txt` covers `roughlythere.app`, `www` and `api`, and expires on 1 December 2027. Move the date forward before then.
+  `docs/pgp-key.txt` is a copy of the public key at <https://reuteras.com/pgp-key.txt>. If the key changes, replace both.
+
+**Sign `security.txt` again after every change**, on the computer with the private key. The first command takes out the text
+without the old signature. Skip it, and write `security.txt` in this folder yourself, if the file is not signed yet:
+
+```sh
+gpg --output security.txt --decrypt docs/.well-known/security.txt
+# edit security.txt
+gpg --yes --local-user AD76F38C807C6FACAA6199F64CBEAB69E35E1833 --digest-algo SHA512 \
+    --output docs/.well-known/security.txt --clearsign security.txt
+gpg --verify docs/.well-known/security.txt && rm security.txt
+```
 
 To see the site on your own computer, install [uv](https://docs.astral.sh/uv/) (`brew install uv`) and run `cd docs && make serve`. It
 builds the site again on every change, at <http://localhost:8000>.

@@ -34,7 +34,7 @@ PAGE_SAVE_AS = "{slug}.html"
 THEME = "theme"
 THEME_STATIC_PATHS: list[str] = []
 # Copied as they are. _headers and _redirects are for Cloudflare.
-STATIC_PATHS = ["assets", ".well-known", "_headers", "_redirects"]
+STATIC_PATHS = ["assets", ".well-known", "pgp-key.txt", "_headers", "_redirects"]
 OUTPUT_PATH = "output"
 DELETE_OUTPUT_DIRECTORY = True
 

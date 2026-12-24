@@ -97,7 +97,12 @@ function limiter(max, windowMs) {
 /** Turns a Request into a Response. */
 export function createHandler(
   service,
-  { pushCheck, registrationsPerHour = 20, allRegistrationsPerHour = 300 } = {},
+  {
+    pushCheck,
+    securityTxt,
+    registrationsPerHour = 20,
+    allRegistrationsPerHour = 300,
+  } = {},
 ) {
   const table = routes(service);
   const limitRegistration = limiter(registrationsPerHour, 60 * 60 * 1000);
@@ -145,6 +150,16 @@ export function createHandler(
   }
 
   return async (request) => {
+    // How to report a vulnerability. The signed file is on the site.
+    if (
+      securityTxt &&
+      ["GET", "HEAD"].includes(request.method) &&
+      new URL(request.url).pathname === "/.well-known/security.txt"
+    )
+      return new Response(null, {
+        status: 301,
+        headers: { location: securityTxt },
+      });
     let status = 200;
     let body;
     try {
