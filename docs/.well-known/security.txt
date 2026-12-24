@@ -1,4 +1,30 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
 Contact: mailto:support@roughlythere.app
 Expires: 2027-12-01T00:00:00.000Z
+Encryption: https://roughlythere.app/pgp-key.txt
 Preferred-Languages: en, sv
 Canonical: https://roughlythere.app/.well-known/security.txt
+Canonical: https://www.roughlythere.app/.well-known/security.txt
+Canonical: https://api.roughlythere.app/.well-known/security.txt
+-----BEGIN PGP SIGNATURE-----
+Version: GnuPG v2
+
+iQKvBAEBCgCZFiEErXbzjIB8b6yqYZn2TL6raeNeGDMFAmss/yUbFIAAAAAABAAO
+bWFudTIsMi41KzEuMTIsMCwzXxSAAAAAAC4AKGlzc3Vlci1mcHJAbm90YXRpb25z
+Lm9wZW5wZ3AuZmlmdGhob3JzZW1hbi5uZXRBRDc2RjM4QzgwN0M2RkFDQUE2MTk5
+RjY0Q0JFQUI2OUUzNUUxODMzAAoJEEy+q2njXhgzuA8QAIwFjPttzhr1njljesxg
+p65ixXim0KpEDmsjnCk5G14qZQ5tZw9MAtx7nN8mODf+mT+3LKTWIYCm7PyXRpYV
+FlJb3aSZtdsK26esd1c9ft2+hTS9Ta/pKBpXHcYMK/DMHoLRGRw20jc6jKu+usDI
+SbGYPuPxT57RerYevye2H0BNRXq/KwFhyYsFmnCVMTZiggg6HAeEU42st+1RbkVs
+Ot2GsapG1D4lIcebTAtD7RrH6JBhsrDiHCCUw+Gy5L9giB9M8C37AllIzoEli6wV
+0Dj2/K6jXpD7iU75d+gAb8cWWbhhqBPPQjrOY5xGD2P2isV87OTIOz30GXONupCM
+2ar3qnjKMpvO7A3tjZoT+E7Y/UPE+v+KHlzlATLSwJtZhtvP4eJAbNtsv34GT9Td
+K89cUl/kjZXcMajnaq+CCgjfKrzYO5YCaVSEY9KuOQt8CnI+ZRURdIpS8Zl8+8zE
+qxUWSIZZFwr1xEJYBUjRFXxrwnJWCA7Sg27G48WqLhBbshwIVSdn40wLvxbP68f3
+4gF+YUICgXEx6kWnkKPdlYegw9BOatTYwRbDCmPsA30pnXlCPN0ja9pCO7Qtxrob
+pPaBYwCmFpH30+HkY31+L3bXucFlld59eCYbF5J9ArfPeiZfBK8+Wj2UKxkEN634
+TsKJYZlKv5IqV439P3GnJsL2
+=bs6O
+-----END PGP SIGNATURE-----

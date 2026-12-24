@@ -51,7 +51,10 @@ export class Hub extends DurableObject {
       push: apns?.push,
       background: (promise) => ctx.waitUntil(promise),
     });
-    this.handle = createHandler(this.service, { pushCheck: apns?.check });
+    this.handle = createHandler(this.service, {
+      pushCheck: apns?.check,
+      securityTxt: env.SECURITY_TXT,
+    });
     ctx.blockConcurrencyWhile(async () => {
       if ((await storage.getAlarm()) === null)
         await storage.setAlarm(Date.now() + DAY);

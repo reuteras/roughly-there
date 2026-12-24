@@ -28,6 +28,7 @@ Cloudflare sets up by itself. It can take a few minutes the first time. Open
 
 **Running your own copy?** Change `routes` in `server/wrangler.jsonc` to a domain in your Cloudflare account, or remove
 `routes` and set `workers_dev` to `true` to use only the free address, such as `https://roughlythere.yourname.workers.dev`.
+Also remove `SECURITY_TXT`, or change it to your own `security.txt`, so that reports about your server reach you.
 
 This address is the `ServerURL` when you [build the app](build.md).
 

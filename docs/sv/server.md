@@ -28,6 +28,7 @@ Cloudflare ordnar själv. Det kan ta några minuter första gången. Öppna
 
 **Kör du en egen kopia?** Ändra `routes` i `server/wrangler.jsonc` till en domän i ditt Cloudflare-konto, eller ta bort
 `routes` och sätt `workers_dev` till `true` för att bara använda gratisadressen, till exempel `https://roughlythere.dittnamn.workers.dev`.
+Ta också bort `SECURITY_TXT`, eller ändra den till din egen `security.txt`, så att rapporter om din server når dig.
 
 Adressen är `ServerURL` när du [bygger appen](build.md).
 

@@ -9,6 +9,10 @@
   "preview_urls": false,
   // The domain must be in the same Cloudflare account. Without one, remove "routes" and set workers_dev to true.
   "routes": [{ "pattern": "api.roughlythere.app", "custom_domain": true }],
+  // Where /.well-known/security.txt redirects. Remove it, or use your own, if you run your own copy.
+  "vars": {
+    "SECURITY_TXT": "https://roughlythere.app/.well-known/security.txt",
+  },
   // One Durable Object with a small SQLite database holds everything.
   "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
