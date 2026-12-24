@@ -68,7 +68,6 @@ struct PlaceEditor: View {
                     """)
                 }
             }
-            .buttonStyle(.borderless)
             .navigationTitle(isNew ? "New place" : "Place").navigationBarTitleDisplayMode(.inline)
             .onAppear { if isLocated { move(to: place.center) } else { camera = .userLocation(fallback: .automatic) } }
             .sheet(isPresented: $searching) { SearchSheet { _, point in move(to: point) } }

@@ -92,7 +92,6 @@ struct SharingView: View {
                     """)
                 }
             }
-            .buttonStyle(.borderless)
             .navigationTitle("I share")
             .onAppear {
                 if AppDelegate.demo == "place" { editedPlace = model.settings.places.first }
