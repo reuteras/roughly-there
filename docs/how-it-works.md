@@ -37,6 +37,9 @@ The first of these that fits decides the answer:
 | When checks were made and answered   | Names of places, routes and people |
 | Daily limits, time zone, push tokens | Messages                           |
 
+When a phone leaves a check open, it tells the server why: it had no position, or its owner answers by hand. The person
+who asked sees that instead of only "Waiting for an answer". It belongs to the check, and is removed with it after 30 days.
+
 The phones agree on a key with X25519, mixed with a secret in the invite link. The server never gets
 that secret, so it cannot pretend to be your partner. All normal answers have the same length, so that size reveals nothing.
 

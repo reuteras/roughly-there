@@ -165,15 +165,15 @@ final class AppModel {
     /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
     func respond(to id: String, confirmed: Bool) async throws {
         load()
-        guard confirmed || settings.answersAutomatically else { return leftOpen(id, "automatic answers are off") }
+        guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand, "automatic answers are off") }
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
         // An answer that nobody here was told about would be a silent check.
-        if !confirmed, !(await canNotify()) { return leftOpen(id, "notifications are off") }
+        if !confirmed, !(await canNotify()) { return await leftOpen(id, .byHand, "notifications are off") }
         let answer = await preview()
         // No position in the background: leave the check open, so that Share still works.
         if !confirmed, answer.content == .unavailable, settings.precision != .nothing {
-            return leftOpen(id, "no position")
+            return await leftOpen(id, .noPosition, "no position")
         }
         do { try await send(answer, to: id) } catch {
             Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
@@ -182,8 +182,12 @@ final class AppModel {
         Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")
     }
 
-    private func leftOpen(_ id: String, _ reason: String) {
+    /// Tells the partner why there is no answer yet, so that they don't only see "Waiting".
+    private func leftOpen(_ id: String, _ waiting: Check.Waiting, _ reason: String) async {
         Log.checks.notice("Check \(id, privacy: .private) left open: \(reason, privacy: .public)")
+        do { try await api.markWaiting(id, reason: waiting) } catch {
+            Log.checks.error("Could not say why: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     func decline(_ id: String) async throws {

@@ -44,6 +44,9 @@ final class ServerTests: XCTestCase {
         try await bo.clearStatus()
 
         let check = try await anna.createCheck()
+        try await bo.markWaiting(check.id, reason: .noPosition)
+        let waiting = try await anna.check(check.id)
+        XCTAssertEqual(waiting.waiting, .noPosition)
         let sealed = try boCipher.seal(answer, purpose: .check(id: check.id), author: boAccount.userId)
         _ = try await bo.answer(check.id, with: sealed)
         let seen = try await anna.check(check.id)

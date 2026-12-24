@@ -116,6 +116,29 @@ test("every check notifies the person checked", async () => {
   ]);
 });
 
+test("the person checked can say why there is no answer yet", () => {
+  pairUp();
+  const { id } = service.createCheck(anna());
+  assert.equal(service.getCheck(anna(), id).waiting, null);
+  assert.throws(
+    () => service.markWaiting(anna(), id, { reason: "no_position" }),
+    code("check_not_found"),
+  );
+  assert.throws(
+    () => service.markWaiting(bo(), id, { reason: "somewhere" }),
+    code("bad_request"),
+  );
+  service.markWaiting(bo(), id, { reason: "no_position" });
+  assert.equal(service.getCheck(anna(), id).waiting, "no_position");
+  service.markWaiting(bo(), id, { reason: "by_hand" });
+  assert.equal(service.getCheck(anna(), id).waiting, "by_hand");
+  service.answerCheck(bo(), id, { answer: SECRET });
+  assert.throws(
+    () => service.markWaiting(bo(), id, { reason: "no_position" }),
+    code("check_closed"),
+  );
+});
+
 test("only the person checked can answer, and only once", () => {
   pairUp();
   const { id } = service.createCheck(anna());
@@ -321,7 +344,8 @@ test("a database from the first version is updated", () => {
   openStore(db);
   db.exec("ALTER TABLE pairs DROP COLUMN approved");
   db.exec("ALTER TABLE checks DROP COLUMN notified");
+  db.exec("ALTER TABLE checks DROP COLUMN waiting");
   const store = openStore(db);
   assert.deepEqual(store.all("SELECT approved FROM pairs"), []);
-  assert.deepEqual(store.all("SELECT notified FROM checks"), []);
+  assert.deepEqual(store.all("SELECT notified, waiting FROM checks"), []);
 });

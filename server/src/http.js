@@ -52,6 +52,11 @@ function routes(service) {
       /^\/v1\/checks\/([\w-]+)\/answer$/,
       (me, body, id) => service.answerCheck(me, id, body),
     ],
+    [
+      "POST",
+      /^\/v1\/checks\/([\w-]+)\/waiting$/,
+      (me, body, id) => service.markWaiting(me, id, body),
+    ],
     ["PUT", /^\/v1\/status$/, (me, body) => service.setStatus(me, body)],
     ["DELETE", /^\/v1\/status$/, (me) => service.clearStatus(me)],
   ];

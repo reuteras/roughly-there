@@ -43,6 +43,15 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
     public enum Direction: String, Codable, Sendable { case outgoing, incoming }
     public enum State: String, Codable, Sendable { case pending, answered, expired }
     public enum Source: String, Codable, Sendable { case live, status }
+    /// Why the partner's phone left the check open. Says nothing about where it is.
+    public enum Waiting: String, Codable, Sendable {
+        case noPosition = "no_position", byHand = "by_hand", other
+
+        /// A reason from a newer server is `other`, so that the check can still be read.
+        public init(from decoder: Decoder) throws {
+            self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .other
+        }
+    }
 
     public var id: String
     public var direction: Direction
@@ -51,9 +60,10 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
     public var answer: Data?
     public var createdAt: Date
     public var answeredAt: Date?
+    public var waiting: Waiting?
 
     public init(id: String, direction: Direction, state: State, source: Source? = nil,
-                answer: Data? = nil, createdAt: Date, answeredAt: Date? = nil) {
+                answer: Data? = nil, createdAt: Date, answeredAt: Date? = nil, waiting: Waiting? = nil) {
         self.id = id
         self.direction = direction
         self.state = state
@@ -61,6 +71,7 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
         self.answer = answer
         self.createdAt = createdAt
         self.answeredAt = answeredAt
+        self.waiting = waiting
     }
 
     /// Both people can open an answer: one to read it, the other to see what was shown.
@@ -167,6 +178,11 @@ public struct API: Sendable {
 
     public func answer(_ id: String, with sealed: Data) async throws -> Check {
         try await call("POST", "v1/checks/\(id)/answer", ["answer": sealed])
+    }
+
+    /// Tells the person who asked why this phone has not answered yet.
+    public func markWaiting(_ id: String, reason: Check.Waiting) async throws {
+        let _: Check = try await call("POST", "v1/checks/\(id)/waiting", ["reason": reason.rawValue])
     }
 
     public func setStatus(_ sealed: Data, expiresAt: Date) async throws {

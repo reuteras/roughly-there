@@ -37,6 +37,9 @@ Det första av de här som passar avgör svaret:
 | När frågor ställdes och besvarades      | Namn på platser, resvägar och personer |
 | Gränser per dag, tidszon, notisadresser | Meddelanden                            |
 
+När en telefon lämnar en fråga öppen säger den till servern varför: den hade ingen position, eller så svarar ägaren för hand.
+Den som frågade ser det i stället för bara ”Väntar på svar”. Det hör till frågan och tas bort med den efter 30 dagar.
+
 Telefonerna kommer överens om en nyckel med X25519, blandad med en hemlighet i inbjudans länk. Servern får aldrig
 hemligheten, så den kan inte utge sig för att vara din partner. Alla normala svar är lika långa, så storleken avslöjar ingenting.
 

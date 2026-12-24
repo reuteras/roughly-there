@@ -14,6 +14,8 @@ export const CHECK_TTL = 15 * MINUTE;
 export const HISTORY_TTL = 30 * DAY;
 export const MAX_STATUS_TTL = DAY;
 export const MAX_DAILY = 20;
+/** Why a phone left a check open: it had no position, or its owner answers by hand. */
+export const WAITING_REASONS = ["no_position", "by_hand"];
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -139,6 +141,7 @@ export function createService({
     answer: check.answer,
     createdAt: check.created_at,
     answeredAt: check.answered_at,
+    waiting: check.waiting,
   });
 
   function pairState(me) {
@@ -412,6 +415,27 @@ export function createService({
         id,
       );
       notify(user(check.requester), { kind: "answer", checkId: id });
+      return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
+    },
+
+    /** Tells the person who asked why there is no answer yet. Says nothing about where. */
+    markWaiting(me, id, { reason }) {
+      if (!WAITING_REASONS.includes(reason))
+        throw bad(`reason must be one of ${WAITING_REASONS.join(", ")}`);
+      const check = store.get(
+        "SELECT * FROM checks WHERE id = ? AND target = ?",
+        id,
+        me.id,
+      );
+      if (!check) throw new ApiError(404, "check_not_found", "No such check");
+      if (settle(check, me).state !== "pending") {
+        throw new ApiError(
+          409,
+          "check_closed",
+          "This check already has an answer or has expired",
+        );
+      }
+      store.run("UPDATE checks SET waiting = ? WHERE id = ?", reason, id);
       return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
     },
 

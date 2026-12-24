@@ -60,6 +60,18 @@ final class SafetyTests: XCTestCase {
         }
     }
 
+    func testAWaitingReasonFromANewerServerStillReads() throws {
+        func waiting(_ json: String) throws -> Check.Waiting? {
+            let check = #"{"id":"1","direction":"outgoing","state":"pending","createdAt":0"#
+            return try JSONDecoder().decode(Check.self, from: Data((check + json + "}").utf8)).waiting
+        }
+        XCTAssertNil(try waiting(""))
+        XCTAssertNil(try waiting(#","waiting":null"#))
+        XCTAssertEqual(try waiting(#","waiting":"no_position""#), .noPosition)
+        XCTAssertEqual(try waiting(#","waiting":"by_hand""#), .byHand)
+        XCTAssertEqual(try waiting(#","waiting":"asleep""#), .other)
+    }
+
     func testALongNameIsCutSoThatItCanBeRead() {
         var settings = SharingSettings()
         settings.places = [Place(label: String(repeating: "x", count: 500), center: here, radius: 100)]

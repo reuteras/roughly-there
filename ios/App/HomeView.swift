@@ -76,10 +76,20 @@ private struct LatestCheck: View {
     @Environment(AppModel.self) private var model
     let check: Check
 
+    /// What the other phone said about why it has not answered.
+    private var waiting: Text {
+        switch check.waiting {
+        case .noPosition:
+            Text("The other phone has no position right now. \(model.partnerName) can still tap Share now.")
+        case .byHand: Text("Waiting for \(model.partnerName) to tap Share now.")
+        case .other, nil: Text("Waiting for an answer")
+        }
+    }
+
     var body: some View {
         switch check.state {
         case .pending:
-            Label { Text("Waiting for an answer") } icon: { ProgressView() }
+            Label { waiting } icon: { ProgressView() }
         case .expired:
             Text("No answer. The phone may be off or without signal.").foregroundStyle(.secondary)
         case .answered:
