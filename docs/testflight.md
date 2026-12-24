@@ -51,8 +51,9 @@ Check these against your own version before using them. Add Swedish as a languag
 
 ### App privacy
 
-Precise location, and user ID. Both linked to the user, for app functionality. Tracking, in Apple's sense of advertising
-or data brokers: no. Positions are encrypted end-to-end, but declaring them is the cautious choice.
+Precise location, other user content (the private time message) and user ID. All linked to the user, for app
+functionality. Tracking, in Apple's sense of advertising or data brokers: no. Positions and messages are encrypted
+end-to-end, but declaring them is the cautious choice. `ios/App/PrivacyInfo.xcprivacy` declares the same.
 
 ### Test information
 

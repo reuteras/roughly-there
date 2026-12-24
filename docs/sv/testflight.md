@@ -46,9 +46,10 @@ texterna. Valen som inte är texter står på [den engelska sidan](../testflight
 
 ### Appens integritet
 
-Exakt plats (”precise location”) och användar-id (”user ID”). Båda är kopplade till användaren, för appens funktion.
-Spårning, i Apples mening av reklam eller datamäklare: nej. Positionerna är krypterade hela vägen mellan telefonerna, men
-det är försiktigast att ange dem.
+Exakt plats (”precise location”), annat användarinnehåll (”other user content”, meddelandet för egen tid) och användar-id
+(”user ID”). Alla är kopplade till användaren, för appens funktion. Spårning, i Apples mening av reklam eller
+datamäklare: nej. Positioner och meddelanden är krypterade hela vägen mellan telefonerna, men det är försiktigast att ange
+dem. `ios/App/PrivacyInfo.xcprivacy` anger samma sak.
 
 ### Information till testare
 
