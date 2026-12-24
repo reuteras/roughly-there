@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS checks (
   answer TEXT,
   created_at INTEGER NOT NULL,
   answered_at INTEGER,
-  notified INTEGER NOT NULL DEFAULT 0
+  notified INTEGER NOT NULL DEFAULT 0,
+  waiting TEXT
 );
 CREATE INDEX IF NOT EXISTS checks_by_day ON checks (pair_id, requester, day);
 `;
@@ -44,6 +45,7 @@ CREATE INDEX IF NOT EXISTS checks_by_day ON checks (pair_id, requester, day);
 const ADDED = [
   ["pairs", "approved", "INTEGER NOT NULL DEFAULT 0"],
   ["checks", "notified", "INTEGER NOT NULL DEFAULT 0"],
+  ["checks", "waiting", "TEXT"],
 ];
 
 /** Creates or updates the tables. Safe to run at every start. */

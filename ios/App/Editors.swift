@@ -68,9 +68,12 @@ struct PlaceEditor: View {
                     """)
                 }
             }
-            .buttonStyle(.borderless)
             .navigationTitle(isNew ? "New place" : "Place").navigationBarTitleDisplayMode(.inline)
-            .onAppear { if isLocated { move(to: place.center) } else { camera = .userLocation(fallback: .automatic) } }
+            .onAppear {
+                // Not .automatic as the fallback: it fits the map to the circle, the circle follows
+                // the map, and the two chase each other for good when the phone has no position.
+                if isLocated { move(to: place.center) } else { camera = .userLocation(fallback: .rect(.world)) }
+            }
             .sheet(isPresented: $searching) { SearchSheet { _, point in move(to: point) } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

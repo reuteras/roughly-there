@@ -84,7 +84,7 @@ public struct PrivateTime: Codable, Hashable, Sendable {
 
 /// Everything one person decides about their own sharing. Stays on the phone.
 public struct SharingSettings: Codable, Hashable, Sendable {
-    public var precision: Precision = .neighbourhood
+    public var precision: Precision = .km2
     public var places: [Place] = []
     public var routes: [Route] = []
     public var privateTime: PrivateTime?

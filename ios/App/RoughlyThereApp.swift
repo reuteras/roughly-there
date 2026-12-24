@@ -101,7 +101,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 }
 
 extension AppModel {
-    func handleAction(_ action: String, check id: String) async {
+    /// Returns whether it worked. A share that comes too late counts, since the check
+    /// already had an answer, most likely from this phone in the background.
+    @discardableResult
+    func handleAction(_ action: String, check id: String) async -> Bool {
+        var succeeded = true
         do {
             switch action {
             case "SHARE": try await respond(to: id, confirmed: true)
@@ -114,12 +118,15 @@ extension AppModel {
                 errorMessage = String(localized: """
                     Too late: this check already had an answer, or has expired. History shows what was sent.
                     """)
+                succeeded = false
             }
         } catch {
             let reason = error.localizedDescription
             Log.checks.error("\(action, privacy: .public) \(id, privacy: .private) failed: \(reason, privacy: .public)")
             errorMessage = reason
+            succeeded = false
         }
         await refresh()
+        return succeeded
     }
 }

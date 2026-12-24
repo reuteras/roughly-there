@@ -10,6 +10,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private var waiting: [UUID: CheckedContinuation<Fix?, Never>] = [:]
+    private var retrying = false
 
     override init() {
         super.init()
@@ -79,8 +80,24 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_: CLLocationManager, didFailWithError error: Error) {
-        Log.location.error("No position: \(error.localizedDescription, privacy: .public)")
-        MainActor.assumeIsolated { finish(nil) }
+        MainActor.assumeIsolated {
+            // "Unknown" means no position yet, such as indoors or just after start. Ask again
+            // until currentFix's time is up, which then uses the last known position.
+            // iOS can say so at once, so wait between tries: asking in a loop blocks the app.
+            if (error as? CLError)?.code == .locationUnknown, !waiting.isEmpty {
+                guard !retrying else { return }
+                retrying = true
+                Log.location.notice("No position yet; asking again shortly")
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    retrying = false
+                    if !waiting.isEmpty { manager.requestLocation() }
+                }
+                return
+            }
+            Log.location.error("No position: \(error.localizedDescription, privacy: .public)")
+            finish(nil)
+        }
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {

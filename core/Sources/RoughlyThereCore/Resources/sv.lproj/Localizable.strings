@@ -15,7 +15,10 @@
 
 /* Level of detail */
 "Exact position" = "Exakt position";
+"Within 100 m" = "Inom 100 m";
+"Within 200 m" = "Inom 200 m";
 "Within 500 m" = "Inom 500 m";
+"Within 1 km" = "Inom 1 km";
 "Within 2 km" = "Inom 2 km";
 "Within 10 km" = "Inom 10 km";
 "Within 50 km" = "Inom 50 km";

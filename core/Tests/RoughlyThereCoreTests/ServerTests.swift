@@ -44,6 +44,9 @@ final class ServerTests: XCTestCase {
         try await bo.clearStatus()
 
         let check = try await anna.createCheck()
+        try await bo.markWaiting(check.id, reason: .noPosition)
+        let waiting = try await anna.check(check.id)
+        XCTAssertEqual(waiting.waiting, .noPosition)
         let sealed = try boCipher.seal(answer, purpose: .check(id: check.id), author: boAccount.userId)
         _ = try await bo.answer(check.id, with: sealed)
         let seen = try await anna.check(check.id)
@@ -52,13 +55,17 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(log.first?.direction, .incoming)
         XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
 
+        try await assertNoChecksLeft(anna)
+        try await bo.unpair()
+        try await anna.deleteAccount()
+    }
+
+    private func assertNoChecksLeft(_ api: API) async throws {
         do {
-            _ = try await anna.createCheck()
+            _ = try await api.createCheck()
             XCTFail("The limit was 1")
         } catch let error as APIError {
             XCTAssertEqual(error.error, "daily_limit")
         }
-        try await bo.unpair()
-        try await anna.deleteAccount()
     }
 }

@@ -62,6 +62,16 @@ final class AnswerTests: XCTestCase {
         }
     }
 
+    func testLevelsGrowAndSettingsFromBeforeStillRead() throws {
+        let sizes = Precision.allCases.compactMap(\.cellMeters)
+        XCTAssertEqual(sizes, [100, 200, 500, 1_000, 2_000, 10_000, 50_000])
+        XCTAssertEqual(Precision.allCases.first, .exact)
+        XCTAssertEqual(Precision.allCases.last, .nothing)
+        let saved = #"["block","neighbourhood","city","region"]"#
+        let levels = try JSONDecoder().decode([Precision].self, from: Data(saved.utf8))
+        XCTAssertEqual(levels, [.m500, .km2, .km10, .km50])
+    }
+
     func testNoPositionMeansNoPosition() {
         var settings = SharingSettings()
         settings.precision = .nothing
@@ -74,8 +84,8 @@ final class AnswerTests: XCTestCase {
 
     func testPrivateTimeHidesPlacesAndRoutesAndNeverSharpens() {
         var settings = commute()
-        settings.precision = .city
-        settings.privateTime = PrivateTime(message: "Busy", precision: .block, start: now - 60, end: now + 60)
+        settings.precision = .km10
+        settings.privateTime = PrivateTime(message: "Busy", precision: .m500, start: now - 60, end: now + 60)
         let here = fix(59.3326, 18.0649)
         XCTAssertEqual(content(settings, here, Departure(place: home.id, leftAt: now - 60)),
             .privateTime(message: "Busy", area: Area(containing: here.point, sizeMeters: 10_000)))
@@ -137,7 +147,7 @@ final class AnswerTests: XCTestCase {
         XCTAssertNil(AnswerBuilder.deposit(settings: settings, departure: nil, canNotify: true, now: now))
         XCTAssertNotNil(AnswerBuilder.deposit(settings: settings, departure: departure, canNotify: true, now: now))
 
-        settings.privateTime = PrivateTime(message: "Busy", precision: .city, start: now + 600, end: now + 1200)
+        settings.privateTime = PrivateTime(message: "Busy", precision: .km10, start: now + 600, end: now + 1200)
         let first = AnswerBuilder.deposit(settings: settings, departure: departure, canNotify: true, now: now)
         XCTAssertEqual(first?.expiresAt, now + 600)
         let later = AnswerBuilder.deposit(settings: settings, departure: departure, canNotify: true, now: now + 600)

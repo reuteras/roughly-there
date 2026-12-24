@@ -3,8 +3,8 @@ import SwiftUI
 
 struct SharingView: View {
     @Environment(AppModel.self) private var model
-    @State private var preview: Answer?
-    @State private var loadingPreview = false
+    /// Fetched when the screen opens, so that changing the detail needs no new GPS fix.
+    @State private var fix: Fix?
     @State private var editedPlace: Place?
     @State private var editedRoute: Route?
 
@@ -12,21 +12,19 @@ struct SharingView: View {
         NavigationStack {
             Form {
                 Section {
+                    AnswerMap(content: outside.content)
                     Picker("Detail", selection: Binding(
                         get: { model.settings.precision },
                         set: { new in model.update { $0.precision = new } }
                     )) {
                         ForEach(Precision.allCases, id: \.self) { Text($0.title) }
                     }
-                    Button("See what \(model.partnerName) would see now") {
-                        Task {
-                            loadingPreview = true
-                            preview = await model.preview()
-                            loadingPreview = false
+                    if now.content != outside.content {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Right now \(model.partnerName) would see").font(.footnote).foregroundStyle(.secondary)
+                            AnswerView(answer: now, showsMap: false)
                         }
                     }
-                    .disabled(loadingPreview)
-                    if let preview { AnswerView(answer: preview) }
                 } header: {
                     Text("Outside your places")
                 } footer: {
@@ -94,16 +92,28 @@ struct SharingView: View {
                     """)
                 }
             }
-            .buttonStyle(.borderless)
             .navigationTitle("I share")
             .onAppear {
                 if AppDelegate.demo == "place" { editedPlace = model.settings.places.first }
                 if AppDelegate.demo == "route" { editedRoute = model.settings.routes.first }
             }
-            .onChange(of: model.settings) { preview = nil }
+            .task { fix = await model.location.currentFix() }
+            .refreshable { fix = await model.location.currentFix() }
             .sheet(item: $editedPlace) { PlaceEditor(place: $0) }
             .sheet(item: $editedRoute) { RouteEditor(route: $0) }
         }
+    }
+
+    /// What the detail alone shows, outside places and private time.
+    private var outside: Answer {
+        var settings = SharingSettings()
+        settings.precision = model.settings.precision
+        return AnswerBuilder.answer(settings: settings, fix: fix, departure: nil, now: Date())
+    }
+
+    /// Exactly what the partner would get, places, routes and private time included.
+    private var now: Answer {
+        AnswerBuilder.answer(settings: model.settings, fix: fix, departure: model.state.departure, now: Date())
     }
 
     private func title(_ route: Route) -> String {

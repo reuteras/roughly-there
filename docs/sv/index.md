@@ -19,7 +19,7 @@ blir tillfrågad får alltid veta det.
 
 - **Inga dolda frågor.** Du får en notis om varje fråga, och ser exakt vad som visades.
 - **Samma regler åt båda hållen.** Ni väljer var sitt högsta antal frågor per dag. Det lägsta gäller för båda.
-- **Din egen noggrannhet.** Exakt, ett område som är 500 m till 50 km brett, eller ingenting alls.
+- **Din egen noggrannhet.** Exakt, ett område som är 100 m till 50 km brett, eller ingenting alls.
 - **”På jobbet” betyder på jobbet.** På en plats som du har lagt till delas bara namnet.
 - **Egen tid.** Visa ett meddelande som du väljer, och en grövre position, en stund.
 - **”På väg” i tunnelbanan,** där telefonen inte har någon position att ge.

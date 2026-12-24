@@ -49,28 +49,37 @@ public struct Fix: Codable, Hashable, Sendable {
     }
 }
 
-/// How much of a position to share, finest first.
+/// How much of a position to share, finest first. The raw values of the levels that
+/// existed first are kept, so that settings saved by an earlier version still read.
 public enum Precision: String, Codable, CaseIterable, Comparable, Sendable {
-    case exact, block, neighbourhood, city, region, nothing
+    case exact
+    case m100, m200, m500 = "block", km1, km2 = "neighbourhood", km10 = "city", km50 = "region"
+    case nothing
 
     /// Side of the grid square, or nil when there is no square.
     public var cellMeters: Double? {
         switch self {
         case .exact, .nothing: nil
-        case .block: 500
-        case .neighbourhood: 2_000
-        case .city: 10_000
-        case .region: 50_000
+        case .m100: 100
+        case .m200: 200
+        case .m500: 500
+        case .km1: 1_000
+        case .km2: 2_000
+        case .km10: 10_000
+        case .km50: 50_000
         }
     }
 
     public var title: String {
         switch self {
         case .exact: String(localized: "Exact position", bundle: Texts.bundle)
-        case .block: String(localized: "Within 500 m", bundle: Texts.bundle)
-        case .neighbourhood: String(localized: "Within 2 km", bundle: Texts.bundle)
-        case .city: String(localized: "Within 10 km", bundle: Texts.bundle)
-        case .region: String(localized: "Within 50 km", bundle: Texts.bundle)
+        case .m100: String(localized: "Within 100 m", bundle: Texts.bundle)
+        case .m200: String(localized: "Within 200 m", bundle: Texts.bundle)
+        case .m500: String(localized: "Within 500 m", bundle: Texts.bundle)
+        case .km1: String(localized: "Within 1 km", bundle: Texts.bundle)
+        case .km2: String(localized: "Within 2 km", bundle: Texts.bundle)
+        case .km10: String(localized: "Within 10 km", bundle: Texts.bundle)
+        case .km50: String(localized: "Within 50 km", bundle: Texts.bundle)
         case .nothing: String(localized: "No position", bundle: Texts.bundle)
         }
     }

@@ -26,7 +26,7 @@ takes seconds if their phone can be reached. Otherwise it waits up to 15 minutes
 You can have one check open at a time. Checks without an answer count towards the daily number too.
 
 If notifications are off on the phone that is checked, nothing is answered automatically. **Not available** can come too late,
-if an answer was already sent. The app then says so, and **History** shows what was sent.
+if an answer was already sent. The app then says so, and **Settings > History** shows what was sent.
 
 ## Choose what you share
 

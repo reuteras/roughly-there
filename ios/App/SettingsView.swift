@@ -5,9 +5,10 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingUnpair = false
     @State private var confirmingDelete = false
+    @State private var path: [String] = AppDelegate.demo == "history" ? ["history"] : []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Section {
                     TextField("Partner's name", text: Binding(
@@ -27,11 +28,20 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink(value: "history") { Label("History", systemImage: "clock") }
+                } footer: { Text("Every check, with exactly what was shown.") }
+
+                Section {
                     Button("Stop sharing with \(model.partnerName)", role: .destructive) { confirmingUnpair = true }
                     Button("Delete my account", role: .destructive) { confirmingDelete = true }
                 } footer: { Text("Takes effect at once and erases the shared history. No approval is needed.") }
             }
             .navigationTitle("Settings")
+            .navigationDestination(for: String.self) { _ in HistoryView() }
+            .toolbar {
+                // The confirmation closes at once, so show here that the server is being asked.
+                if model.busy { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
+            }
             .confirmationDialog("Stop sharing?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
                 Button("Stop sharing", role: .destructive) { Task { await model.run { try await model.unpair() } } }
             } message: { Text("Neither of you can check the other after this.") }

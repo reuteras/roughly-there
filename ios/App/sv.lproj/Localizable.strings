@@ -55,6 +55,8 @@
 "Check where %@ is" = "Fråga var %@ är";
 "%lld of %lld left today. %@ is told about each check." = "%1$lld av %2$lld kvar i dag. %3$@ får veta om varje fråga.";
 "Waiting for an answer" = "Väntar på svar";
+"The other phone has no position right now. %@ can still tap Share now." = "Den andra telefonen har ingen position just nu. %@ kan fortfarande trycka på Dela nu.";
+"Waiting for %@ to tap Share now." = "Väntar på att %@ trycker på Dela nu.";
 "No answer. The phone may be off or without signal." = "Inget svar. Telefonen kan vara avstängd eller sakna täckning.";
 "This answer cannot be read on this phone." = "Svaret kan inte läsas i den här telefonen.";
 "Allow notifications" = "Tillåt notiser";
@@ -79,7 +81,9 @@
 
 /* I share */
 "Detail" = "Noggrannhet";
-"See what %@ would see now" = "Visa vad %@ skulle se nu";
+"Right now %@ would see" = "Just nu skulle %@ se";
+"No position to show" = "Ingen position att visa";
+"Every check, with exactly what was shown." = "Varje fråga, med exakt vad som visades.";
 "Outside your places" = "Utanför dina platser";
 "This is your choice alone. %@ chooses separately." = "Det här väljer du själv. %@ gör sitt eget val.";
 "%lld m radius" = "%lld m radie";
