@@ -22,7 +22,6 @@ __pycache__/
 # number don't belong here, and empty files for what the app doesn't use.
 ios/fastlane/report.xml
 ios/fastlane/Preview.html
-ios/fastlane/screenshots/
 ios/fastlane/metadata/review_information/*
 !ios/fastlane/metadata/review_information/notes.txt
 ios/fastlane/metadata/*_sub_category.txt

@@ -24,6 +24,11 @@ platform :ios do
     upload_to_app_store
   end
 
+  desc "Replace the App Store screenshots with those in screenshots/, after showing a preview"
+  lane :screenshots do
+    upload_to_app_store(skip_metadata: true, skip_screenshots: false, overwrite_screenshots: true)
+  end
+
   desc "Send testflight/ to TestFlight's test information, for the latest build"
   lane :testflight_info do
     languages = { "en-US" => "https://roughlythere.app/", "sv" => "https://roughlythere.app/sv/" }

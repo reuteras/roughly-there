@@ -36,11 +36,11 @@ Byggen slutar fungera efter 90 dagar, så ladda upp ett nytt före dess.
 
 ## I App Store Connect
 
-Texterna och en del av inställningarna är filer i [`ios/fastlane`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane), på engelska och svenska, och
+Texterna, skärmbilderna och en del av inställningarna är filer i [`ios/fastlane`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane), på engelska och svenska, och
 [fastlane](https://fastlane.tools) skickar dem till App Store Connect. Resten fyller du i för hand. De valen står på
 [den engelska sidan](../testflight.md#app-information). Jämför allt med din egen version innan du använder det.
 
-### Skicka texterna med fastlane
+### Skicka texter och skärmbilder med fastlane
 
 En gång, på din Mac:
 
@@ -69,11 +69,15 @@ Sedan, i `ios/`:
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `fastlane fetch`           | Skriver över `metadata/` med det som finns i App Store Connect nu. `git status` och `git diff` visar vad som skiljer |
 | `fastlane metadata`        | Skickar `metadata/` till sidan i App Store, när du har godkänt en förhandsvisning. Lägger till svenska om det saknas |
+| `fastlane screenshots`     | Ersätter skärmbilderna med dem i `screenshots/`, när du har godkänt en förhandsvisning                               |
 | `fastlane testflight_info` | Skickar `testflight/` och texten till granskaren till TestFlight. Kräver ett uppladdat bygge                         |
 
 Kör `fastlane fetch` först, så att du inte skriver över något som du har ändrat på webben. `git restore fastlane/metadata`
 tar tillbaka filerna. En tom fil eller en fil som saknas ändrar ingenting i App Store Connect. Inget av kommandona laddar
 upp ett bygge, bjuder in någon eller skickar något till granskning.
+
+Med [just](https://just.systems) (`brew install just`) heter samma kommandon `just store-fetch`, `just store-metadata`, `just store-screenshots` och
+`just store-testflight`, och fungerar från alla mappar. `just` visar alla kommandon.
 
 Stegvis lansering (”phased release”) och nollställning av betygen väljs i `Deliverfile`, där båda är avstängda.
 `fastlane metadata` tar bort dem från versionen om du har slagit på dem i App Store Connect.
@@ -108,6 +112,10 @@ Behövs inte för TestFlight.
 
 - **Beskrivning, reklamtext, nyckelord, copyright och supportadress:** finns i [`metadata`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/metadata) och skickas av
   `fastlane metadata`.
+- **Skärmbilder:** finns i [`screenshots`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/screenshots) och skickas av `fastlane screenshots`. `just screenshots` tar
+  nya på en Mac, från en Pro Max-simulator. [Apple kräver](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) bilder från en stor iPhone, till exempel 1320 × 2868 pixlar, och
+  förminskar dem för de andra. Bilder från en vanlig iPhone eller en Pro räcker inte. De får inte ha genomskinlighet.
+- **Nyheter:** skriv dem i `release_notes.txt` på båda språken för varje version efter den första. Den första har inga.
 - **Tillgänglighet:** välj bort Kina (fastlandet). Appar där behöver ett kinesiskt ICP-registreringsnummer, och App Store
   Connect frågar efter fler formulär, som en säkerhetsbedömning.
 

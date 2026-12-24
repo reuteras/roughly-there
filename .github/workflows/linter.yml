@@ -51,7 +51,8 @@ jobs:
           VALIDATE_PYTHON_MYPY: false
           VALIDATE_PYTHON_PYLINT: false
           # The site's template is not valid HTML until Pelican fills it in, and the lock files are generated.
-          FILTER_REGEX_EXCLUDE: (docs/theme/templates/.*|server/package-lock\.json|docs/uv\.lock)
+          # Super-linter takes the Justfile for a shell script. pre-commit still checks it for secrets.
+          FILTER_REGEX_EXCLUDE: (Justfile|docs/theme/templates/.*|server/package-lock\.json|docs/uv\.lock)
 
   swiftlint:
     name: SwiftLint

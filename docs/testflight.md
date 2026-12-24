@@ -36,11 +36,11 @@ Builds stop working after 90 days, so upload a new one before then.
 
 ## In App Store Connect
 
-The texts and some of the settings are files in [`ios/fastlane`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane), in English and Swedish, and
+The texts, the screenshots and some of the settings are files in [`ios/fastlane`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane), in English and Swedish, and
 [fastlane](https://fastlane.tools) sends them to App Store Connect. The rest is filled in by hand, as below. Check it all
 against your own version before using it.
 
-### Send the texts with fastlane
+### Send the texts and screenshots with fastlane
 
 Once, on your Mac:
 
@@ -69,11 +69,15 @@ Then, in `ios/`:
 | -------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `fastlane fetch`           | Overwrites `metadata/` with what App Store Connect has now. `git status` and `git diff` show what differs |
 | `fastlane metadata`        | Sends `metadata/` to the App Store page, after you approve a preview. Adds Swedish if it is missing       |
+| `fastlane screenshots`     | Replaces the screenshots with those in `screenshots/`, after you approve a preview                        |
 | `fastlane testflight_info` | Sends `testflight/` and the notes for the reviewer to TestFlight. Needs an uploaded build                 |
 
 Run `fastlane fetch` first, so that you don't overwrite something you changed on the web. `git restore fastlane/metadata`
 brings the files back. An empty or missing file changes nothing in App Store Connect. None of the commands upload a
 build, invite anyone or submit anything for review.
+
+With [just](https://just.systems) (`brew install just`), the same commands are `just store-fetch`, `just store-metadata`, `just store-screenshots` and
+`just store-testflight`, from any folder. `just` lists all commands.
 
 Phased release and resetting the ratings are chosen in `Deliverfile`, where both are off. `fastlane metadata` removes them
 from the version if you turned them on in App Store Connect.
@@ -116,7 +120,10 @@ Not needed for TestFlight.
   `fastlane metadata`.
 - **Availability:** leave out China mainland. Apps there need a Chinese ICP filing number, and App Store Connect asks for
   more forms, such as a security assessment.
-- **Screenshots:** 6.9-inch iPhone, from the Screenshots workflow.
+- **Screenshots:** in [`screenshots`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/screenshots), sent by `fastlane screenshots`. `just screenshots` takes new
+  ones on a Mac, from a Pro Max simulator. [Apple requires](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) pictures from a large iPhone, such as 1320 × 2868 pixels, and
+  scales them down for the others. Those from a regular iPhone or a Pro are not enough. They can't have transparency.
+- **What's new:** write it in `release_notes.txt` in both languages for every version after the first. The first has none.
 
 ## Ask for instant wake-ups
 

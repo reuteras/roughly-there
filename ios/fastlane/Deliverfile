@@ -8,6 +8,7 @@ api_key_path("../keys/app-store-connect.json")
 
 # Only settings and texts. Builds are uploaded from Xcode, and submitted for review in App Store Connect.
 skip_binary_upload(true)
+# The lane `screenshots` in Fastfile sends the pictures.
 skip_screenshots(true)
 submit_for_review(false)
 
