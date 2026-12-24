@@ -17,6 +17,10 @@ platform :ios do
   desc "Fetch the App Store texts and settings to metadata/, to compare with git diff"
   lane :fetch do
     Dir.chdir("..") { sh("fastlane", "deliver", "download_metadata", "--force") }
+    # fastlane writes a line break where there is no text. The files in Git are empty, so that would show as a change.
+    Dir.glob(File.join(__dir__, "metadata/**/*.txt")).each do |path|
+      File.write(path, "") if File.read(path, encoding: "UTF-8").strip.empty?
+    end
   end
 
   desc "Send metadata/ to the App Store page, after showing a preview"
