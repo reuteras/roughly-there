@@ -126,8 +126,9 @@ uv is in Cloudflare's build image. It installs the Python in `docs/.python-versi
   the name `@`, so remove that first.
 - `www.roughlythere.app`: add a proxied DNS record (AAAA, `www`, `100::`) and a redirect rule from the template
   **Redirect from WWW to root**. A `_redirects` file cannot match a host.
-- Turn on **Email Routing** for `support@roughlythere.app`. If you run your own copy, put your own details in the
-  privacy policy, the support page, `docs/.well-known/security.txt`, `docs/pgp-key.txt` and `SECURITY_TXT` in `server/wrangler.jsonc`.
+- Mail for `support@roughlythere.app` is at Fastmail: add the MX, SPF and DKIM records that Fastmail shows for the domain.
+  If you run your own copy, put your own details in the privacy policy, the support page, `docs/.well-known/security.txt`,
+  `docs/pgp-key.txt` and `SECURITY_TXT` in `server/wrangler.jsonc`.
 - `security.txt` covers `roughlythere.app`, `www` and `api`, and expires on 1 December 2027. Move the date forward before then.
   `docs/pgp-key.txt` is a copy of the public key at <https://reuteras.com/pgp-key.txt>. If the key changes, replace both.
 
