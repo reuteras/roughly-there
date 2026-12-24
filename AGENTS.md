@@ -17,7 +17,7 @@ explains the design and what the server can see.
 
 ## Checks
 
-Run these before committing. They are what CI runs.
+Run these before committing, or all at the same time with `just check`. They are what CI runs.
 
 ```sh
 pre-commit run --all-files
@@ -40,6 +40,8 @@ pre-commit run --all-files
 - CI builds the app with Xcode 27.3 on GitHub's `xcode-27` image. Use the same Xcode locally, so that both report
   the same warnings.
 - Warnings fail the build, in Swift and in SwiftLint. Fix them, old ones included.
+- `Justfile` has the commands for people and agents. CI doesn't use it, so change a check in both places. Never answer
+  yes for the user to a recipe that asks: `deploy-server` and most `store-` ones change something live.
 
 ## Rules
 
@@ -64,8 +66,9 @@ pre-commit run --all-files
 - The site's pages link to each other's `.md` files, so that links work on GitHub too. `make publish` fails on
   any warning, a link to a missing page included.
 - Texts and settings in App Store Connect are changed in `ios/fastlane/`, not on the web, and sent with fastlane from a Mac
-  (`docs/testflight.md`). `fastlane metadata` and `fastlane testflight_info` change what Apple has, so run them only when
-  asked to. fastlane doesn't build, upload or submit the app. Never commit the contact person for Apple's review.
+  (`docs/testflight.md`). `fastlane metadata`, `fastlane screenshots` and `fastlane testflight_info` change what Apple has,
+  so run them only when asked to. fastlane doesn't build, upload or submit the app. Never commit the contact person for
+  Apple's review.
 
 ## Bumped by hand
 
@@ -73,6 +76,9 @@ pre-commit run --all-files
   release.
 - `Expires` in `docs/.well-known/security.txt`, before 1 December 2027. The file is signed with Peter's key, so any
   change to it breaks the signature. Only Peter can sign it again: see **The site** in `README.md`.
+- `release_notes.txt` in `ios/fastlane/metadata/en-US` and `sv`, What's New in the App Store, for every version after the
+  first. Empty until then.
+- `ios/fastlane/screenshots/`, with `just screenshots`, when the app's screens change.
 - The Xcode version in `.github/workflows/ci.yml` (`DEVELOPER_DIR`), when the Mac moves to a newer Xcode.
 - `xcodegen` is installed from Homebrew in CI, not pinned. How to pin it is still open in dev-docs. The same
   goes for `fastlane`, which is only used on the Mac.

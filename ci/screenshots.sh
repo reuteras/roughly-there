@@ -5,6 +5,7 @@
 #   ci/screenshots.sh take <language> [<screen>...]  takes screenshots (default: all) to screenshots/<language>/
 #   ci/screenshots.sh check <language>               fails if a screenshot is missing or blank
 #   ci/screenshots.sh stop                           shuts the simulator down
+#   ci/screenshots.sh store                          copies the App Store's to ios/fastlane/screenshots/
 #
 # Everything is also written to screenshots/log/, along with the load on the machine: when GitHub's
 # runner freezes, the job's own log is lost, and the uploaded files are all that is left.
@@ -13,6 +14,8 @@ set -euo pipefail
 
 bundle=net.reuteras.roughlythere
 screens="pairing approve home private sharing place route history settings"
+# Those for the App Store, in the order they are shown there.
+store_screens="home sharing private place route history"
 
 # Runs a command, and stops it after the given number of seconds (macOS has no timeout).
 limit() { perl -e 'alarm shift; exec @ARGV' "$@"; }
@@ -121,19 +124,51 @@ check() {
     fi
 }
 
+# Apple takes no transparency, so these are JPEG, of a quality that keeps them under pre-commit's limit of 500 KB.
+# The App Store shows them in the order of their names.
+store() {
+    local language folder screen number size
+    for language in en sv; do
+        folder=ios/fastlane/screenshots/$language
+        if [ "$language" = en ]; then folder=ios/fastlane/screenshots/en-US; fi
+        mkdir -p "$folder"
+        number=0
+        for screen in $store_screens; do
+            number=$((number + 1))
+            size=$(sips -g pixelWidth -g pixelHeight "screenshots/$language/$screen.png" | awk '/pixel/ { printf "%s ", $2 }')
+            case $size in
+            "1320 2868 " | "1290 2796 " | "1260 2736 ") ;;
+            *)
+                echo "::error::$language/$screen is $size, which is not a size Apple takes for a large iPhone"
+                return 1
+                ;;
+            esac
+            sips -s format jpeg -s formatOptions 80 "screenshots/$language/$screen.png" \
+                --out "$folder/$number-$screen.jpg" >/dev/null
+        done
+        say "Copied $number screenshots to $folder"
+    done
+}
+
 main() {
     local command=$1
     shift
-    if [ "$command" != check ]; then
-        # The one with the newest iOS.
+    if [ "$command" != check ] && [ "$command" != store ]; then
+        # The newest Pro Max with the newest iOS: Apple requires pictures from a large iPhone (docs/testflight.md).
         device=$(xcrun simctl list devices available -j |
-            jq -r '[.devices | to_entries | sort_by(.key)[].value[] | select(.name == "iPhone 17")] | last.udid')
+            jq -r '[.devices | to_entries | sort_by(.key)[].value | sort_by(.name)[] |
+                select(.name | test("^iPhone [0-9]+ Pro Max$"))] | last.udid // empty')
+        if [ -z "$device" ]; then
+            echo "::error::There is no iPhone Pro Max simulator. Add one in Xcode, under Window > Devices and Simulators" >&2
+            return 1
+        fi
     fi
     case $command in
     start) start "$@" ;;
     take) take "$@" ;;
     check) check "$@" ;;
     stop) stop ;;
+    store) store ;;
     *)
         echo "Unknown command: $command" >&2
         return 2

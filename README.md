@@ -46,6 +46,20 @@ With Node 22.13 or later, and a Mac with Xcode for the app:
 
 `AnswerBuilder` in `core` is the only code that turns a position into something to share. Start there.
 
+## Commands
+
+The `Justfile` has the commands to look after the system. Install [just](https://just.systems) with `brew install just`,
+and run `just` to list them. The most common:
+
+| Command              | What it does                                             |
+| -------------------- | -------------------------------------------------------- |
+| `just check`         | Runs all checks before a commit, at the same time        |
+| `just screenshots`   | Takes the screenshots, in both languages                 |
+| `just store-fetch`   | Shows how App Store Connect differs from `ios/fastlane/` |
+| `just deploy-server` | Tests the server and puts it on Cloudflare               |
+
+Those that change something live ask first.
+
 ## Languages
 
 The app and the site are in English and Swedish. English texts are in the code, and are the names of the Swedish ones:
@@ -70,17 +84,9 @@ Screenshots of every screen, in English and Swedish, come from the **Screenshots
 Mondays and can be run by hand under **Actions**. They are not taken for pull requests: on GitHub's runners the
 simulator's first boot takes the whole machine for minutes. They show iOS 26, since the
 simulator overloads GitHub's runner with Xcode 27. The images are under the run's artifacts, one per
-language, with a log. GitHub deletes them after 30 days. To take them on a Mac instead (they end up in
-`screenshots/`):
-
-```sh
-(cd ios && xcodegen generate && xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere \
-    -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath ../.build/app \
-    CODE_SIGNING_ALLOWED=NO -quiet build)
-ci/screenshots.sh start .build/app/Build/Products/Debug-iphonesimulator/RoughlyThere.app
-for language in en sv; do ci/screenshots.sh take $language; ci/screenshots.sh check $language; done
-ci/screenshots.sh stop
-```
+language, with a log. GitHub deletes them after 30 days. To take them on a Mac instead, run `just screenshots`.
+They end up in `screenshots/`, and those for the App Store are also copied to `ios/fastlane/screenshots/`. Look at
+them before you commit them. [TestFlight](docs/testflight.md) describes how to send them.
 
 ## Issues and contributions
 
@@ -125,16 +131,9 @@ uv is in Cloudflare's build image. It installs the Python in `docs/.python-versi
 - `security.txt` covers `roughlythere.app`, `www` and `api`, and expires on 1 December 2027. Move the date forward before then.
   `docs/pgp-key.txt` is a copy of the public key at <https://reuteras.com/pgp-key.txt>. If the key changes, replace both.
 
-**Sign `security.txt` again after every change**, on the computer with the private key. The first command takes out the text
-without the old signature. Skip it, and write `security.txt` in this folder yourself, if the file is not signed yet:
-
-```sh
-gpg --output security.txt --decrypt docs/.well-known/security.txt
-# edit security.txt
-gpg --yes --local-user AD76F38C807C6FACAA6199F64CBEAB69E35E1833 --digest-algo SHA512 \
-    --output docs/.well-known/security.txt --clearsign security.txt
-gpg --verify docs/.well-known/security.txt && rm security.txt
-```
+**Sign `security.txt` again after every change**, on the computer with the private key: `just sign-security-txt` opens the text
+without the old signature in `$EDITOR`, and signs it when you close the editor. Once it is published, `just verify-security-txt`
+checks the signature and that the site has the same file.
 
 To see the site on your own computer, install [uv](https://docs.astral.sh/uv/) (`brew install uv`) and run `cd docs && make serve`. It
 builds the site again on every change, at <http://localhost:8000>.
