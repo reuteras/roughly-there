@@ -75,6 +75,9 @@ Run `fastlane fetch` first, so that you don't overwrite something you changed on
 brings the files back. An empty or missing file changes nothing in App Store Connect. None of the commands upload a
 build, invite anyone or submit anything for review.
 
+Phased release and resetting the ratings are chosen in `Deliverfile`, where both are off. `fastlane metadata` removes them
+from the version if you turned them on in App Store Connect.
+
 ### App information
 
 - **Name, subtitle, categories and the address of the privacy policy:** sent by `fastlane metadata`. The category is Lifestyle,

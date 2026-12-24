@@ -11,5 +11,10 @@ skip_binary_upload(true)
 skip_screenshots(true)
 submit_for_review(false)
 
+# Decided here, not on the web. These are fastlane's defaults, and false isn't "leave alone": it removes a phased
+# release or a ratings reset that was chosen in App Store Connect. Change them here to use them.
+phased_release(false)
+reset_ratings(false)
+
 # The check for in-app purchases needs an Apple ID, and the app has none.
 precheck_include_in_app_purchases(false)

@@ -75,6 +75,9 @@ Kör `fastlane fetch` först, så att du inte skriver över något som du har ä
 tar tillbaka filerna. En tom fil eller en fil som saknas ändrar ingenting i App Store Connect. Inget av kommandona laddar
 upp ett bygge, bjuder in någon eller skickar något till granskning.
 
+Stegvis lansering (”phased release”) och nollställning av betygen väljs i `Deliverfile`, där båda är avstängda.
+`fastlane metadata` tar bort dem från versionen om du har slagit på dem i App Store Connect.
+
 ### Appinformation
 
 Namnet, undertiteln, kategorierna och integritetspolicyns adress skickas av `fastlane metadata`.
