@@ -165,7 +165,9 @@ final class AppModel {
     /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
     func respond(to id: String, confirmed: Bool) async throws {
         load()
-        guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand, "automatic answers are off") }
+        guard confirmed || settings.answersAutomatically else {
+            return await leftOpen(id, .byHand, "automatic answers are off")
+        }
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
         // An answer that nobody here was told about would be a silent check.

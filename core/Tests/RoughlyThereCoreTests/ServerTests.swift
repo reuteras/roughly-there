@@ -55,13 +55,17 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(log.first?.direction, .incoming)
         XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
 
+        try await assertNoChecksLeft(anna)
+        try await bo.unpair()
+        try await anna.deleteAccount()
+    }
+
+    private func assertNoChecksLeft(_ api: API) async throws {
         do {
-            _ = try await anna.createCheck()
+            _ = try await api.createCheck()
             XCTFail("The limit was 1")
         } catch let error as APIError {
             XCTAssertEqual(error.error, "daily_limit")
         }
-        try await bo.unpair()
-        try await anna.deleteAccount()
     }
 }
