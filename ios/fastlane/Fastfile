@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Settings and texts in App Store Connect. Run from ios/. See docs/testflight.md.
 
 # No usage statistics to fastlane, and no generated README.md in this folder.

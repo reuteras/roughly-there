@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # What fastlane sends to the App Store page in App Store Connect. The texts are in metadata/. See docs/testflight.md.
 
 app_identifier("net.reuteras.roughlythere")

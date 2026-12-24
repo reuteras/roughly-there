@@ -49,7 +49,7 @@ En gång, på din Mac:
    rollen **App Manager**. Ladda ner den till `keys/` i den uppackade mappen. Den går bara att ladda ner en gång. Det är
    inte samma nyckel som för [notiser](server.md).
 3. I den uppackade mappen gör du om nyckeln till den form som fastlane läser. Byt ut båda `KEYID` och `ISSUER` mot
-   nyckelns id och ”issuer ID” från samma sida:
+   nyckelns ID och ”issuer ID” från samma sida:
 
 ```sh
 jq -n --arg key_id KEYID --arg issuer_id ISSUER --rawfile key keys/AuthKey_KEYID.p8 '$ARGS.named' \
