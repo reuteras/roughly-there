@@ -75,6 +75,7 @@ jobs:
           uv sync --locked
           make publish
           for file in index.html 404.html privacy.html sv/index.html sv/404.html \
+            news.html sv/news.html feeds/news.atom.xml feeds/nyheter.atom.xml \
             _headers _redirects .well-known/security.txt pgp-key.txt; do
             test -f "output/$file"
           done

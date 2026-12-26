@@ -13,7 +13,7 @@ publish:
 	$(PELICAN) --fatal warnings -s pelicanconf.py
 
 serve:
-	$(PELICAN) --autoreload --listen -s pelicanconf.py
+	$(PELICAN) --autoreload --listen -s pelicanconf.py -e SITEURL='"http://localhost:8000"'
 
 clean:
 	rm -rf output

@@ -63,6 +63,9 @@ pre-commit run --all-files
 - The Python is `ci/check_strings.py`, a standard library script, and `docs/pelicanconf.py`, the site's settings.
   ruff checks and formats both (`ruff.toml`, in pre-commit and Super-linter), pinned in `.pre-commit-config.yaml`.
   To type-check the site's settings: `cd docs && uv run --with mypy --with types-Markdown mypy --strict pelicanconf.py`.
+- News for the site is a post in `docs/news/` and one with the same filename in `docs/sv/news/`, named `YYYY-MM-DD-name.md`,
+  without a heading: the title comes from the front matter. Never rename a published post, since feed readers would show it
+  again as new.
 - The site's pages link to each other's `.md` files, so that links work on GitHub too. `make publish` fails on
   any warning, a link to a missing page included.
 - Texts and settings in App Store Connect are changed in `ios/fastlane/`, not on the web, and sent with fastlane from a Mac
