@@ -35,6 +35,8 @@ struct SettingsView: View {
                     Button("Stop sharing with \(model.partnerName)", role: .destructive) { confirmingUnpair = true }
                     Button("Delete my account", role: .destructive) { confirmingDelete = true }
                 } footer: { Text("Takes effect at once and erases the shared history. No approval is needed.") }
+
+                AboutSection()
             }
             .navigationTitle("Settings")
             .navigationDestination(for: String.self) { _ in HistoryView() }
@@ -50,6 +52,26 @@ struct SettingsView: View {
                     Task { await model.run { try await model.deleteAccount() } }
                 }
             } message: { Text("Everything about you is removed from the server and this phone.") }
+        }
+    }
+}
+
+/// Pages on the site. Also shown before pairing, so that the policy can be read first. Apple requires it in the app.
+struct AboutSection: View {
+    private var site: String {
+        Bundle.main.preferredLocalizations.first == "sv" ? "https://roughlythere.app/sv/" : "https://roughlythere.app/"
+    }
+
+    var body: some View {
+        Section {
+            link("Privacy policy", icon: "lock.doc", page: "privacy")
+            link("Help", icon: "questionmark.circle", page: "support")
+        }
+    }
+
+    @ViewBuilder private func link(_ title: LocalizedStringKey, icon: String, page: String) -> some View {
+        if let url = URL(string: site + page) {
+            Link(destination: url) { Label(title, systemImage: icon) }
         }
     }
 }

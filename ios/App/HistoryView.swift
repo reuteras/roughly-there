@@ -9,14 +9,7 @@ struct HistoryView: View {
             Section {
                 ForEach(model.checks) { check in
                     VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Label(check.direction == .incoming
-                                    ? "\(model.partnerName) checked you" : "You checked \(model.partnerName)",
-                                systemImage: check.direction == .incoming ? "arrow.down.left" : "arrow.up.right")
-                            Spacer()
-                            Text(check.createdAt, format: .dateTime.month().day().hour().minute())
-                        }
-                        .font(.footnote).foregroundStyle(.secondary)
+                        CheckHeader(check: check)
                         switch check.state {
                         case .pending: Text("Waiting for an answer")
                         case .expired: Text("No answer")
@@ -39,5 +32,28 @@ struct HistoryView: View {
         .overlay { if model.checks.isEmpty { ContentUnavailableView("No checks yet", systemImage: "clock") } }
         .navigationTitle("History")
         .refreshable { await model.refresh() }
+    }
+}
+
+/// Who checked whom, and when. On two lines when one is too short, such as with large text.
+private struct CheckHeader: View {
+    @Environment(AppModel.self) private var model
+    let check: Check
+
+    private var who: some View {
+        Label(check.direction == .incoming
+                ? "\(model.partnerName) checked you" : "You checked \(model.partnerName)",
+            systemImage: check.direction == .incoming ? "arrow.down.left" : "arrow.up.right")
+    }
+    private var time: some View {
+        Text(check.createdAt, format: .dateTime.month().day().hour().minute())
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack { who; Spacer(); time }
+            VStack(alignment: .leading) { who; time }
+        }
+        .font(.footnote).foregroundStyle(.secondary)
     }
 }

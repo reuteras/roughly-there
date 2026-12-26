@@ -61,9 +61,9 @@
 "Waiting for %@ to tap Share now." = "Väntar på att %@ trycker på Dela nu.";
 "No answer. The phone may be off or without signal." = "Inget svar. Telefonen kan vara avstängd eller sakna täckning.";
 "This answer cannot be read on this phone." = "Svaret kan inte läsas i den här telefonen.";
-"Allow notifications" = "Tillåt notiser";
+"Turn on notifications" = "Slå på notiser";
 "So that you are told about every check. Until then, nothing is answered automatically." = "Så att du får veta om varje fråga. Till dess besvaras inget automatiskt.";
-"Allow location" = "Tillåt platsåtkomst";
+"Turn on location" = "Slå på platsåtkomst";
 "So that you can answer checks." = "Så att du kan svara på frågor.";
 "Open iPhone Settings" = "Öppna Inställningar";
 "Location is off, so your answers will be \"Not available\"." = "Platsåtkomst är avstängd, så dina svar blir ”Inte tillgänglig”.";
@@ -85,6 +85,10 @@
 "Detail" = "Noggrannhet";
 "Right now %@ would see" = "Just nu skulle %@ se";
 "No position to show" = "Ingen position att visa";
+"Map of the shared area" = "Karta över området som delas";
+"Map of the shared position" = "Karta över positionen som delas";
+"Between %@ and %@" = "Mellan %@ och %@";
+"From %@ to %@" = "Från %@ till %@";
 "Every check, with exactly what was shown." = "Varje fråga, med exakt vad som visades.";
 "Outside your places" = "Utanför dina platser";
 "This is your choice alone. %@ chooses separately." = "Det här väljer du själv. %@ gör sitt eget val.";
@@ -97,7 +101,7 @@
 "Add two places first, such as home and work." = "Lägg först till två platser, till exempel hem och jobb.";
 "Shows \"On route\" where there is no signal, such as the subway. Needs location set to Always." = "Visar ”På väg” där täckning saknas, till exempel i tunnelbanan. Kräver att platsåtkomst är Alltid.";
 "Answer automatically" = "Svara automatiskt";
-"Allow location \"Always\"" = "Tillåt platsåtkomst ”Alltid”";
+"Set location to \"Always\"" = "Ställ in platsåtkomst på ”Alltid”";
 "Works with the app closed if location is set to Always, here or in iPhone Settings. When off, or when notifications are off, you tap Share for each check." = "Fungerar med appen stängd om platsåtkomst är Alltid, här eller i Inställningar. Är det här av, eller notiser av, trycker du på Dela nu för varje fråga.";
 "Your sharing settings could not be read. Nothing is shared until you choose again under I share." = "Dina val för delning gick inte att läsa. Inget delas förrän du väljer igen under Jag delar.";
 
@@ -126,6 +130,11 @@
 "Optional. A station above ground, or one where you change, works best. Without one, the app can only say \"Probably on route\"." = "Valfritt. En station ovan jord, eller där du byter, fungerar bäst. Utan station kan appen bara säga ”Troligen på väg”.";
 "Search" = "Sök";
 "Unnamed" = "Namnlös";
+"Delete place" = "Radera plats";
+"Delete this place?" = "Radera platsen?";
+"Routes to and from it are deleted too." = "Resvägar till och från den raderas också.";
+"Delete route" = "Radera resväg";
+"Delete this route?" = "Radera resvägen?";
 
 /* History */
 "%@ checked you" = "%@ frågade var du är";
@@ -151,6 +160,8 @@
 "Neither of you can check the other after this." = "Ingen av er kan fråga den andra efter det här.";
 "Delete your account?" = "Radera ditt konto?";
 "Delete account" = "Radera konto";
+"Privacy policy" = "Integritetspolicy";
+"Help" = "Hjälp";
 "Everything about you is removed from the server and this phone." = "Allt om dig tas bort från servern och den här telefonen.";
 "The keychain could not be written (%lld)" = "Det gick inte att skriva till nyckelringen (%lld)";
 "The keychain could not be read. Try again in a moment." = "Nyckelringen gick inte att läsa. Försök igen om en stund.";
