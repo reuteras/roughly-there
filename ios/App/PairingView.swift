@@ -9,7 +9,7 @@ struct PairingView: View {
         NavigationStack {
             Form {
                 Section {
-                    Label("You are told about every check", systemImage: "bell")
+                    Label("You are notified of every check", systemImage: "bell")
                     Label("Each of you chooses how much to share", systemImage: "hand.raised")
                     Label("You agree on how many checks a day", systemImage: "number")
                     Label("Either of you can leave at any time", systemImage: "door.left.hand.open")

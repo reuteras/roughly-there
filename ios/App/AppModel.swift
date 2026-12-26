@@ -23,6 +23,8 @@ final class AppModel {
     /// The keychain outlives the app: an account without settings means that the app was removed and installed again.
     var isReinstalled = false
     var incomingInvite = ""
+    /// The last try to update the stored status failed. Set only in AppModel+Status.swift.
+    var isServerBehind = false
 
     @ObservationIgnored let location = LocationService()
     // Apple's addresses for this phone. Set only in AppModel+Push.swift.
@@ -32,6 +34,7 @@ final class AppModel {
     @ObservationIgnored var syncing: Task<Void, Never>?
     /// The server is being told that the owner leaves. Set only in AppModel+Pairing.swift.
     @ObservationIgnored var isFinishing = false
+    @ObservationIgnored private var lastSaved = LocalState.Saved.saved
     @ObservationIgnored private var answering: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
@@ -62,6 +65,8 @@ final class AppModel {
         if let restored = LocalState.restored(from: stored, hasAccount: identity != nil) {
             state = restored
             skipSetupIfDone()
+        } else if identity?.ending != nil {
+            Log.storage.notice("No settings, but the owner has chosen to leave")
         } else if stored == .missing {
             isReinstalled = true
         } else {
@@ -69,12 +74,30 @@ final class AppModel {
                 Your sharing settings could not be read. Nothing is shared until you choose again under I share.
                 """)
         }
+        state.ending = state.ending ?? identity?.ending
         Task { await sendDeviceToken() }
     }
 
     /// Never writes over stored settings that have not been read yet.
-    func save() {
-        if isLoaded { state.save() }
+    /// - Parameter quietly: when it doesn't matter to the owner if this fails.
+    func save(quietly: Bool = false) {
+        guard isLoaded else { return }
+        let saved = state.save()
+        defer { lastSaved = saved }
+        guard !quietly, saved == .outdated || saved != lastSaved else { return }
+        switch saved {
+        case .saved: break
+        case .removed:
+            errorMessage = String(localized: """
+                Your choices could not be saved. The iPhone may be full. They apply while the app is running. After \
+                that nothing is shared until you choose again under I share.
+                """)
+        case .outdated:
+            errorMessage = String(localized: """
+                Your choices could not be saved, so earlier ones may still apply when the app is closed. Turn off \
+                location for Roughly There in iPhone Settings, and try again.
+                """)
+        }
     }
 
     // MARK: Reading
@@ -148,7 +171,7 @@ final class AppModel {
         await answerPending()
     }
 
-    private func loadPair() async throws {
+    func loadPair() async throws {
         let hadPartner = isPaired || state.pair?.waiting != nil
         let pair = try await api.pair()
         state.pair = pair
@@ -232,7 +255,9 @@ final class AppModel {
     /// Tells the partner why there is no answer yet, so that they don't only see "Waiting".
     private func leftOpen(_ id: String, _ reason: AutomaticAnswer.Reason) async {
         Log.checks.notice("Check \(id, privacy: .private) left open: \(reason.rawValue, privacy: .public)")
-        do { try await api.markWaiting(id, reason: reason.waiting) } catch {
+        do {
+            try await api.markWaiting(id, reason: reason.waiting, revision: state.statusRevision)
+        } catch {
             Log.checks.error("Could not say why: \(error.localizedDescription, privacy: .public)")
         }
         // An earlier try to remove a status may have failed.

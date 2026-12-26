@@ -54,16 +54,27 @@ extension AppModel {
         let isTold = await canNotify()
         // After the wait, so that the newest choice counts.
         guard isPaired, let identity, let cipher else { return }
+        let now = Date()
+        let deposit = AnswerBuilder.deposit(settings: settings, departure: state.departure, canNotify: isTold, now: now)
+        // Saved first, so that no number is used twice.
+        let revision = state.willLeave(deposit, now: now)
+        save()
         do {
-            if let deposit = AnswerBuilder.deposit(settings: settings, departure: state.departure,
-                canNotify: isTold, now: Date()) {
+            if let deposit {
                 let sealed = try cipher.seal(deposit.answer, purpose: .status, author: identity.account.userId)
-                try await api.setStatus(sealed, expiresAt: deposit.expiresAt)
+                try await api.setStatus(sealed, expiresAt: deposit.expiresAt, revision: revision)
             } else {
-                try await api.clearStatus()
+                try await api.clearStatus(revision: revision)
             }
+            guard isPaired else { return }
+            state.hasLeft(deposit, now: now)
+            isServerBehind = false
+            save()
         } catch {
             // Repaired at the next wake-up.
+            isServerBehind = true
+            // This phone has lost count. The pair has the server's number.
+            if (error as? APIError)?.error == "old_status" { try? await loadPair() }
             Log.sync.error("Stored status not updated: \(error.localizedDescription, privacy: .public)")
         }
     }

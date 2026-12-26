@@ -53,7 +53,18 @@ extension AppModel {
     /// Unpairing also turns down someone who used the invite.
     func end(_ ending: LocalState.Ending) async {
         state.ending = ending
-        save()
+        // In two places, so that a full phone can't make the extension go on. Without the secret nothing can be
+        // encrypted for the partner either.
+        identity?.ending = ending
+        identity?.pairSecret = nil
+        var isKept = false
+        do {
+            try identity?.save()
+            isKept = true
+        } catch {
+            Log.storage.error("Leaving not saved with the keys: \(error.localizedDescription, privacy: .public)")
+        }
+        save(quietly: isKept)
         busy = true
         defer { busy = false }
         await finishEnding()
@@ -95,8 +106,12 @@ extension AppModel {
         state.isSetUp = nil
         state.pair = nil
         state.partnerName = ""
+        // The server removes it with the pair.
+        state.leftStatuses = []
+        isServerBehind = false
         save()
         (checks, hasOlderChecks) = ([], false)
+        identity?.ending = nil
         identity?.pairSecret = nil
         identity?.openInviteID = nil
         do { try identity?.save() } catch {

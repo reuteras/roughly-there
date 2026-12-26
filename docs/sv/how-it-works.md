@@ -66,7 +66,8 @@ Kvadraten är aldrig mindre än vad telefonen vet. När positionen är osäker a
 ## Att avsluta, och att ändra sig
 
 Den som slutar dela, raderar kontot eller stänger av automatiska svar åtlyds först av telefonen, även utan uppkoppling. Inställningarna
-läses igen när positionen är hittad, precis innan ett svar skickas. Servern får veta det så snart den går att nå. När en telefon säger att
+läses igen när positionen är hittad, precis innan ett svar skickas. Om ett val inte går att spara, till exempel när telefonen är full, tar appen
+bort de äldre inställningarna och berättar det, eftersom tillägget inte svarar något utan dem. Servern får veta det så snart den går att nå. När en telefon säger att
 ägaren svarar för hand raderar servern den lagrade statusen och använder den inte för den frågan. Telefonen numrerar
 det den säger om sin status, så en äldre status som kommer fram sent avvisas.
 

@@ -65,7 +65,8 @@ The square is never smaller than what the phone knows. When the position is unce
 ## Leaving, and changing your mind
 
 Whoever stops sharing, deletes the account or turns off automatic answers is obeyed by the phone first, also without a connection. The
-settings are read again after the position is found, just before an answer is sent. The server is told as soon as it can be reached. When a phone
+settings are read again after the position is found, just before an answer is sent. If a choice can't be saved, such as on a full phone, the app
+removes the older settings and says so, since the extension answers nothing without them. The server is told as soon as it can be reached. When a phone
 says that its owner answers by hand, the server deletes the stored status and doesn't use it for that check. The phone numbers
 what it says about its status, so an older status that arrives late is refused.
 

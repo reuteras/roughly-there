@@ -17,6 +17,7 @@ struct HomeView: View {
         NavigationStack {
             Form {
                 ReachSection()
+                OutdatedStatusSection()
 
                 ForEach(waitingForMe) { check in
                     Section("\(model.partnerNameFirst) asks where you are") {
@@ -36,7 +37,7 @@ struct HomeView: View {
                     Text(model.partnerNameFirst)
                 } footer: {
                     if let left = model.state.pair?.remaining, let limit = model.state.pair?.dailyLimit {
-                        Text("\(left) of \(limit) left today. \(model.partnerNameFirst) is told about each check.")
+                        Text("\(left) of \(limit) left today. \(model.partnerNameFirst) is notified of each check.")
                     }
                 }
 

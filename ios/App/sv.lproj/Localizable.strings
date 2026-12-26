@@ -68,7 +68,7 @@
 "After this, both phones show a code to compare." = "Sedan visar båda telefonerna en kod som ni jämför.";
 "Together? Let your partner scan the code with the iPhone's camera." = "Är ni tillsammans? Låt din partner skanna koden med kameran i sin iPhone.";
 "Apart? Send the link, in Messages for example. It works once, for 24 hours. Send it only to your partner." = "Är ni på olika håll? Skicka länken, till exempel i Meddelanden. Den fungerar en gång, i 24 timmar. Skicka den bara till din partner.";
-"You are told about every check" = "Du får veta om varje fråga";
+"You are notified of every check" = "Du får en notis om varje fråga";
 "Each of you chooses how much to share" = "Var och en väljer hur mycket som delas";
 "You agree on how many checks a day" = "Ni kommer överens om antal frågor per dag";
 "Either of you can leave at any time" = "Båda kan avsluta när som helst";
@@ -97,7 +97,7 @@
 "Share now" = "Dela nu";
 "Not available" = "Inte tillgänglig";
 "Check where %@ is" = "Fråga var %@ är";
-"%lld of %lld left today. %@ is told about each check." = "%1$lld av %2$lld kvar i dag. %3$@ får veta om varje fråga.";
+"%lld of %lld left today. %@ is notified of each check." = "%1$lld av %2$lld kvar i dag. %3$@ får en notis om varje fråga.";
 "Waiting for an answer" = "Väntar på svar";
 "The other phone has no position right now. %@ can still tap Share now." = "Den andra telefonen har ingen position just nu. %@ kan fortfarande trycka på Dela nu.";
 "Waiting for %@ to tap Share now." = "Väntar på att %@ trycker på Dela nu.";
@@ -199,7 +199,13 @@
 "Delete my account" = "Radera mitt konto";
 "This phone stops sharing at once. The shared history is erased when the server has been told. No approval is needed." = "Telefonen slutar dela genast. Den gemensamma historiken raderas när servern har fått veta det. Inget godkännande behövs.";
 "Sharing has stopped" = "Delningen är avslutad";
-"This phone no longer answers checks, but the server could not be told yet. The app keeps trying while it is open. Until then, your partner may see a status that this phone left earlier, for at most 24 hours." = "Telefonen svarar inte längre på frågor, men servern har inte kunnat få veta det än. Appen fortsätter att försöka medan den är öppen. Tills dess kan din partner se en status som telefonen lämnade tidigare, i högst 24 timmar.";
+"This phone no longer answers checks, but the server could not be told yet. The app keeps trying while it is open." = "Telefonen svarar inte längre på frågor, men servern har inte kunnat få veta det än. Appen fortsätter att försöka medan den är öppen.";
+"Until then, your partner may see a status that this phone left earlier, for at most 24 hours." = "Tills dess kan din partner se en status som telefonen lämnade tidigare, i högst 24 timmar.";
+"Until then, your partner may see a status that this phone left earlier, but not after %@." = "Tills dess kan din partner se en status som telefonen lämnade tidigare, men inte efter %@.";
+"The server doesn't know about your latest choice yet" = "Servern känner inte till ditt senaste val än";
+"Until it does, %@ may get a status that this phone left earlier, but not after %@." = "Tills dess kan %1$@ få en status som telefonen lämnade tidigare, men inte efter %2$@.";
+"Your choices could not be saved. The iPhone may be full. They apply while the app is running. After that nothing is shared until you choose again under I share." = "Dina val kunde inte sparas. Din iPhone kan vara full. De gäller medan appen är igång. Därefter delas inget förrän du väljer igen under Jag delar.";
+"Your choices could not be saved, so earlier ones may still apply when the app is closed. Turn off location for Roughly There in iPhone Settings, and try again." = "Dina val kunde inte sparas, så tidigare val kan fortfarande gälla när appen är stängd. Stäng av platsåtkomst för Roughly There i iPhones Inställningar och försök igen.";
 "Try again" = "Försök igen";
 "Stop sharing?" = "Sluta dela?";
 "Stop sharing" = "Sluta dela";

@@ -63,10 +63,10 @@ targets:
         SiteURL: https://roughlythere.app
         NSLocationWhenInUseUsageDescription: >-
           Your position is used to answer when your partner checks where you are, at the level of
-          detail you choose. You are told about every check.
+          detail you choose. You are notified of every check.
         NSLocationAlwaysAndWhenInUseUsageDescription: >-
           With "Always", the app can answer your partner's checks while it is closed and notice when
-          you leave for a route you added. You are told about every check, and can turn this off.
+          you leave for a route you added. You are notified of every check, and can turn this off.
   # Answers checks when the app is not running. iOS starts it for a location push.
   LocationPush:
     type: app-extension
