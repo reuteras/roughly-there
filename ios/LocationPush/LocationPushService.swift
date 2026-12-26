@@ -37,7 +37,7 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension {
 
     @MainActor
     private static func respond(to id: String) async {
-        guard case .found(let identity) = Identity.load(), let url = LocalState.sharedURL,
+        guard case .found(let identity) = Identity.load(), identity.ending == nil, let url = LocalState.sharedURL,
             case .found(let state) = LocalState.read(from: url) else {
             Log.checks.error("Check \(id, privacy: .private) left to the app: nothing stored could be read")
             return
@@ -45,7 +45,9 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension {
         let api = API.forApp(token: identity.account.token)
         // The app may write new choices while this runs. If they can't be read, nothing is shared.
         let current = { @Sendable () async -> LocalState in
-            if case .found(let state) = LocalState.read(from: url) { state } else { .closed }
+            guard case .found(let identity) = Identity.load(), identity.ending == nil,
+                case .found(let state) = LocalState.read(from: url) else { return .closed }
+            return state
         }
         let finder = PositionFinder(inBackground: false)
         do {
@@ -64,7 +66,8 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension {
                 Log.checks.info("Check \(id, privacy: .private) answered by the extension")
             case .leaveOpen(let reason):
                 Log.checks.notice("Check \(id, privacy: .private) left open: \(reason.rawValue, privacy: .public)")
-                try await api.markWaiting(id, reason: reason.waiting)
+                let revision = await current().statusRevision
+                try await api.markWaiting(id, reason: reason.waiting, revision: revision)
             }
         } catch let error as APIError where error.error == "check_closed" {
             Log.checks.info("Check \(id, privacy: .private) already had an answer")

@@ -11,11 +11,23 @@ struct EndingView: View {
             if model.busy {
                 ProgressView()
             } else {
-                Text("""
-                    This phone no longer answers checks, but the server could not be told yet. The app keeps trying \
-                    while it is open. Until then, your partner may see a status that this phone left earlier, \
-                    for at most 24 hours.
-                    """)
+                VStack(spacing: 8) {
+                    Text("""
+                        This phone no longer answers checks, but the server could not be told yet. The app keeps \
+                        trying while it is open.
+                        """)
+                    if model.state.leftStatuses == nil {
+                        Text("""
+                            Until then, your partner may see a status that this phone left earlier, \
+                            for at most 24 hours.
+                            """)
+                    } else if let until = model.state.outdatedStatus(canNotify: true, now: Date()) {
+                        Text("""
+                            Until then, your partner may see a status that this phone left earlier, but not after \
+                            \(until.formatted(.dateTime.weekday().hour().minute())).
+                            """)
+                    }
+                }
             }
         } actions: {
             if !model.busy { ActionButton("Try again") { await model.finishEnding() } }

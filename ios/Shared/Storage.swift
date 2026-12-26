@@ -12,6 +12,8 @@ struct Identity: Codable {
     var pairSecret: Data?
     /// Shown as an invite until the partner has joined.
     var openInviteID: String?
+    /// The owner has chosen to leave. Also in `LocalState`, but either is enough if the other can't be saved.
+    var ending: LocalState.Ending?
 
     private static let query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
@@ -91,9 +93,12 @@ extension LocalState {
         }
     }()
 
-    func save() {
-        do { try write(to: Self.url) } catch {
-            Log.storage.error("Settings not saved: \(error.localizedDescription, privacy: .public)")
+    func save() -> Saved {
+        let (saved, error) = save(to: Self.url)
+        if let error {
+            let reason = error.localizedDescription
+            Log.storage.error("Settings not saved, \("\(saved)", privacy: .public): \(reason, privacy: .public)")
         }
+        return saved
     }
 }

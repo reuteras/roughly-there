@@ -40,11 +40,10 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(limited.dailyLimit, 1)
         let answer = Answer(content: .place(label: "At work"), madeAt: Date(timeIntervalSince1970: 1_766_400_000))
         let status = try boCipher.seal(answer, purpose: .status, author: boAccount.userId)
-        try await bo.setStatus(status, expiresAt: Date() + 600)
-        try await bo.clearStatus()
+        try await assertLateStatusIsRefused(bo, status)
 
         let check = try await anna.createCheck()
-        try await bo.markWaiting(check.id, reason: .noPosition)
+        try await bo.markWaiting(check.id, reason: .noPosition, revision: nil)
         let waiting = try await anna.check(check.id)
         XCTAssertEqual(waiting.waiting, .noPosition)
         let sealed = try boCipher.seal(answer, purpose: .check(id: check.id), author: boAccount.userId)
@@ -59,6 +58,19 @@ final class ServerTests: XCTestCase {
         try await assertNoChecksLeft(anna)
         try await bo.unpair()
         try await anna.deleteAccount()
+    }
+
+    private func assertLateStatusIsRefused(_ api: API, _ status: Data) async throws {
+        try await api.setStatus(status, expiresAt: Date() + 600, revision: 1)
+        try await api.clearStatus(revision: 3)
+        do {
+            try await api.setStatus(status, expiresAt: Date() + 600, revision: 2)
+            XCTFail("It is older than the last word")
+        } catch let error as APIError {
+            XCTAssertEqual(error.error, "old_status")
+        }
+        let pair = try await api.pair()
+        XCTAssertEqual(pair.statusRevision, 3)
     }
 
     private func wholeHistory(_ api: API) async throws -> [Check] {

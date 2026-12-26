@@ -26,9 +26,12 @@ public struct PairState: Codable, Hashable, Sendable {
     public var myDailyMax: Int?
     public var dailyLimit: Int?
     public var remaining: Int?
+    /// The highest number the server has seen from this phone. Missing from an older server.
+    public var statusRevision: Int?
 
     public init(paired: Bool, waiting: Waiting? = nil, partnerId: String? = nil, partnerPublicKey: Data? = nil,
-                myDailyMax: Int? = nil, dailyLimit: Int? = nil, remaining: Int? = nil) {
+                myDailyMax: Int? = nil, dailyLimit: Int? = nil, remaining: Int? = nil,
+                statusRevision: Int? = nil) {
         self.paired = paired
         self.waiting = waiting
         self.partnerId = partnerId
@@ -36,6 +39,7 @@ public struct PairState: Codable, Hashable, Sendable {
         self.myDailyMax = myDailyMax
         self.dailyLimit = dailyLimit
         self.remaining = remaining
+        self.statusRevision = statusRevision
     }
 }
 
@@ -237,14 +241,22 @@ public struct API: Sendable {
     }
 
     /// Tells the person who asked why this phone has not answered yet.
-    public func markWaiting(_ id: String, reason: Check.Waiting) async throws {
-        let _: Check = try await call("POST", "v1/checks/\(id)/waiting", ["reason": reason.rawValue])
+    /// - Parameter revision: of the last status this phone left. Any up to that one is then refused.
+    public func markWaiting(_ id: String, reason: Check.Waiting, revision: Int?) async throws {
+        struct Body: Encodable { var reason: String; var revision: Int? }
+        let body = Body(reason: reason.rawValue, revision: revision)
+        let _: Check = try await call("POST", "v1/checks/\(id)/waiting", body)
     }
 
-    public func setStatus(_ sealed: Data, expiresAt: Date) async throws {
-        struct Body: Encodable { var status: Data; var expiresAt: Date }
-        let _: Empty = try await call("PUT", "v1/status", Body(status: sealed, expiresAt: expiresAt))
+    /// - Parameter revision: higher each time, so that the server can refuse one that arrives late.
+    public func setStatus(_ sealed: Data, expiresAt: Date, revision: Int) async throws {
+        struct Body: Encodable { var status: Data; var expiresAt: Date; var revision: Int }
+        let body = Body(status: sealed, expiresAt: expiresAt, revision: revision)
+        let _: Empty = try await call("PUT", "v1/status", body)
     }
 
-    public func clearStatus() async throws { let _: Empty = try await call("DELETE", "v1/status") }
+    public func clearStatus(revision: Int) async throws {
+        let query = [URLQueryItem(name: "revision", value: String(revision))]
+        let _: Empty = try await call("DELETE", "v1/status", query: query)
+    }
 }

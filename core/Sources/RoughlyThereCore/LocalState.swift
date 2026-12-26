@@ -13,6 +13,11 @@ public struct LocalState: Codable, Hashable, Sendable {
     /// Whether iOS has been told to ask about "Always", which it only does once. Nil before that.
     public var hasAskedForAlways: Bool?
 
+    /// The number of the last thing this phone told the server about its status.
+    public var statusRevision: Int?
+    /// Statuses that the server may still have. Nil when that is not known.
+    public var leftStatuses: [LeftStatus]? = []
+
     public enum Ending: String, Codable, Sendable { case unpair, deleteAccount }
 
     public init() {}
@@ -30,6 +35,25 @@ public struct LocalState: Codable, Hashable, Sendable {
             return .missing
         } catch {
             return .unreadable
+        }
+    }
+
+    public enum Saved: Hashable, Sendable {
+        case saved
+        /// Not saved, but the older choices are gone, so nothing is shared by them.
+        case removed
+        /// Not saved, and the older choices are still there.
+        case outdated
+    }
+
+    /// The extension answers by the file, and nothing without it. So older choices must not stay in it.
+    public func save(to url: URL) -> (Saved, (any Error)?) {
+        do {
+            try write(to: url)
+            return (.saved, nil)
+        } catch {
+            try? FileManager.default.removeItem(at: url)
+            return (Self.read(from: url) == .missing ? .removed : .outdated, error)
         }
     }
 
@@ -77,6 +101,7 @@ public struct LocalState: Codable, Hashable, Sendable {
     public static var closed: LocalState {
         var state = LocalState()
         state.settings = .closed
+        state.leftStatuses = nil
         return state
     }
 }
