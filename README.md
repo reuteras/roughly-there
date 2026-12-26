@@ -136,6 +136,25 @@ uv is in Cloudflare's build image. It installs the Python in `docs/.python-versi
 without the old signature in `$EDITOR`, and signs it when you close the editor. Once it is published, `just verify-security-txt`
 checks the signature and that the site has the same file.
 
+**News** is one Markdown file for each post, with the same name in `docs/news/` and `docs/sv/news/`, such as
+`2026-12-26-news-feed.md`. The date in the name is the post's date, and the front matter has the `title`. The build adds the post to
+`/news` and to the Atom feed, one for each language: `/feeds/news.atom.xml` and `/feeds/nyheter.atom.xml`. Don't rename a published
+post, since feed readers would show it again as new.
+
+Feed readers can't answer Cloudflare's "are you human" checks, so the feeds must never get one. In the dashboard for the domain:
+
+- **Security > Settings > Bot traffic**: keep **Bot fight mode** off. It covers the whole domain, the app's server included, and
+  [no rule can skip it](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/#limitations).
+- **Security > Security rules > Create rule > Custom rules**: add the rule below, and place it first. Choose the action **Skip**, and
+  every option it offers: remaining custom rules, rate limiting rules, managed rules, Super Bot Fight Mode rules, and under more
+  components also Browser Integrity Check, Security Level and User Agent Blocking.
+
+```text
+(http.host eq "roughlythere.app" and starts_with(http.request.uri.path, "/feeds/"))
+```
+
+- If you ever turn on **Under Attack mode**, turn it off for the same addresses with a configuration rule.
+
 To see the site on your own computer, install [uv](https://docs.astral.sh/uv/) (`brew install uv`) and run `cd docs && make serve`. It
 builds the site again on every change, at <http://localhost:8000>.
 

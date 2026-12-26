@@ -145,6 +145,20 @@ td {
   border-bottom: 1px solid var(--line);
 }
 
+.date,
+.news time {
+  color: var(--soft);
+}
+
+.news {
+  list-style: none;
+  padding: 0;
+}
+
+.news time {
+  margin-right: 0.75rem;
+}
+
 blockquote {
   margin: 1.25rem 0;
   padding: 0.75rem 1rem;
