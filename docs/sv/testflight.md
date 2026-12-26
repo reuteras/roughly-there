@@ -103,8 +103,19 @@ synpunkter och webbplatsens adress. Ingen inloggning behövs.
 ### Till Apples granskare
 
 Granskaren läser engelska, så [texten](https://github.com/reuteras/roughly-there/blob/main/ios/fastlane/metadata/review_information/notes.txt) är densamma för alla språk. Både `fastlane metadata` och
-`fastlane testflight_info` skickar den. Fyll i kontaktpersonens namn, telefonnummer och e-postadress för hand. Git ignorerar dem om `fastlane fetch`
-hämtar dem.
+`fastlane testflight_info` skickar den. Apple kräver också en kontaktperson,
+som testarna inte ser. Samma kommandon skickar även den, från filer som Git ignorerar. Skapa dem en gång, i `ios/`:
+
+```sh
+cd fastlane/metadata/review_information
+echo "Förnamn" > first_name.txt
+echo "Efternamn" > last_name.txt
+echo "du@example.com" > email_address.txt
+echo "+46701234567" > phone_number.txt
+```
+
+`fastlane fetch` skriver över även de här filerna, och tömmer dem om App Store-sidan saknar kontaktperson. Kör `fastlane metadata`
+före nästa hämtning, eller spara en kopia.
 
 ### För App Store
 

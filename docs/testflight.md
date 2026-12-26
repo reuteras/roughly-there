@@ -107,8 +107,19 @@ feedback and the site's address. No sign-in is needed.
 ### Notes for the reviewer
 
 Only for external testers and the App Store. Apple's reviewers read English, so [the text](https://github.com/reuteras/roughly-there/blob/main/ios/fastlane/metadata/review_information/notes.txt)
-is the same for every language. Both `fastlane metadata` and `fastlane testflight_info` send it. Fill in the contact person's name, phone number
-and email address by hand. Git ignores them if `fastlane fetch` fetches them.
+is the same for every language. Both `fastlane metadata` and `fastlane testflight_info` send it. Apple also requires
+a contact person, whom testers don't see. The same commands send that too, from files that Git ignores. Create them once, in `ios/`:
+
+```sh
+cd fastlane/metadata/review_information
+echo "First name" > first_name.txt
+echo "Last name" > last_name.txt
+echo "you@example.com" > email_address.txt
+echo "+46701234567" > phone_number.txt
+```
+
+`fastlane fetch` overwrites these files too, and empties them if the App Store page has no contact person. Run `fastlane metadata`
+before the next fetch, or keep a copy.
 
 ### For the App Store
 

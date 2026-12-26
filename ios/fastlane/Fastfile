@@ -13,6 +13,20 @@ def text(path)
   File.read(File.expand_path(path, __dir__), encoding: "UTF-8").strip
 end
 
+# The contact person for Apple's review, from files that Git ignores. A missing or empty file changes nothing.
+def review_contact
+  files = {
+    contact_first_name: "first_name",
+    contact_last_name: "last_name",
+    contact_email: "email_address",
+    contact_phone: "phone_number"
+  }
+  files.transform_values { |name| "metadata/review_information/#{name}.txt" }
+       .select { |_, path| File.exist?(File.expand_path(path, __dir__)) }
+       .transform_values { |path| text(path) }
+       .reject { |_, value| value.empty? }
+end
+
 platform :ios do
   desc "Fetch the App Store texts and settings to metadata/, to compare with git diff"
   lane :fetch do
@@ -45,7 +59,8 @@ platform :ios do
       skip_waiting_for_build_processing: true,
       beta_app_review_info: {
         notes: text("metadata/review_information/notes.txt"),
-        demo_account_required: false
+        demo_account_required: false,
+        **review_contact
       },
       localized_app_info: languages.to_h do |language, site|
         [language, {
