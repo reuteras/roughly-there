@@ -43,8 +43,10 @@ final class AccessibilityTests: XCTestCase {
     private func open(_ screen: String, in language: String, textSize: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["DEMO"] = screen
-        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_SE",
-                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"]
+        app.launchArguments = [
+            "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_SE",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"
+        ]
         app.launch()
         XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) did not appear")
         let picture = XCTAttachment(screenshot: app.screenshot())
