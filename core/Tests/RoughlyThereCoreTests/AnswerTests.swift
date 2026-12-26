@@ -78,6 +78,31 @@ final class AnswerTests: XCTestCase {
         XCTAssertEqual(content(settings, fix(59.3, 18)), .unavailable)
     }
 
+    func testAnUncertainPositionIsNeverShownAsASmallSquare() {
+        var settings = SharingSettings()
+        settings.precision = .m100
+        for (accuracy, size) in [(50.0, 100.0), (65, 200), (3_000, 10_000), (25_000, 50_000)] {
+            let fix = fix(59.3, 18, accuracy: accuracy)
+            XCTAssertEqual(content(settings, fix), .area(Area(containing: fix.point, sizeMeters: size)))
+        }
+        XCTAssertEqual(content(settings, fix(59.3, 18, accuracy: 26_000)), .unavailable)
+        // Never smaller than chosen, and still nothing when nothing is chosen.
+        settings.precision = .km2
+        let certain = fix(59.3, 18)
+        XCTAssertEqual(content(settings, certain), .area(Area(containing: certain.point, sizeMeters: 2_000)))
+        settings.precision = .nothing
+        XCTAssertEqual(content(settings, fix(59.3, 18, accuracy: 3_000)), .unavailable)
+    }
+
+    func testAnUncertainPositionIsNotAtAPlace() {
+        var settings = commute()
+        XCTAssertEqual(content(settings, fix(59.3326, 18.0649, accuracy: 500)), .place(label: "Work"))
+        let uncertain = fix(59.3326, 18.0649, accuracy: 3_000)
+        XCTAssertEqual(content(settings, uncertain), .area(Area(containing: uncertain.point, sizeMeters: 10_000)))
+        settings.places[0].radius = 3_000
+        XCTAssertEqual(content(settings, uncertain), .place(label: "Work"))
+    }
+
     func testOldFixIsNotUsed() {
         XCTAssertEqual(content(commute(), fix(59.3326, 18.0649, age: 600)), .unavailable)
     }

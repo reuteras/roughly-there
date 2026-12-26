@@ -41,6 +41,9 @@ Everything here is under **I share**, and is yours alone to decide.
 
 **See what … would see now** shows the exact answer your phone would give.
 
+If the phone only knows roughly where you are, the square can be larger than you chose. That is always so when **Precise Location** is
+off for the app in iPhone Settings, and then places and routes don't work.
+
 ### Places
 
 <div class="shots"><img src="assets/place.png" width="220" alt="Setting the position and size of a place"></div>

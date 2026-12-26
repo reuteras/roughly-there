@@ -21,6 +21,11 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     }
 
     var status: CLAuthorizationStatus { manager.authorizationStatus }
+    /// Precise Location is off in iOS: positions are kilometres off, and places can't be watched.
+    var isApproximate: Bool {
+        (status == .authorizedAlways || status == .authorizedWhenInUse)
+            && manager.accuracyAuthorization == .reducedAccuracy
+    }
 
     /// iOS shows "While Using" first, and "Always" only when asked again.
     func askPermission(always: Bool) {

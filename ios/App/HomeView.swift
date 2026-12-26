@@ -161,7 +161,7 @@ struct AnswerMap: View {
                 }
                 .accessibilityElement(children: .contain).accessibilityLabel("Map of the shared area")
             case let .exact(point, accuracy)?:
-                Map(initialPosition: region(point, meters: 800)) {
+                Map(initialPosition: region(point, meters: max(800, accuracy * 3))) {
                     MapCircle(center: point.coordinate, radius: max(15, accuracy))
                         .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
                 }
@@ -228,6 +228,11 @@ struct PrivateTimeEditor: View {
     @State private var message = PrivateTime.suggestedMessages[0]
     @State private var precision = Precision.km10
     @State private var end = Date().addingTimeInterval(2 * 3600)
+    @State private var original: PrivateTime?
+
+    private var draft: PrivateTime {
+        PrivateTime(message: message, precision: precision, start: .distantPast, end: end)
+    }
 
     private var choices: [Precision] { Precision.allCases.filter { $0 >= max(.m500, model.settings.precision) } }
     private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -260,9 +265,13 @@ struct PrivateTimeEditor: View {
                 }
             }
             .navigationTitle("Private time").navigationBarTitleDisplayMode(.inline)
-            .onAppear { precision = max(precision, choices[0]) }
+            .onAppear {
+                guard original == nil else { return }
+                precision = max(precision, choices[0])
+                original = draft
+            }
+            .cancellable(hasChanges: original != nil && draft != original)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Start") {
                         let period = PrivateTime(message: trimmed, precision: precision, start: Date(), end: end)

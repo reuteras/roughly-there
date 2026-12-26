@@ -90,8 +90,13 @@ public enum AnswerBuilder {
         return area(of: fix, settings.precision).map { .area($0) } ?? .unavailable
     }
 
+    /// The chosen square, or the next one that is as wide as the uncertainty. A smaller one would look more certain
+    /// than the phone is, such as when Precise Location is off in iOS. Nil when not even the largest is enough.
     private static func area(of fix: Fix, _ precision: Precision) -> Area? {
-        precision.cellMeters.map { Area(containing: fix.point, sizeMeters: $0) }
+        guard precision.cellMeters != nil else { return nil }
+        let size = Precision.allCases.lazy.filter { $0 >= precision }.compactMap(\.cellMeters)
+            .first { $0 >= 2 * fix.accuracy }
+        return size.map { Area(containing: fix.point, sizeMeters: $0) }
     }
 
     /// Left with the server, encrypted, for when the phone cannot be reached.
