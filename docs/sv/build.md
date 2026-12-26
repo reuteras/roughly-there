@@ -101,11 +101,12 @@ Simulatorn är på engelska från början. Byt språk i den under **Settings > G
 Gå först med i [Apple Developer Program](https://developer.apple.com/programs/enroll/). Det kan ta ett par dagar att bli godkänd.
 Ändra sedan det här i `ios/project.yml`:
 
-| Inställning                 | Värde                                                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `DEVELOPMENT_TEAM`          | Ditt Team ID, tio tecken, under **Membership details** i ditt [utvecklarkonto](https://developer.apple.com/account) |
-| `PRODUCT_BUNDLE_IDENTIFIER` | Ett eget, till exempel `com.dittnamn.roughlythere`. Bokstäver, siffror, punkter och bindestreck                     |
-| `ServerURL`                 | Adressen till [din server](server.md), till exempel `https://roughlythere.dittnamn.workers.dev`                     |
+| Inställning                 | Värde                                                                                                                                                                                            |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DEVELOPMENT_TEAM`          | Ditt Team ID, tio tecken, under **Membership details** i ditt [utvecklarkonto](https://developer.apple.com/account)                                                                              |
+| `PRODUCT_BUNDLE_IDENTIFIER` | Ett eget, till exempel `com.dittnamn.roughlythere`. Bokstäver, siffror, punkter och bindestreck                                                                                                  |
+| `SiteURL`                   | Din egen kopia av webbplatsen, även i `associated-domains`, med din app i `docs/.well-known/apple-app-site-association`. Utan en egen låter du den vara: inbjudningar får då klistras in i appen |
+| `ServerURL`                 | Adressen till [din server](server.md), till exempel `https://roughlythere.dittnamn.workers.dev`                                                                                                  |
 
 Servern på din Mac räcker inte för det här: telefoner behöver en som de alltid kan nå.
 

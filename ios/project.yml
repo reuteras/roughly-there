@@ -32,6 +32,8 @@ targets:
       path: Generated/RoughlyThere.entitlements
       properties:
         aps-environment: development
+        # Opens invite links in the app. The site must name the app: docs/.well-known/apple-app-site-association.
+        com.apple.developer.associated-domains: ["applinks:roughlythere.app"]
     info:
       path: Generated/Info.plist
       properties:
@@ -45,14 +47,13 @@ targets:
         UIBackgroundModes: [location, remote-notification]
         # Only Apple's encryption (CryptoKit, URLSession), so App Store Connect needn't ask. See docs/testflight.md.
         ITSAppUsesNonExemptEncryption: false
-        CFBundleURLTypes:
-          - CFBundleURLName: invite
-            CFBundleURLSchemes: [roughlythere]
         # For a server on your Mac, used from the simulator.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         # The address of the server, as in server/wrangler.jsonc.
         ServerURL: https://api.roughlythere.app
+        # The site with the invite, privacy and help pages. The same address as in associated-domains.
+        SiteURL: https://roughlythere.app
         NSLocationWhenInUseUsageDescription: >-
           Your position is used to answer when your partner checks where you are, at the level of
           detail you choose. You are told about every check.

@@ -41,7 +41,8 @@ När en telefon lämnar en fråga öppen säger den till servern varför: den ha
 Den som frågade ser det i stället för bara ”Väntar på svar”. Det hör till frågan och tas bort med den efter 30 dagar.
 
 Telefonerna kommer överens om en nyckel med X25519, blandad med en hemlighet i inbjudans länk. Servern får aldrig
-hemligheten, så den kan inte utge sig för att vara din partner. Alla normala svar är lika långa, så storleken avslöjar ingenting.
+hemligheten, så den kan inte utge sig för att vara din partner. Det får inte webbplatsen heller, eftersom webbläsare inte skickar den del av en
+adress som står efter `#`. Alla normala svar är lika långa, så storleken avslöjar ingenting.
 
 Servern bestämmer däremot _när_ saker händer. Den som driver den skulle kunna kasta frågor eller strunta i gränsen per dag.
 

@@ -35,13 +35,13 @@ struct PairingView: View {
     @ViewBuilder private var inviteSections: some View {
         @Bindable var model = model
         Section("Invite your partner") {
-            if let invite = model.invite {
-                if let code = qrCode(invite.url.absoluteString) {
+            if let url = model.invite?.url(site: Site.root) {
+                if let code = qrCode(url.absoluteString) {
                     Image(uiImage: code).interpolation(.none).resizable().scaledToFit()
                         .frame(maxWidth: 220).frame(maxWidth: .infinity)
                         .accessibilityLabel("QR code with your invite")
                 }
-                ShareLink("Send invite", item: invite.url.absoluteString)
+                ShareLink("Send invite", item: url)
                 Text("Works once, for 24 hours. Send it only to your partner.")
                     .font(.footnote).foregroundStyle(.secondary)
                 ActionButton("Check if they have joined") { await model.refresh(); return true }

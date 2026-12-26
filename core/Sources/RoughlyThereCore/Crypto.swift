@@ -4,8 +4,6 @@ import Foundation
 /// What one person sends the other outside the app's server, by message or QR code.
 /// The server knows `inviteID` but never `secret`, so it cannot pose as the partner.
 public struct Invite: Hashable, Sendable {
-    public static let scheme = "roughlythere"
-
     public var inviteID: String
     public var secret: Data
 
@@ -18,17 +16,20 @@ public struct Invite: Hashable, Sendable {
         SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
     }
 
-    public var url: URL {
+    /// A link to the site's page `join`, which iOS opens in the app. Everything is after "#", the part of
+    /// an address that a browser never sends, so the site doesn't see it when the app is not installed.
+    public func url(site: URL) -> URL {
         // Both parts are limited to letters, digits, "-" and "_", so this is always a URL.
         // swiftlint:disable:next force_unwrapping
-        URL(string: "\(Self.scheme)://join/\(inviteID)#\(secret.base64URL)")!
+        URL(string: site.appending(path: "join").absoluteString + "#\(inviteID).\(secret.base64URL)")!
     }
 
     public init?(_ text: String) {
         guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)),
-            url.scheme == Self.scheme, url.host() == "join",
-            let secret = url.fragment().flatMap(Data.init(base64URL:)), secret.count == 32 else { return nil }
-        let id = url.lastPathComponent
+            url.scheme == "https", url.lastPathComponent == "join",
+            let parts = url.fragment()?.split(separator: ".", omittingEmptySubsequences: false), parts.count == 2,
+            let secret = Data(base64URL: String(parts[1])), secret.count == 32 else { return nil }
+        let id = String(parts[0])
         guard id.range(of: "^[A-Za-z0-9_-]{8,64}$", options: .regularExpression) != nil else { return nil }
         self.init(inviteID: id, secret: secret)
     }
