@@ -4,9 +4,12 @@ import { beforeEach, test } from "node:test";
 import {
   CHECK_TTL,
   createService,
+  HISTORY_PAGE,
   HISTORY_TTL,
   INVITE_TTL,
   LIVE_GRACE,
+  NEVER_PAIRED_TTL,
+  UNUSED_TTL,
 } from "../src/service.js";
 import { openStore } from "./store.js";
 
@@ -252,7 +255,7 @@ test("strangers cannot read a check", () => {
     () => service.getCheck(stranger(), id),
     code("check_not_found"),
   );
-  assert.deepEqual(service.listChecks(stranger()), []);
+  assert.deepEqual(service.listChecks(stranger()).checks, []);
 });
 
 test("a stored status is released by a check, and only after the phone had its chance", async () => {
@@ -269,7 +272,11 @@ test("a stored status is released by a check, and only after the phone had its c
     [check.state, check.source, check.answer],
     ["answered", "status", SECRET],
   );
-  assert.equal(service.listChecks(bo()).length, 1, "it is still in their log");
+  assert.equal(
+    service.listChecks(bo()).checks.length,
+    1,
+    "it is still in their log",
+  );
 });
 
 test("a status is not released, or kept, once the phone says that its owner answers by hand", async () => {
@@ -325,7 +332,7 @@ test("either person can leave at once, and it erases the history", () => {
   service.createCheck(anna());
   service.unpair(bo());
   assert.equal(service.pairState(anna()).paired, false);
-  assert.deepEqual(service.listChecks(anna()), []);
+  assert.deepEqual(service.listChecks(anna()).checks, []);
   assert.equal(anna().status, null);
 });
 
@@ -343,7 +350,62 @@ test("history is removed after 30 days", () => {
   service.createCheck(anna());
   clock += HISTORY_TTL;
   service.cleanUp();
-  assert.deepEqual(service.listChecks(anna()), []);
+  assert.deepEqual(service.listChecks(anna()).checks, []);
+});
+
+test("the whole history can be read, a page at a time", () => {
+  pairUp();
+  for (const person of [anna, bo])
+    service.setDailyMax(person(), { dailyMax: 20 });
+  const made = [];
+  while (made.length < HISTORY_PAGE + 20) {
+    for (let i = 0; i < 20; i += 1) {
+      const { id } = service.createCheck(anna());
+      service.answerCheck(bo(), id, { answer: SECRET });
+      made.unshift(id); // all twenty at the same moment
+    }
+    clock += 24 * HOUR;
+  }
+  const first = service.listChecks(bo());
+  assert.deepEqual([first.checks.length, first.more], [HISTORY_PAGE, true]);
+  const before = first.checks.at(-1).id;
+  const second = service.listChecks(bo(), { before });
+  assert.equal(second.more, false);
+  assert.deepEqual(
+    [...first.checks, ...second.checks].map(({ id }) => id),
+    made,
+  );
+  assert.deepEqual(service.listChecks(bo(), { before: "gone" }), {
+    checks: [],
+    more: false,
+  });
+});
+
+test("a check older than 30 days cannot be read, also before it is removed", () => {
+  pairUp();
+  const { id } = service.createCheck(anna());
+  clock += HISTORY_TTL;
+  assert.throws(() => service.getCheck(anna(), id), code("check_not_found"));
+  assert.deepEqual(service.listChecks(anna()).checks, []);
+});
+
+test("accounts that are never used are removed, sooner if they never paired", () => {
+  const carl = newUser();
+  pairUp();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  clock += NEVER_PAIRED_TTL;
+  service.cleanUp();
+  carl(); // still there, and now used again
+  clock += NEVER_PAIRED_TTL + 24 * HOUR;
+  service.cleanUp();
+  assert.throws(carl, code("unauthorized"));
+  bo();
+  clock += UNUSED_TTL - NEVER_PAIRED_TTL;
+  bo();
+  service.cleanUp();
+  assert.throws(anna, code("unauthorized"));
+  assert.deepEqual(service.pairState(bo()), { paired: false });
+  assert.equal(bo().status, null);
 });
 
 test("nothing is shared until the inviter approves who joined", async () => {
@@ -430,7 +492,7 @@ test("no stored status is released when the notification did not get through", a
 test("declining late, or looking, does not release the stored status", async () => {
   const id = await checkWithStatus();
   clock += LIVE_GRACE * 2;
-  assert.equal(service.listChecks(bo())[0].state, "pending");
+  assert.equal(service.listChecks(bo()).checks[0].state, "pending");
   const decline = Buffer.from("not available").toString("base64");
   service.answerCheck(bo(), id, { answer: decline });
   const seen = service.getCheck(anna(), id);
@@ -443,9 +505,18 @@ test("a database from the first version is updated", () => {
   db.exec("ALTER TABLE pairs DROP COLUMN approved");
   db.exec("ALTER TABLE checks DROP COLUMN notified");
   db.exec("ALTER TABLE checks DROP COLUMN waiting");
-  db.exec("ALTER TABLE users DROP COLUMN location_token");
+  service = createService({ store: openStore(db), now: () => clock });
+  const old = newUser();
+  for (const column of ["location_token", "last_seen", "was_paired"])
+    db.exec(`ALTER TABLE users DROP COLUMN ${column}`);
   const store = openStore(db);
-  assert.deepEqual(store.all("SELECT location_token FROM users"), []);
+  assert.deepEqual(
+    { ...store.get("SELECT location_token, last_seen, was_paired FROM users") },
+    { location_token: null, last_seen: null, was_paired: 1 },
+  );
+  clock += NEVER_PAIRED_TTL * 2;
+  service.cleanUp();
+  old(); // counts as seen at the first clean-up
   assert.deepEqual(store.all("SELECT approved FROM pairs"), []);
   assert.deepEqual(store.all("SELECT notified, waiting FROM checks"), []);
 });

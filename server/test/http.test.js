@@ -43,6 +43,23 @@ test("one network, and everyone together, can register only so many", async () =
   assert.deepEqual(statuses, [200, 200, 429, 200, 429]);
 });
 
+test("one account can only make so many requests a minute", async () => {
+  const handle = createHandler(createService({ store: openStore() }), {
+    requestsPerMinute: 2,
+  });
+  const [a, b] = [
+    (await register(handle, "192.0.2.1")).body,
+    (await register(handle, "192.0.2.1")).body,
+  ];
+  const statuses = [];
+  for (const { token } of [a, a, a, b]) {
+    const headers = { authorization: `Bearer ${token}` };
+    const url = "https://server/v1/checks?before=x";
+    statuses.push((await handle(new Request(url, { headers }))).status);
+  }
+  assert.deepEqual(statuses, [200, 200, 429, 200]);
+});
+
 test("the push check closes when a phone is connected", async () => {
   const service = createService({ store: openStore() });
   const handle = createHandler(service, {

@@ -84,6 +84,33 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
+/// The newest part of the history, or a part further back.
+public struct CheckPage: Codable, Hashable, Sendable {
+    public var checks: [Check]
+    /// Whether there are older ones. Missing from a server that is older than this app.
+    public var more: Bool?
+
+    public init(checks: [Check] = [], more: Bool? = nil) {
+        self.checks = checks
+        self.more = more
+    }
+
+    /// This page with an older one after it.
+    public func followed(by older: CheckPage) -> CheckPage {
+        let known = Set(checks.map(\.id))
+        return CheckPage(checks: checks + older.checks.filter { !known.contains($0.id) }, more: older.more)
+    }
+
+    /// The newest page, with what was already read further back, so that a refresh doesn't close the history.
+    public func keeping(_ old: CheckPage) -> CheckPage {
+        guard more == true, let last = checks.last,
+            let index = old.checks.firstIndex(where: { $0.id == last.id }) else {
+            return self
+        }
+        return followed(by: CheckPage(checks: Array(old.checks[(index + 1)...]), more: old.more))
+    }
+}
+
 public struct APIError: LocalizedError, Codable, Hashable, Sendable {
     public var error: String
     public var message: String
@@ -138,12 +165,12 @@ public struct API: Sendable {
     }
 
     private struct Empty: Codable {}
-    private struct CheckList: Codable { var checks: [Check] }
 
     private func call<Result: Decodable>(
-        _ method: String, _ path: String, _ body: (any Encodable)? = nil
+        _ method: String, _ path: String, _ body: (any Encodable)? = nil, query: [URLQueryItem] = []
     ) async throws -> Result {
-        var request = URLRequest(url: baseURL.appending(path: path))
+        let url = baseURL.appending(path: path)
+        var request = URLRequest(url: query.isEmpty ? url : url.appending(queryItems: query))
         request.httpMethod = method
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
@@ -200,9 +227,9 @@ public struct API: Sendable {
     public func createCheck() async throws -> Check { try await call("POST", "v1/checks") }
     public func check(_ id: String) async throws -> Check { try await call("GET", "v1/checks/\(id)") }
 
-    public func checks() async throws -> [Check] {
-        let list: CheckList = try await call("GET", "v1/checks")
-        return list.checks
+    /// The newest checks, or those older than the check `id`.
+    public func checks(before id: String? = nil) async throws -> CheckPage {
+        try await call("GET", "v1/checks", query: id.map { [URLQueryItem(name: "before", value: $0)] } ?? [])
     }
 
     public func answer(_ id: String, with sealed: Data) async throws -> Check {

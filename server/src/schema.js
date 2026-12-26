@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
   location_token TEXT,
   status TEXT,
   status_expires_at INTEGER,
-  created_at INTEGER NOT NULL
+  created_at INTEGER NOT NULL,
+  last_seen INTEGER,
+  was_paired INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS invites (
   id TEXT PRIMARY KEY,
@@ -48,6 +50,9 @@ const ADDED = [
   ["checks", "notified", "INTEGER NOT NULL DEFAULT 0"],
   ["checks", "waiting", "TEXT"],
   ["users", "location_token", "TEXT"],
+  // Not known for accounts from before, so they count as seen at the next clean-up, and get the longer time.
+  ["users", "last_seen", "INTEGER"],
+  ["users", "was_paired", "INTEGER NOT NULL DEFAULT 1"],
 ];
 
 /** Creates or updates the tables. Safe to run at every start. */

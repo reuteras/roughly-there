@@ -8,17 +8,21 @@ title: Integritetspolicy
 
 ## Vad som hanteras, och varför
 
-| Uppgift                                                                      | Varför                                        | Sparas                                                    |
-| ---------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Ett slumpat användar-id, en publik nyckel och en förvrängd inloggningsnyckel | För att veta vilken telefon som är vilken     | Tills du raderar ditt konto                               |
-| Vem du är ihopkopplad med, din tidszon och din gräns per dag                 | För att tillämpa de gemensamma reglerna       | Tills ni inte är ihopkopplade eller du raderar ditt konto |
-| Apples adresser för notiser och platsförfrågningar till din telefon          | För att berätta om frågor och besvara dem     | Tills de slutar fungera eller du raderar ditt konto       |
-| När frågor ställdes och besvarades                                           | För att visa er båda historiken               | 30 dagar, eller tills ni inte är ihopkopplade             |
-| Svar, krypterade                                                             | För att lämna dem till din partner            | 30 dagar, eller tills ni inte är ihopkopplade             |
-| En lagrad status, krypterad                                                  | För att svara när din telefon inte går att nå | Högst 24 timmar                                           |
+| Uppgift                                                                      | Varför                                         | Sparas                                                    |
+| ---------------------------------------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------- |
+| Ett slumpat användar-id, en publik nyckel och en förvrängd inloggningsnyckel | För att veta vilken telefon som är vilken      | Tills du raderar ditt konto                               |
+| Dagen då din telefon senast hade kontakt med servern                         | För att ta bort konton som inte längre används | Tills du raderar ditt konto                               |
+| Vem du är ihopkopplad med, din tidszon och din gräns per dag                 | För att tillämpa de gemensamma reglerna        | Tills ni inte är ihopkopplade eller du raderar ditt konto |
+| Apples adresser för notiser och platsförfrågningar till din telefon          | För att berätta om frågor och besvara dem      | Tills de slutar fungera eller du raderar ditt konto       |
+| När frågor ställdes och besvarades                                           | För att visa er båda historiken                | 30 dagar, eller tills ni inte är ihopkopplade             |
+| Svar, krypterade                                                             | För att lämna dem till din partner             | 30 dagar, eller tills ni inte är ihopkopplade             |
+| En lagrad status, krypterad                                                  | För att svara när din telefon inte går att nå  | Högst 24 timmar                                           |
 
 Svar kan innehålla en position, ett platsnamn eller ett meddelande. De krypteras i din telefon, och bara du och din partner kan läsa dem.
 Din IP-adress används en kort stund i minnet för att stoppa missbruk, och lagras inte av appens server. Raderade uppgifter kan återskapas från Cloudflares automatiska säkerhetskopior i upp till 30 dagar, och är sedan borta.
+
+Ett konto raderas av sig självt när dess telefon inte har haft kontakt med servern på 12 månader, eller på 30 dagar om det aldrig har varit ihopkopplat. Om ni är
+ihopkopplade är din partner då inte längre ihopkopplad med dig.
 
 Dina platser, resvägar och inställningar och din partners namn stannar i din telefon.
 

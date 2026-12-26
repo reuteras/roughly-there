@@ -12,7 +12,12 @@ export const INVITE_TTL = DAY;
 export const LIVE_GRACE = 20 * SECOND;
 export const CHECK_TTL = 15 * MINUTE;
 export const HISTORY_TTL = 30 * DAY;
+/** How many checks the history gives at a time. */
+export const HISTORY_PAGE = 200;
 export const MAX_STATUS_TTL = DAY;
+/** How long an account is kept when its phone is never heard from. */
+export const UNUSED_TTL = 365 * DAY;
+export const NEVER_PAIRED_TTL = 30 * DAY;
 export const MAX_DAILY = 20;
 /** Why a phone left a check open: it had no position, or its owner answers by hand. */
 export const WAITING_REASONS = ["no_position", "by_hand"];
@@ -177,6 +182,12 @@ export function createService({
     );
   }
 
+  /** A partner whose pair is gone has nobody to leave a status for. */
+  function clearLeftoverStatuses() {
+    store.run(`UPDATE users SET status = NULL, status_expires_at = NULL
+      WHERE status IS NOT NULL AND id NOT IN (SELECT a FROM pairs UNION SELECT b FROM pairs)`);
+  }
+
   const present = (check, me) => ({
     id: check.id,
     direction: check.requester === me.id ? "outgoing" : "incoming",
@@ -219,6 +230,9 @@ export function createService({
         store.get("SELECT * FROM users WHERE token_hash = ?", hash(token));
       if (!me)
         throw new ApiError(401, "unauthorized", "Unknown or missing token");
+      // The day is enough to tell which accounts are unused.
+      if (now() - (me.last_seen ?? 0) >= DAY)
+        store.run("UPDATE users SET last_seen = ? WHERE id = ?", now(), me.id);
       return me;
     },
 
@@ -227,10 +241,12 @@ export function createService({
       const id = randomUUID();
       const token = randomBytes(32).toString("base64url");
       store.run(
-        "INSERT INTO users (id, token_hash, public_key, created_at) VALUES (?, ?, ?, ?)",
+        `INSERT INTO users (id, token_hash, public_key, created_at, last_seen, was_paired)
+        VALUES (?, ?, ?, ?, ?, 0)`,
         id,
         hash(token),
         publicKey,
+        now(),
         now(),
       );
       return { userId: id, token };
@@ -239,8 +255,7 @@ export function createService({
     deleteAccount(me) {
       store.run("DELETE FROM users WHERE id = ?", me.id);
       // The cascade removes the pair and its checks, but not the partner's stored status.
-      store.run(`UPDATE users SET status = NULL, status_expires_at = NULL
-        WHERE status IS NOT NULL AND id NOT IN (SELECT a FROM pairs UNION SELECT b FROM pairs)`);
+      clearLeftoverStatuses();
     },
 
     /**
@@ -355,7 +370,14 @@ export function createService({
         );
       }
       if (!pair.approved) {
-        store.run("UPDATE pairs SET approved = 1 WHERE id = ?", pair.id);
+        store.transaction(() => {
+          store.run("UPDATE pairs SET approved = 1 WHERE id = ?", pair.id);
+          store.run(
+            "UPDATE users SET was_paired = 1 WHERE id IN (?, ?)",
+            pair.a,
+            pair.b,
+          );
+        });
         notify(user(pair.b), { kind: "approved" });
       }
       return pairState(me);
@@ -429,25 +451,36 @@ export function createService({
 
     getCheck(me, id) {
       const check = store.get(
-        "SELECT * FROM checks WHERE id = ? AND (requester = ? OR target = ?)",
+        `SELECT * FROM checks
+        WHERE id = ? AND (requester = ? OR target = ?) AND created_at > ?`,
         id,
         me.id,
         me.id,
+        now() - HISTORY_TTL,
       );
       if (!check) throw new ApiError(404, "check_not_found", "No such check");
       return present(settle(check, me), me);
     },
 
-    listChecks(me) {
-      return store
-        .all(
-          `SELECT * FROM checks WHERE (requester = ? OR target = ?) AND created_at > ?
-        ORDER BY created_at DESC, rowid DESC LIMIT 200`,
-          me.id,
-          me.id,
-          now() - HISTORY_TTL,
-        )
-        .map((check) => present(settle(check, me), me));
+    /** The newest checks, or those older than the check `before`. One removed since has none older. */
+    listChecks(me, { before } = {}) {
+      const rows = store.all(
+        `SELECT * FROM checks WHERE (requester = ? OR target = ?) AND created_at > ?
+        AND (? IS NULL OR (created_at, rowid) < (SELECT created_at, rowid FROM checks WHERE id = ?))
+        ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+        me.id,
+        me.id,
+        now() - HISTORY_TTL,
+        before ?? null,
+        before ?? null,
+        HISTORY_PAGE + 1,
+      );
+      return {
+        checks: rows
+          .slice(0, HISTORY_PAGE)
+          .map((check) => present(settle(check, me), me)),
+        more: rows.length > HISTORY_PAGE,
+      };
     },
 
     answerCheck(me, id, { answer }) {
@@ -515,6 +548,17 @@ export function createService({
         "UPDATE users SET status = NULL, status_expires_at = NULL WHERE status_expires_at <= ?",
         now(),
       );
+      store.run(
+        "UPDATE users SET last_seen = ? WHERE last_seen IS NULL",
+        now(),
+      );
+      // A day extra, since `last_seen` can be a day behind.
+      store.run(
+        "DELETE FROM users WHERE last_seen <= CASE was_paired WHEN 1 THEN ? ELSE ? END",
+        now() - UNUSED_TTL - DAY,
+        now() - NEVER_PAIRED_TTL - DAY,
+      );
+      clearLeftoverStatuses();
     },
   };
 }

@@ -51,7 +51,7 @@ final class ServerTests: XCTestCase {
         _ = try await bo.answer(check.id, with: sealed)
         let seen = try await anna.check(check.id)
         XCTAssertEqual(seen.open(with: annaCipher, me: annaAccount.userId, partner: boAccount.userId), answer)
-        let log = try await bo.checks()
+        let log = try await wholeHistory(bo)
         XCTAssertEqual(log.first?.direction, .incoming)
         XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
 
@@ -59,6 +59,15 @@ final class ServerTests: XCTestCase {
         try await assertNoChecksLeft(anna)
         try await bo.unpair()
         try await anna.deleteAccount()
+    }
+
+    private func wholeHistory(_ api: API) async throws -> [Check] {
+        let page = try await api.checks()
+        XCTAssertEqual(page.more, false)
+        let last = try XCTUnwrap(page.checks.last)
+        let older = try await api.checks(before: last.id)
+        XCTAssertEqual(older, CheckPage(more: false))
+        return page.checks
     }
 
     private func setDevice(_ api: API) async throws {
