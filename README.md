@@ -86,7 +86,8 @@ simulator's first boot takes the whole machine for minutes. They show iOS 26, si
 simulator overloads GitHub's runner with Xcode 27. The images are under the run's artifacts, one per
 language, with a log. GitHub deletes them after 30 days. To take them on a Mac instead, run `just screenshots`.
 They end up in `screenshots/`, and those for the App Store are also copied to `ios/fastlane/screenshots/`. Look at
-them before you commit them. [TestFlight](docs/testflight.md) describes how to send them.
+them before you commit them. It also takes those from an iPhone Duo, which the workflow doesn't, since that needs iOS 27.1. A small
+UI test, `ios/HingeTests`, opens and closes the simulated phone. [TestFlight](docs/testflight.md) describes how to send them.
 
 ## Issues and contributions
 

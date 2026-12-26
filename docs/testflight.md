@@ -123,6 +123,10 @@ Not needed for TestFlight.
 - **Screenshots:** in [`screenshots`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/screenshots), sent by `fastlane screenshots`. `just screenshots` takes new
   ones on a Mac, from a Pro Max simulator. [Apple requires](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) pictures from a large iPhone, such as 1320 × 2868 pixels, and
   scales them down for the others. Those from a regular iPhone or a Pro are not enough. They can't have transparency.
+- **Screenshots for iPhone Duo:** required from April 2027 for apps built with the iOS 27.1 SDK or later. `just screenshots` takes them
+  too, with Xcode 27.1 or later and an iPhone Duo simulator: 2853 × 2007 pixels from the inner display and 1398 × 2034 from the
+  outer. Apple doesn't say whether one of the displays is enough, so there are pictures from both, at most ten together. The App
+  Store page then shows that the app is made for iPhone Duo.
 - **What's new:** write it in `release_notes.txt` in both languages for every version after the first. The first has none.
 
 ## Ask for instant wake-ups

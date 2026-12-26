@@ -59,7 +59,23 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: >-
           With "Always", the app can answer your partner's checks while it is closed and notice when
           you leave for a route you added. You are told about every check, and can turn this off.
+  # Opens and closes a simulated iPhone Duo, for ci/screenshots.sh. Not part of the app.
+  HingeTests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "27.1"
+    sources: [HingeTests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: net.reuteras.roughlythere.hingetests
 schemes:
+  HingeTests:
+    build:
+      targets:
+        HingeTests: all
+    test:
+      targets: [HingeTests]
   RoughlyThere:
     build:
       targets:

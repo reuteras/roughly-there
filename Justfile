@@ -75,6 +75,19 @@ screenshots: project
         ci/screenshots.sh take "$language"
         ci/screenshots.sh check "$language"
     done
+    ci/screenshots.sh stop
+    # The iPhone Duo's two displays. A UI test opens and closes it.
+    (cd ios && xcodebuild build-for-testing -project RoughlyThere.xcodeproj -scheme HingeTests \
+        -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath ../.build/hinge -quiet)
+    export SHOTS=outer
+    ci/screenshots.sh start .build/app/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+    for SHOTS in outer inner; do
+        ci/screenshots.sh pose
+        for language in en sv; do
+            ci/screenshots.sh take "$language"
+            ci/screenshots.sh check "$language"
+        done
+    done
     ci/screenshots.sh store
 
 # Overwrite ios/fastlane/metadata/ with what App Store Connect has, and show what differs
