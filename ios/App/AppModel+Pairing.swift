@@ -49,13 +49,49 @@ extension AppModel {
         save()
     }
 
-    /// Also turns down someone who used the invite.
-    func unpair() async throws {
-        try await api.unpair()
-        endPairing()
+    /// Leaving takes effect on this phone first, also when the server can't be reached.
+    /// Unpairing also turns down someone who used the invite.
+    func end(_ ending: LocalState.Ending) async {
+        state.ending = ending
+        save()
+        busy = true
+        defer { busy = false }
+        await finishEnding()
+    }
+
+    /// Tells the server, and then erases what is left here. Tried again on every wake-up until it works.
+    @discardableResult
+    func finishEnding() async -> Bool {
+        guard let ending = state.ending else { return true }
+        guard identity != nil else {
+            // Stopped halfway through the erasing.
+            forgetEverything()
+            return true
+        }
+        guard !isFinishing else { return false }
+        isFinishing = true
+        defer { isFinishing = false }
+        do {
+            switch ending {
+            case .unpair: try await api.unpair()
+            case .deleteAccount: try await api.deleteAccount()
+            }
+        } catch let error as APIError where error.error == "not_paired" {
+            // An earlier try worked but its reply was lost, or the partner was first.
+        } catch let error as APIError where error.error == "unauthorized" {
+            // The account is gone already.
+            forgetEverything()
+            return true
+        } catch {
+            Log.sync.error("The server doesn't know yet: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+        if ending == .deleteAccount { forgetEverything() } else { endPairing() }
+        return true
     }
 
     func endPairing() {
+        state.ending = nil
         state.pair = nil
         state.partnerName = ""
         save()
@@ -65,11 +101,6 @@ extension AppModel {
         do { try identity?.save() } catch {
             Log.storage.error("Keys not saved after unpairing: \(error.localizedDescription, privacy: .public)")
         }
-    }
-
-    func deleteAccount() async throws {
-        try await api.deleteAccount()
-        forgetEverything()
     }
 
     func forgetEverything() {

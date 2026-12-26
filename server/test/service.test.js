@@ -45,6 +45,16 @@ function connectPhone(more = {}) {
 
 const settled = () => new Promise(setImmediate);
 
+/** Anna checks Bo, whose phone has left a status with the server. */
+async function checkWithStatus() {
+  pairUp();
+  connectPhone();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  const { id } = service.createCheck(anna());
+  await settled();
+  return id;
+}
+
 beforeEach(() => {
   clock = Date.parse("2026-12-22T12:00:00Z");
   pushes = [];
@@ -262,6 +272,23 @@ test("a stored status is released by a check, and only after the phone had its c
   assert.equal(service.listChecks(bo()).length, 1, "it is still in their log");
 });
 
+test("a status is not released, or kept, once the phone says that its owner answers by hand", async () => {
+  const id = await checkWithStatus();
+  service.markWaiting(bo(), id, { reason: "by_hand" });
+  assert.equal(bo().status, null);
+  // An older request that arrives late.
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), id).state, "pending");
+});
+
+test("a phone without a position still has its status released", async () => {
+  const id = await checkWithStatus();
+  service.markWaiting(bo(), id, { reason: "no_position" });
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), id).source, "status");
+});
+
 test("a cleared or expired status is never released", async () => {
   pairUp();
   connectPhone();
@@ -401,11 +428,7 @@ test("no stored status is released when the notification did not get through", a
 });
 
 test("declining late, or looking, does not release the stored status", async () => {
-  pairUp();
-  connectPhone();
-  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
-  const { id } = service.createCheck(anna());
-  await settled();
+  const id = await checkWithStatus();
   clock += LIVE_GRACE * 2;
   assert.equal(service.listChecks(bo())[0].state, "pending");
   const decline = Buffer.from("not available").toString("base64");

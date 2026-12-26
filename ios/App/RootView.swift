@@ -19,7 +19,9 @@ struct RootView: View {
     var body: some View {
         @Bindable var model = model
         Group {
-            if model.isPaired {
+            if model.state.ending != nil {
+                EndingView()
+            } else if model.isPaired {
                 TabView(selection: $tab) {
                     HomeView().tabItem { Label("Now", systemImage: "location") }.tag("home")
                     SharingView().tabItem { Label("I share", systemImage: "hand.raised") }.tag("sharing")

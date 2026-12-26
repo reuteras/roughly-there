@@ -161,7 +161,10 @@
 "The lower of your two numbers applies to both, so raising it takes both of you." = "Det lägsta av era två tal gäller för båda, så det krävs att ni båda höjer.";
 "Stop sharing with %@" = "Sluta dela med %@";
 "Delete my account" = "Radera mitt konto";
-"Takes effect at once and erases the shared history. No approval is needed." = "Gäller genast och raderar den gemensamma historiken. Inget godkännande behövs.";
+"This phone stops sharing at once. The shared history is erased when the server has been told. No approval is needed." = "Telefonen slutar dela genast. Den gemensamma historiken raderas när servern har fått veta det. Inget godkännande behövs.";
+"Sharing has stopped" = "Delningen är avslutad";
+"This phone no longer answers checks, but the server could not be told yet. The app keeps trying while it is open. Until then, your partner may see a status that this phone left earlier, for at most 24 hours." = "Telefonen svarar inte längre på frågor, men servern har inte kunnat få veta det än. Appen fortsätter att försöka medan den är öppen. Tills dess kan din partner se en status som telefonen lämnade tidigare, i högst 24 timmar.";
+"Try again" = "Försök igen";
 "Stop sharing?" = "Sluta dela?";
 "Stop sharing" = "Sluta dela";
 "Neither of you can check the other after this." = "Ingen av er kan fråga den andra efter det här.";

@@ -62,8 +62,15 @@ many checks don't add up to an exact position. A check just before and one just 
 
 The square is never smaller than what the phone knows. When the position is uncertain, the next level that is wide enough is used instead.
 
+## Leaving, and changing your mind
+
+Whoever stops sharing, deletes the account or turns off automatic answers is obeyed by the phone first, also without a connection. The
+settings are read again after the position is found, just before an answer is sent. The server is told as soon as it can be reached. When a phone
+says that its owner answers by hand, the server deletes the stored status and doesn't use it for that check.
+
 ## Known limits
 
+- A phone without a connection can't take back a status it has already left with the server. It can be released until the phone is online again, for at most 24 hours.
 - An app that was swiped away can only answer if location is set to **Always**. iOS may delay the others, and limits how often it starts the extension.
 - iOS follows at most 20 areas per app. Only the ends and stations of routes use them.
 - If private time starts without a connection, an earlier "On route" can be shown until the phone is online.

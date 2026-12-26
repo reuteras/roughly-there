@@ -43,6 +43,10 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension {
             return
         }
         let api = API.forApp(token: identity.account.token)
+        // The app may write new choices while this runs. If they can't be read, nothing is shared.
+        let current = { @Sendable () async -> LocalState in
+            if case .found(let state) = LocalState.read(from: url) { state } else { .closed }
+        }
         let finder = PositionFinder(inBackground: false)
         do {
             // The approval may have come after the app last looked.
@@ -50,7 +54,7 @@ final class LocationPushService: NSObject, CLLocationPushServiceExtension {
             guard pair?.paired == true, let key = pair?.partnerPublicKey,
                 let cipher = try identity.cipher(partnerPublicKey: key) else { return }
             let decision = await AutomaticAnswer.decide(
-                settings: state.settings, departure: state.departure,
+                state: current,
                 canNotify: { await UNUserNotificationCenter.current().showsChecks() },
                 position: { await finder.currentFix() })
             switch decision {
