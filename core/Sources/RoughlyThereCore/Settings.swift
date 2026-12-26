@@ -24,7 +24,7 @@ public struct Place: Codable, Hashable, Identifiable, Sendable {
     func contains(_ fix: Fix) -> Bool {
         guard fix.accuracy <= max(radius, Self.maxUncertainty) else { return false }
         // GPS is poor indoors. Leaning towards the label is also the private choice.
-        center.distance(to: fix.point) <= radius + min(max(fix.accuracy, 0), 100)
+        return center.distance(to: fix.point) <= radius + min(max(fix.accuracy, 0), 100)
     }
 }
 
