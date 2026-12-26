@@ -35,6 +35,9 @@ pre-commit run --all-files
   `/Library/Developer/CommandLineTools`, prefix the command with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 - One core test talks to a real server, and is skipped unless `ROUGHLYTHERE_SERVER` is set, for example to
   `http://127.0.0.1:8080` with `npm start` running in `server/`.
+- Apple's accessibility audit runs in a workflow of its own (`accessibility.yml`), and is not a required check. Its
+  result has pictures of every screen with the largest text: look at them when a screen's layout changes.
+  To run it locally, test the scheme `AccessibilityTests`.
 - Only in CI: Super-linter (`linter.yml`), SwiftLint (in Docker, pinned in `ci/swiftlint/Dockerfile`), the
   translation check. Simulator screenshots are a separate workflow (`screenshots.yml`), run on Mondays and
   by hand, not on pull requests. To run SwiftLint locally, with Docker running (`--no-cache`, since the image

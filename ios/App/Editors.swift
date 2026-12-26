@@ -133,7 +133,8 @@ struct PlaceEditor: View {
     }
 
     private func preset(_ name: LocalizedStringKey, _ radius: Double) -> some View {
-        Button(name) { place.radius = radius; move(to: place.center) }
+        // Not blue, which is hard to read on the gray of the button.
+        Button { place.radius = radius; move(to: place.center) } label: { Text(name).foregroundStyle(Color.primary) }
             .buttonStyle(.bordered).font(.footnote)
     }
 
@@ -143,6 +144,14 @@ struct PlaceEditor: View {
         let span = max(400, place.radius * 3)
         camera = .region(MKCoordinateRegion(center: point.coordinate, latitudinalMeters: span,
                                             longitudinalMeters: span))
+    }
+}
+
+/// Small text, in an area large enough to tap: Apple's smallest is 44 by 44 points.
+private struct HeaderButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.footnote).foregroundStyle(.tint).opacity(configuration.isPressed ? 0.5 : 1)
+            .frame(minWidth: 44, minHeight: 44, alignment: .trailing).contentShape(.rect)
     }
 }
 
@@ -184,7 +193,7 @@ struct RouteEditor: View {
                         .onMove { route.stations.move(fromOffsets: $0, toOffset: $1) }
                     Button("Add station") { searching = true }
                 } header: {
-                    HStack { Text("Stations, in order"); Spacer(); EditButton().font(.footnote) }
+                    HStack { Text("Stations, in order"); Spacer(); EditButton().buttonStyle(HeaderButtonStyle()) }
                 } footer: {
                     if watched > WatchedRegion.limit {
                         Text("""
