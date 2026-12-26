@@ -92,6 +92,7 @@ extension AppModel {
 
     func endPairing() {
         state.ending = nil
+        state.isSetUp = nil
         state.pair = nil
         state.partnerName = ""
         save()

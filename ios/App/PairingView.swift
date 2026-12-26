@@ -21,6 +21,8 @@ struct PairingView: View {
 
                 if let waiting = model.state.pair?.waiting {
                     WaitingSection(waiting: waiting)
+                } else if Invite(model.incomingInvite) != nil {
+                    openedInvite
                 } else {
                     inviteSections
                 }
@@ -29,6 +31,20 @@ struct PairingView: View {
             }
             .navigationTitle("Roughly There")
             .disabled(model.busy)
+        }
+    }
+
+    /// The link was opened or pasted, so there is only one thing to do.
+    private var openedInvite: some View {
+        Section {
+            ActionButton { await model.run { try await model.join(model.incomingInvite) } } label: {
+                Text("Join").font(.headline).frame(maxWidth: .infinity)
+            }
+            Button("Cancel", role: .cancel) { model.incomingInvite = "" }.frame(maxWidth: .infinity)
+        } header: {
+            Text("You have an invite")
+        } footer: {
+            Text("After this, both phones show a code to compare.")
         }
     }
 
@@ -41,21 +57,34 @@ struct PairingView: View {
                         .frame(maxWidth: 220).frame(maxWidth: .infinity)
                         .accessibilityLabel("QR code with your invite")
                 }
+                Text("Together? Let your partner scan the code with the iPhone's camera.")
                 ShareLink("Send invite", item: url)
-                Text("Works once, for 24 hours. Send it only to your partner.")
+                Text("""
+                    Apart? Send the link, in Messages for example. It works once, for 24 hours. \
+                    Send it only to your partner.
+                    """)
                     .font(.footnote).foregroundStyle(.secondary)
-                ActionButton("Check if they have joined") { await model.refresh(); return true }
             }
             ActionButton(model.invite == nil ? "Create invite" : "Create a new invite") {
                 await model.run { try await model.createInvite() }
             }
         }
+        .task(id: model.invite?.inviteID) {
+            // Shows the code to compare as soon as the partner has joined.
+            while model.invite != nil, !AppDelegate.isDemo, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled { await model.refresh() }
+            }
+        }
 
-        Section("Got an invite?") {
+        Section {
             TextField("Paste the link", text: $model.incomingInvite)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-            ActionButton("Join") { await model.run { try await model.join(model.incomingInvite) } }
-                .disabled(model.incomingInvite.isEmpty)
+        } header: {
+            Text("Got an invite?")
+        } footer: {
+            // A whole invite is shown by openedInvite instead.
+            if !model.incomingInvite.isEmpty { Text("That is not a Roughly There invite. Copy the whole link.") }
         }
     }
 

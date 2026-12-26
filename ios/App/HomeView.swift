@@ -16,10 +16,10 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             Form {
-                PermissionSection()
+                ReachSection()
 
                 ForEach(waitingForMe) { check in
-                    Section("\(model.partnerName) asks where you are") {
+                    Section("\(model.partnerNameFirst) asks where you are") {
                         ActionButton("Share now") { await model.handleAction("SHARE", check: check.id) }
                         ActionButton("Not available") { await model.handleAction("DECLINE", check: check.id) }
                     }
@@ -33,10 +33,10 @@ struct HomeView: View {
                     }
                     .disabled(model.busy || latest?.state == .pending || model.state.pair?.remaining == 0)
                 } header: {
-                    Text(model.partnerName)
+                    Text(model.partnerNameFirst)
                 } footer: {
                     if let left = model.state.pair?.remaining, let limit = model.state.pair?.dailyLimit {
-                        Text("\(left) of \(limit) left today. \(model.partnerName) is told about each check.")
+                        Text("\(left) of \(limit) left today. \(model.partnerNameFirst) is told about each check.")
                     }
                 }
 
@@ -102,7 +102,7 @@ private struct LatestCheck: View {
     private var waiting: Text {
         switch check.waiting {
         case .noPosition:
-            Text("The other phone has no position right now. \(model.partnerName) can still tap Share now.")
+            Text("The other phone has no position right now. \(model.partnerNameFirst) can still tap Share now.")
         case .byHand: Text("Waiting for \(model.partnerName) to tap Share now.")
         case .other, nil: Text("Waiting for an answer")
         }
@@ -192,33 +192,40 @@ private extension Area {
     }
 }
 
+/// Says what the partner gets, for as long as something is missing for it to work by itself.
 /// The buttons don't say "Allow", which Apple keeps for the question that iOS asks.
-struct PermissionSection: View {
+struct ReachSection: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        if AppDelegate.isDemo {
-            EmptyView()
-        } else if !model.notificationsAllowed {
+        if !AppDelegate.isDemo, model.reach != .automatic || !model.notificationsAllowed {
             Section {
-                Button("Turn on notifications") {
-                    Task { await model.askForNotifications(); if !model.notificationsAllowed { openSettings() } }
+                Label(model.reach.text(first: model.partnerNameFirst, name: model.partnerName),
+                    systemImage: model.reach.sharesPosition ? "info.circle" : "location.slash")
+                switch model.authorization {
+                case .authorizedAlways: EmptyView()
+                case .authorizedWhenInUse:
+                    ActionButton("Set location to \"Always\"") { await model.askForAlways(); return true }
+                case .notDetermined:
+                    Button("Turn on location") { model.location.askPermission(always: false) }
+                default:
+                    ActionButton("Turn on location in iPhone Settings") { await model.openSettings(); return true }
                 }
-            } footer: { Text("So that you are told about every check. Until then, nothing is answered automatically.") }
-        } else if model.authorization == .notDetermined {
-            Section {
-                Button("Turn on location") { model.location.askPermission(always: false) }
-            } footer: { Text("So that you can answer checks.") }
-        } else if model.authorization == .denied || model.authorization == .restricted {
-            Section {
-                Button("Open iPhone Settings", action: openSettings)
-            } footer: { Text("Location is off, so your answers will be \"Not available\".") }
+                if !model.notificationsAllowed {
+                    ActionButton("Turn on notifications") {
+                        await model.askForNotifications()
+                        if !model.notificationsAllowed { await model.openSettings() }
+                        return true
+                    }
+                }
+            } footer: {
+                if !model.notificationsAllowed {
+                    Text("Notifications are off, so you are not told about checks. Nothing is answered by itself.")
+                } else if model.reach == .nothing {
+                    Text("Choose how much to share under I share.")
+                }
+            }
         }
-    }
-
-    private func openSettings() {
-        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
     }
 }
 
@@ -260,7 +267,7 @@ struct PrivateTimeEditor: View {
                 } footer: {
                     Text("""
                     Your places and routes are hidden meanwhile. \
-                    \(model.partnerName) sees the message only when checking.
+                    \(model.partnerNameFirst) sees the message only when checking.
                     """)
                 }
             }

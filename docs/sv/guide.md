@@ -9,14 +9,29 @@ Appen följer språket i din iPhone. Du kan också välja ett eget språk för d
 
 ## Koppla ihop er
 
-1. En av er trycker på **Skapa inbjudan** och delar länken, eller visar QR-koden.
-2. Den andra öppnar den, eller klistrar in den under **Har du fått en inbjudan?**, och trycker på **Anslut**.
-3. Båda telefonerna visar nu en sexsiffrig kod. Den första trycker på **Se om din partner har anslutit** om den inte syns.
+Det är enklast när ni är tillsammans.
+
+1. En av er trycker på **Skapa inbjudan**. Är ni tillsammans skannar den andra QR-koden med kameran i sin iPhone. Annars trycker du på
+   **Skicka inbjudan** och skickar länken, till exempel i Meddelanden.
+2. Den andra öppnar länken, eller klistrar in den under **Har du fått en inbjudan?**, och trycker på **Anslut**.
+3. Båda telefonerna visar nu en sexsiffrig kod. Det tar några sekunder i den första.
 4. Jämför koderna, öga mot öga eller i ett samtal. Om de är lika trycker den första på **Samma kod, godkänn**.
    Annars har någon annan använt inbjudan: tryck på **Inte min partner** och skapa en ny.
-5. Båda tillåter notiser och platsåtkomst, och skriver ett namn på den andra under **Inställningar**.
+5. Båda går igenom några korta steg: ett namn på den andra, platsåtkomst, hur exakt position som delas, och notiser.
 
 Inget delas före godkännandet. En inbjudan fungerar en gång, i 24 timmar. Skicka den bara till din partner.
+
+### Vad du säger ja till
+
+| Du väljer                          | Vad din partner får                                                          |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Platsåtkomst **Alltid**            | Svar automatiskt, även när din app är stängd                                 |
+| Platsåtkomst **När appen används** | Svar automatiskt bara medan du har appen öppen. Annars trycker du på Dela nu |
+| Ingen platsåtkomst                 | Ingen position. Du kan ändå fråga, så delningen går bara åt ett håll         |
+| Inga notiser                       | Svar bara när du öppnar appen och trycker på **Dela nu**                     |
+
+Din partner får inte veta vad du valde, och ser det bara vid en fråga. Skärmen **Nu** säger vad din partner får, så länge
+något saknas.
 
 ## Fråga
 

@@ -21,6 +21,8 @@ struct RootView: View {
         Group {
             if model.state.ending != nil {
                 EndingView()
+            } else if model.needsSetup {
+                SetupView()
             } else if model.isPaired {
                 TabView(selection: $tab) {
                     HomeView().tabItem { Label("Now", systemImage: "location") }.tag("home")

@@ -61,6 +61,7 @@ final class AppModel {
         let stored = LocalState.read(from: LocalState.url)
         if let restored = LocalState.restored(from: stored, hasAccount: identity != nil) {
             state = restored
+            skipSetupIfDone()
         } else if stored == .missing {
             isReinstalled = true
         } else {
@@ -80,7 +81,10 @@ final class AppModel {
 
     /// False as soon as the owner has chosen to leave, also before the server knows.
     var isPaired: Bool { state.ending == nil && state.pair?.paired == true && identity?.pairSecret != nil }
-    var partnerName: String { state.partnerName.isEmpty ? String(localized: "Partner") : state.partnerName }
+    /// Inside a sentence.
+    var partnerName: String { state.partnerName.isEmpty ? String(localized: "your partner") : state.partnerName }
+    /// First in a sentence, or alone.
+    var partnerNameFirst: String { state.partnerName.isEmpty ? String(localized: "Your partner") : state.partnerName }
     var settings: SharingSettings { state.settings }
 
     var invite: Invite? {

@@ -13,7 +13,6 @@
 "Discard your changes?" = "Kasta dina ändringar?";
 "Discard changes" = "Kasta ändringar";
 "OK" = "OK";
-"Partner" = "Partner";
 "Position" = "Position";
 "Save" = "Spara";
 "Something went wrong" = "Något gick fel";
@@ -27,7 +26,48 @@
 "History" = "Historik";
 "Settings" = "Inställningar";
 
+/* Setup, and what the partner gets */
+"What do you call your partner?" = "Vad kallar du din partner?";
+"The name stays on this phone. Your partner doesn't see it." = "Namnet stannar i den här telefonen. Din partner ser det inte.";
+"Share your position with %@?" = "Dela din position med %@?";
+"You choose how exact it is, and change that whenever you like. %@ only gets it by checking." = "Du väljer hur exakt den är och kan ändra det när du vill. %@ får den bara genom att fråga.";
+"Location is off" = "Platsåtkomst är avstängd";
+"Without it, %@ can't see where you are. You can still check where %@ is." = "Utan den kan %@ inte se var du är. Du kan ändå fråga var %@ är.";
+"Answer also when the app is closed?" = "Svara även när appen är stängd?";
+"Set location to \"Always\". Otherwise %@ only gets an answer while you have the app open. The app looks up your position when %@ checks, and to follow routes you have added." = "Ställ in platsåtkomst på ”Alltid”. Annars får %@ bara svar medan du har appen öppen. Appen tar reda på var du är när %@ frågar, och för att följa resvägar som du har lagt till.";
+"Know about every check" = "Få veta om varje fråga";
+"You are notified each time %@ checks. Without notifications nothing is answered by itself, since no check may be secret." = "Du får en notis varje gång %@ frågar. Utan notiser besvaras inget automatiskt, eftersom ingen fråga får vara hemlig.";
+"This is how it works now" = "Så här fungerar det nu";
+"How exactly?" = "Hur exakt?";
+"This is what %@ sees when checking. You can always choose something else later." = "Det här ser %@ vid en fråga. Du kan alltid välja något annat senare.";
+"More you can choose" = "Mer du kan välja";
+"Whenever you like. The tabs are at the bottom of the screen." = "När du vill. Flikarna finns längst ner på skärmen.";
+"Under I share. Shows a name, such as \"At work\", instead of a position." = "Under Jag delar. Visar ett namn, som ”På jobbet”, i stället för en position.";
+"Under I share. Shows \"On route\" where there is no signal." = "Under Jag delar. Visar ”På väg” där det saknas täckning.";
+"Under I share. When off, you tap Share now for each check." = "Under Jag delar. När det är av trycker du på Dela nu för varje fråga.";
+"Under Now. A message of your choice, and less detail, for a while." = "Under Nu. Ett valfritt meddelande och lägre noggrannhet, en stund.";
+"Under Settings. How many a day, and the history of them all." = "Under Inställningar. Hur många per dag, och historiken över alla.";
+"Continue without sharing" = "Fortsätt utan att dela";
+"Only while the app is open" = "Bara när appen är öppen";
+"Continue without notifications" = "Fortsätt utan notiser";
+"%@ gets an answer by itself, also when the app is closed." = "%@ får svar automatiskt, även när appen är stängd.";
+"%@ gets an answer by itself only while you have the app open. Otherwise you tap Share now." = "%@ får svar automatiskt bara medan du har appen öppen. Annars trycker du på Dela nu.";
+"%@ gets an answer only when you tap Share now." = "%@ får svar bara när du trycker på Dela nu.";
+"You don't share your position. You can check %@, but %@ can't see where you are." = "Du delar inte din position. Du kan fråga var %@ är, men %@ kan inte se var du är.";
+"Turn on location in iPhone Settings" = "Slå på platsåtkomst i iPhones inställningar";
+"Notifications are off, so you are not told about checks. Nothing is answered by itself." = "Notiser är avstängda, så du får inte veta om frågor. Inget besvaras automatiskt.";
+"Choose how much to share under I share." = "Välj hur mycket du delar under Jag delar.";
+
 /* Pairing */
+"your partner" = "din partner";
+"Your partner" = "Din partner";
+"Continue" = "Fortsätt";
+"Done" = "Klar";
+"Name" = "Namn";
+"You have an invite" = "Du har fått en inbjudan";
+"After this, both phones show a code to compare." = "Sedan visar båda telefonerna en kod som ni jämför.";
+"Together? Let your partner scan the code with the iPhone's camera." = "Är ni tillsammans? Låt din partner skanna koden med kameran i sin iPhone.";
+"Apart? Send the link, in Messages for example. It works once, for 24 hours. Send it only to your partner." = "Är ni på olika håll? Skicka länken, till exempel i Meddelanden. Den fungerar en gång, i 24 timmar. Skicka den bara till din partner.";
 "You are told about every check" = "Du får veta om varje fråga";
 "Each of you chooses how much to share" = "Var och en väljer hur mycket som delas";
 "You agree on how many checks a day" = "Ni kommer överens om antal frågor per dag";
@@ -37,8 +77,6 @@
 "Invite your partner" = "Bjud in din partner";
 "QR code with your invite" = "QR-kod med din inbjudan";
 "Send invite" = "Skicka inbjudan";
-"Works once, for 24 hours. Send it only to your partner." = "Fungerar en gång, i 24 timmar. Skicka den bara till din partner.";
-"Check if they have joined" = "Se om din partner har anslutit";
 "Create invite" = "Skapa inbjudan";
 "Create a new invite" = "Skapa en ny inbjudan";
 "Got an invite?" = "Har du fått en inbjudan?";
@@ -66,11 +104,8 @@
 "No answer. The phone may be off or without signal." = "Inget svar. Telefonen kan vara avstängd eller sakna täckning.";
 "This answer cannot be read on this phone." = "Svaret kan inte läsas i den här telefonen.";
 "Turn on notifications" = "Slå på notiser";
-"So that you are told about every check. Until then, nothing is answered automatically." = "Så att du får veta om varje fråga. Till dess besvaras inget automatiskt.";
 "Turn on location" = "Slå på platsåtkomst";
-"So that you can answer checks." = "Så att du kan svara på frågor.";
 "Open iPhone Settings" = "Öppna Inställningar";
-"Location is off, so your answers will be \"Not available\"." = "Platsåtkomst är avstängd, så dina svar blir ”Inte tillgänglig”.";
 "Too late: this check already had an answer, or has expired. History shows what was sent." = "För sent: frågan har redan fått ett svar eller har gått ut. Historik visar vad som skickades.";
 
 /* Private time */

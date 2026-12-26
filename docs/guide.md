@@ -9,14 +9,29 @@ The app is in English and Swedish, and follows the language of your iPhone. You 
 
 ## Pair up
 
-1. One of you taps **Create invite** and shares the link, or shows the QR code.
-2. The other opens it, or pastes it under **Got an invite?**, and taps **Join**.
-3. Both phones now show a six-digit code. The first taps **Check if they have joined** if it doesn't show.
+It is easiest when you are together.
+
+1. One of you taps **Create invite**. If you are together, the other scans the QR code with the iPhone's camera. Otherwise, tap **Send invite** and
+   send the link, in Messages for example.
+2. The other opens the link, or pastes it under **Got an invite?**, and taps **Join**.
+3. Both phones now show a six-digit code. It takes a few seconds on the first one.
 4. Compare the codes, face to face or in a call. If they are the same, the first taps **Same code, approve**.
    If not, someone else used the invite: tap **Not my partner** and make a new one.
-5. Both allow notifications and location, and enter a name for the other under **Settings**.
+5. Both go through a short setup: a name for the other, location, how exact a position to share, and notifications.
 
 Nothing is shared before the approval. An invite works once, for 24 hours. Send it only to your partner.
+
+### What you say yes to
+
+| You choose               | What your partner gets                                                            |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| Location **Always**      | An answer by itself, also when your app is closed                                 |
+| Location **While Using** | An answer by itself only while you have the app open. Otherwise you tap Share now |
+| No location              | No position. You can still check them, so sharing goes one way                    |
+| No notifications         | An answer only when you open the app and tap **Share now**                        |
+
+Your partner is not told what you chose, and sees it only when checking. The **Now** screen tells you what your partner gets, for as long as
+something is missing.
 
 ## Check
 
