@@ -16,6 +16,8 @@
 "Save" = "Spara";
 "Something went wrong" = "Något gick fel";
 "Roughly There" = "Roughly There";
+"Welcome back" = "Välkommen tillbaka";
+"Your sharing settings were removed with the app. Nothing is shared until you choose again under I share." = "Dina val för delning försvann när appen togs bort. Inget delas förrän du väljer igen under Jag delar.";
 
 /* Tabs */
 "Now" = "Nu";

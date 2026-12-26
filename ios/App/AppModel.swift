@@ -18,6 +18,8 @@ final class AppModel {
     private(set) var notificationsAllowed = true
     var busy = false
     var errorMessage: String?
+    /// The keychain outlives the app: an account without settings means that the app was removed and installed again.
+    var isReinstalled = false
     var incomingInvite = ""
 
     @ObservationIgnored let location = LocationService()
@@ -46,8 +48,11 @@ final class AppModel {
         case .found(let stored): identity = stored
         }
         isLoaded = true
-        if let stored = LocalState.restored(from: LocalState.read(from: LocalState.url), hasAccount: identity != nil) {
-            state = stored
+        let stored = LocalState.read(from: LocalState.url)
+        if let restored = LocalState.restored(from: stored, hasAccount: identity != nil) {
+            state = restored
+        } else if stored == .missing {
+            isReinstalled = true
         } else {
             errorMessage = String(localized: """
                 Your sharing settings could not be read. Nothing is shared until you choose again under I share.
