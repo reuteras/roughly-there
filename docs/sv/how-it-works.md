@@ -63,8 +63,15 @@ många frågor kan inte läggas ihop till en exakt position. En fråga strax fö
 
 Kvadraten är aldrig mindre än vad telefonen vet. När positionen är osäker används i stället nästa nivå som är tillräckligt stor.
 
+## Att avsluta, och att ändra sig
+
+Den som slutar dela, raderar kontot eller stänger av automatiska svar åtlyds först av telefonen, även utan uppkoppling. Inställningarna
+läses igen när positionen är hittad, precis innan ett svar skickas. Servern får veta det så snart den går att nå. När en telefon säger att
+ägaren svarar för hand raderar servern den lagrade statusen och använder den inte för den frågan.
+
 ## Kända begränsningar
 
+- En telefon utan uppkoppling kan inte ta tillbaka en status som den redan har lämnat till servern. Den kan lämnas ut tills telefonen är uppkopplad igen, i högst 24 timmar.
 - En app som har svepts bort kan bara svara om platsåtkomst är **Alltid**. iOS kan fördröja de andra, och begränsar hur ofta tillägget startas.
 - iOS följer högst 20 områden per app. Bara resvägarnas ändar och stationer använder dem.
 - Om egen tid börjar utan uppkoppling kan ett tidigare ”På väg” visas tills telefonen är uppkopplad.

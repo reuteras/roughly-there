@@ -85,7 +85,8 @@ private struct WaitingSection: View {
                 Text("The code cannot be made on this phone. Start again with a new invite.")
             }
             ActionButton(waiting == .yourApproval ? "Not my partner" : "Cancel", role: .destructive) {
-                await model.run { try await model.unpair() }
+                await model.end(.unpair)
+                return true
             }
         } header: {
             Text(waiting == .yourApproval ? "Your invite was used" : "Waiting for your partner")

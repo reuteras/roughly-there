@@ -6,6 +6,10 @@ public struct LocalState: Codable, Hashable, Sendable {
     public var partnerName = ""
     public var departure: Departure?
     public var pair: PairState?
+    /// Set when the owner has chosen to leave, until the server knows. Nothing is shared meanwhile.
+    public var ending: Ending?
+
+    public enum Ending: String, Codable, Sendable { case unpair, deleteAccount }
 
     public init() {}
 

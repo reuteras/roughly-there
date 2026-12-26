@@ -130,14 +130,16 @@ final class SafetyTests: XCTestCase {
         var settings = SharingSettings()
         let fix = Fix(point: here, accuracy: 10, date: Date())
         func decide(_ settings: SharingSettings, told: Bool = true, fix: Fix? = nil) async -> AutomaticAnswer {
-            await .decide(settings: settings, departure: nil, canNotify: { told }, position: { fix })
+            var state = LocalState()
+            state.settings = settings
+            return await .decide(state: { [state] in state }, canNotify: { told }, position: { fix })
         }
         guard case .send(let answer) = await decide(settings, fix: fix), case .area = answer.content else {
             return XCTFail("The usual settings give an area")
         }
         let noPosition = await decide(settings)
         XCTAssertEqual(noPosition, .leaveOpen(.noPosition))
-        let silent = await AutomaticAnswer.decide(settings: settings, departure: nil, canNotify: { false }, position: {
+        let silent = await AutomaticAnswer.decide(state: { LocalState() }, canNotify: { false }, position: {
             XCTFail("No reason to look for a position")
             return nil
         })
@@ -154,6 +156,29 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(byHand, .leaveOpen(.byHand))
         XCTAssertEqual([AutomaticAnswer.Reason.byHand, .notTold, .noPosition].map(\.waiting),
             [.byHand, .byHand, .noPosition])
+    }
+
+    func testAChangeOfMindWhileThePositionIsFoundCounts() async {
+        actor Phone {
+            var state = LocalState()
+            func change(_ change: @Sendable (inout LocalState) -> Void) { change(&state) }
+        }
+        func decide(_ change: @escaping @Sendable (inout LocalState) -> Void) async -> AutomaticAnswer {
+            let phone = Phone(), fix = Fix(point: here, accuracy: 10, date: Date())
+            return await .decide(state: { await phone.state }, canNotify: { true }, position: {
+                await phone.change(change)
+                return fix
+            })
+        }
+        let byHand = await decide { $0.settings.answersAutomatically = false }
+        XCTAssertEqual(byHand, .leaveOpen(.byHand))
+        let stopped = await decide { $0.ending = .unpair }
+        XCTAssertEqual(stopped, .leaveOpen(.stopped))
+        XCTAssertEqual(AutomaticAnswer.Reason.stopped.waiting, .byHand, "the server then drops the stored status")
+        guard case .send(let answer) = await decide({ $0.settings.precision = .nothing }) else {
+            return XCTFail("Someone who shares no position still answers")
+        }
+        XCTAssertEqual(answer.content, .unavailable)
     }
 
     func testTheServerIsToldWhenLocationPushesAreNoLongerAllowed() throws {

@@ -122,13 +122,17 @@ export function createService({
   /**
    * Brings one check up to date: use the stored status, or give up. The status is
    * released only to the person who asked, so that the other can still decline, and
-   * only once Apple has accepted the notification, so that no check is silent.
+   * only once Apple has accepted the notification, so that no check is silent. Never when
+   * the phone has said that its owner answers by hand.
    */
   function settle(check, reader) {
     if (check.state !== "pending") return check;
     const age = now() - check.created_at;
     if (age >= LIVE_GRACE && age < CHECK_TTL) {
-      const mayRelease = check.notified && reader.id === check.requester;
+      const mayRelease =
+        check.notified &&
+        check.waiting !== "by_hand" &&
+        reader.id === check.requester;
       const target = mayRelease ? user(check.target) : undefined;
       if (target?.status && target.status_expires_at > now()) {
         store.run(
@@ -164,6 +168,13 @@ export function createService({
       );
     }
     return check;
+  }
+
+  function clearStatus(me) {
+    store.run(
+      "UPDATE users SET status = NULL, status_expires_at = NULL WHERE id = ?",
+      me.id,
+    );
   }
 
   const present = (check, me) => ({
@@ -452,12 +463,18 @@ export function createService({
       return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
     },
 
-    /** Tells the person who asked why there is no answer yet. Says nothing about where. */
+    /**
+     * Tells the person who asked why there is no answer yet. Says nothing about where. An owner
+     * who answers by hand wants no stored status either, and the phone may have failed to remove it.
+     */
     markWaiting(me, id, { reason }) {
       if (!WAITING_REASONS.includes(reason))
         throw bad(`reason must be one of ${WAITING_REASONS.join(", ")}`);
       openCheckFor(me, id);
-      store.run("UPDATE checks SET waiting = ? WHERE id = ?", reason, id);
+      store.transaction(() => {
+        store.run("UPDATE checks SET waiting = ? WHERE id = ?", reason, id);
+        if (reason === "by_hand") clearStatus(me);
+      });
       return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
     },
 
@@ -475,12 +492,7 @@ export function createService({
       );
     },
 
-    clearStatus(me) {
-      store.run(
-        "UPDATE users SET status = NULL, status_expires_at = NULL WHERE id = ?",
-        me.id,
-      );
-    },
+    clearStatus,
 
     hasDevices: () =>
       Boolean(

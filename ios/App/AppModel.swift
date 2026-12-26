@@ -26,6 +26,10 @@ final class AppModel {
     // Apple's addresses for this phone. Set only in AppModel+Push.swift.
     @ObservationIgnored var deviceToken: String?
     @ObservationIgnored var locationPush = LocationPushAddress.unknown
+    /// The latest update of the stored status. Set only in AppModel+Status.swift.
+    @ObservationIgnored var syncing: Task<Void, Never>?
+    /// The server is being told that the owner leaves. Set only in AppModel+Pairing.swift.
+    @ObservationIgnored var isFinishing = false
     @ObservationIgnored private var answering: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
@@ -72,7 +76,8 @@ final class AppModel {
 
     // MARK: Reading
 
-    var isPaired: Bool { state.pair?.paired == true && identity?.pairSecret != nil }
+    /// False as soon as the owner has chosen to leave, also before the server knows.
+    var isPaired: Bool { state.ending == nil && state.pair?.paired == true && identity?.pairSecret != nil }
     var partnerName: String { state.partnerName.isEmpty ? String(localized: "Partner") : state.partnerName }
     var settings: SharingSettings { state.settings }
 
@@ -89,7 +94,7 @@ final class AppModel {
         return check.open(with: cipher, me: identity.account.userId, partner: partner)
     }
 
-    private var cipher: PairCipher? {
+    var cipher: PairCipher? {
         guard let identity, let key = state.pair?.partnerPublicKey else { return nil }
         return try? identity.cipher(partnerPublicKey: key)
     }
@@ -116,6 +121,8 @@ final class AppModel {
     func refresh() async {
         load()
         updateWatchedRegions()
+        // First, since leaving should wait for nothing.
+        if state.ending != nil, !(await finishEnding()) { return }
         _ = await canNotify()
         guard identity != nil else { return }
         do {
@@ -174,6 +181,11 @@ final class AppModel {
     /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
     func respond(to id: String, confirmed: Bool) async throws {
         load()
+        // Woken after the owner chose to leave: a chance to tell the server.
+        guard state.ending == nil else {
+            await finishEnding()
+            return
+        }
         // Before `answering`, which would make a tap on Share do nothing while the partner is told.
         guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand) }
         guard answering.insert(id).inserted else { return }
@@ -182,7 +194,7 @@ final class AppModel {
         if confirmed {
             answer = await preview()
         } else {
-            let decision = await AutomaticAnswer.decide(settings: settings, departure: state.departure,
+            let decision = await AutomaticAnswer.decide(state: { await self.state },
                 canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
             switch decision {
             case .send(let automatic): answer = automatic
@@ -206,6 +218,8 @@ final class AppModel {
         do { try await api.markWaiting(id, reason: reason.waiting) } catch {
             Log.checks.error("Could not say why: \(error.localizedDescription, privacy: .public)")
         }
+        // An earlier try to remove a status may have failed.
+        await syncDeposit()
     }
 
     func decline(_ id: String) async throws {
@@ -252,54 +266,10 @@ final class AppModel {
         save()
     }
 
-    // MARK: Routes
-
-    func updateWatchedRegions() {
-        if isLoaded { location.watch(WatchedRegion.needed(for: settings)) }
-    }
-
-    private func handle(_ event: LocationService.Event) {
-        load()
-        switch event {
-        case .left(let place):
-            state.departure = Departure(place: place, leftAt: Date())
-        case .arrived:
-            state.departure = nil
-        case .passed(let station):
-            state.departure?.lastStation = station
-            state.departure?.lastStationAt = Date()
-        }
-        save()
-        let task = UIApplication.shared.beginBackgroundTask()
-        Task {
-            await syncDeposit()
-            UIApplication.shared.endBackgroundTask(task)
-        }
-    }
-
-    /// Makes what the server holds match the current settings. Runs again on every
-    /// wake-up, so a failure while offline is repaired later.
-    private func syncDeposit() async {
-        guard isPaired, let identity, let cipher else { return }
-        let isTold = await canNotify()
-        do {
-            if let deposit = AnswerBuilder.deposit(settings: settings, departure: state.departure,
-                canNotify: isTold, now: Date()) {
-                let sealed = try cipher.seal(deposit.answer, purpose: .status, author: identity.account.userId)
-                try await api.setStatus(sealed, expiresAt: deposit.expiresAt)
-            } else {
-                try await api.clearStatus()
-            }
-        } catch {
-            // Repaired at the next wake-up.
-            Log.sync.error("Stored status not updated: \(error.localizedDescription, privacy: .public)")
-        }
-    }
-
     // MARK: Notifications
 
     /// Whether the owner would see that a check was made.
-    private func canNotify() async -> Bool {
+    func canNotify() async -> Bool {
         notificationsAllowed = await UNUserNotificationCenter.current().showsChecks()
         return notificationsAllowed
     }

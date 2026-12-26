@@ -262,6 +262,31 @@ test("a stored status is released by a check, and only after the phone had its c
   assert.equal(service.listChecks(bo()).length, 1, "it is still in their log");
 });
 
+test("a status is not released, or kept, once the phone says that its owner answers by hand", async () => {
+  pairUp();
+  connectPhone();
+  const status = { status: SECRET, expiresAt: clock + HOUR };
+  service.setStatus(bo(), status);
+  const { id } = service.createCheck(anna());
+  await settled();
+  service.markWaiting(bo(), id, { reason: "by_hand" });
+  assert.equal(bo().status, null);
+  service.setStatus(bo(), status); // an older request that arrives late
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), id).state, "pending");
+});
+
+test("a phone without a position still has its status released", async () => {
+  pairUp();
+  connectPhone();
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  const { id } = service.createCheck(anna());
+  await settled();
+  service.markWaiting(bo(), id, { reason: "no_position" });
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), id).source, "status");
+});
+
 test("a cleared or expired status is never released", async () => {
   pairUp();
   connectPhone();

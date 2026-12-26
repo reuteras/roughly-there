@@ -34,7 +34,10 @@ struct SettingsView: View {
                 Section {
                     Button("Stop sharing with \(model.partnerName)", role: .destructive) { confirmingUnpair = true }
                     Button("Delete my account", role: .destructive) { confirmingDelete = true }
-                } footer: { Text("Takes effect at once and erases the shared history. No approval is needed.") }
+                } footer: { Text("""
+                    This phone stops sharing at once. The shared history is erased when the server has been told. \
+                    No approval is needed.
+                    """) }
 
                 AboutSection()
             }
@@ -45,11 +48,11 @@ struct SettingsView: View {
                 if model.busy { ToolbarItem(placement: .topBarTrailing) { ProgressView() } }
             }
             .confirmationDialog("Stop sharing?", isPresented: $confirmingUnpair, titleVisibility: .visible) {
-                Button("Stop sharing", role: .destructive) { Task { await model.run { try await model.unpair() } } }
+                Button("Stop sharing", role: .destructive) { Task { await model.end(.unpair) } }
             } message: { Text("Neither of you can check the other after this.") }
             .confirmationDialog("Delete your account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) {
-                    Task { await model.run { try await model.deleteAccount() } }
+                    Task { await model.end(.deleteAccount) }
                 }
             } message: { Text("Everything about you is removed from the server and this phone.") }
         }
