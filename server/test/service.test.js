@@ -186,22 +186,24 @@ test("a location address that stopped working is forgotten, and the other kept",
   assert.equal(service.getCheck(anna(), id).source, "status");
 });
 
-test("the location address stays until the app takes it away or another account has it", () => {
+test("the location address stays until the app takes it away", () => {
   connectPhone({ locationToken: LOCATION });
   connectPhone(); // an app from before location pushes
   assert.equal(bo().location_token, LOCATION);
   connectPhone({ locationToken: null });
   assert.equal(bo().location_token, null);
+  for (const locationToken of ["nope", "", 7])
+    assert.throws(() => connectPhone({ locationToken }), code("bad_request"));
+});
+
+test("nobody can take over the addresses of another phone", () => {
   connectPhone({ locationToken: LOCATION });
   service.setDevice(anna(), {
     apnsToken: PHONE,
     environment: "sandbox",
     locationToken: LOCATION,
   });
-  assert.equal(bo().location_token, null);
-  assert.equal(anna().location_token, LOCATION);
-  for (const locationToken of ["nope", "", 7])
-    assert.throws(() => connectPhone({ locationToken }), code("bad_request"));
+  assert.deepEqual([bo().apns_token, bo().location_token], [PHONE, LOCATION]);
 });
 
 test("the person checked can say why there is no answer yet", () => {
@@ -283,10 +285,34 @@ test("a status is not released, or kept, once the phone says that its owner answ
   const id = await checkWithStatus();
   service.markWaiting(bo(), id, { reason: "by_hand" });
   assert.equal(bo().status, null);
-  // An older request that arrives late.
+  // An older request that arrives late, from a build that doesn't number them.
   service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
   clock += LIVE_GRACE;
   assert.equal(service.getCheck(anna(), id).state, "pending");
+});
+
+test("a status older than the phone's last word is refused", async () => {
+  const id = await checkWithStatus();
+  const leave = (revision) =>
+    service.setStatus(bo(), {
+      status: SECRET,
+      expiresAt: clock + HOUR,
+      revision,
+    });
+  leave(2);
+  service.clearStatus(bo(), { revision: 3 });
+  for (const old of [1, 2, 3])
+    assert.throws(() => leave(old), code("old_status"));
+  assert.equal(bo().status, null);
+  leave(4);
+  // The extension only knows the number of the last status that the app sent.
+  service.markWaiting(bo(), id, { reason: "by_hand", revision: 5 });
+  assert.throws(() => leave(5), code("old_status"));
+  assert.equal(service.pairState(bo()).statusRevision, 5);
+  service.clearStatus(bo(), { revision: 1 });
+  assert.equal(service.pairState(bo()).statusRevision, 5);
+  for (const wrong of [0, -1, 1.5, "7", null, Number.NaN])
+    assert.throws(() => leave(wrong), code("bad_request"));
 });
 
 test("a phone without a position still has its status released", async () => {
@@ -507,12 +533,26 @@ test("a database from the first version is updated", () => {
   db.exec("ALTER TABLE checks DROP COLUMN waiting");
   service = createService({ store: openStore(db), now: () => clock });
   const old = newUser();
-  for (const column of ["location_token", "last_seen", "was_paired"])
+  for (const column of [
+    "location_token",
+    "last_seen",
+    "was_paired",
+    "status_revision",
+  ])
     db.exec(`ALTER TABLE users DROP COLUMN ${column}`);
   const store = openStore(db);
   assert.deepEqual(
-    { ...store.get("SELECT location_token, last_seen, was_paired FROM users") },
-    { location_token: null, last_seen: null, was_paired: 1 },
+    {
+      ...store.get(
+        "SELECT location_token, last_seen, was_paired, status_revision FROM users",
+      ),
+    },
+    {
+      location_token: null,
+      last_seen: null,
+      was_paired: 1,
+      status_revision: 0,
+    },
   );
   clock += NEVER_PAIRED_TTL * 2;
   service.cleanUp();

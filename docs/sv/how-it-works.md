@@ -19,7 +19,7 @@ Före den första frågan visar båda telefonerna en kod som görs av deras geme
 1. Servern räknar frågan och skickar en notis till partnerns telefon.
 2. Om appen får svara automatiskt, och notiser är på, vaknar den, tillämpar ägarens regler och skickar ett krypterat svar.
 3. En app som har svepts bort vaknar inte. Om platsåtkomst är **Alltid** startar Apple i stället ett litet tillägg till appen, som
-   svarar enligt samma regler. Servern ber om det först när Apple har tagit emot notisen, så ingen fråga är tyst. Det första svaret gäller.
+   svarar enligt samma regler. Servern ber om det först när Apple har tagit emot notisen om frågan. Det första svaret gäller.
 4. Efter 20 sekunder utan svar lämnar servern ut den _lagrade statusen_, om det finns en. Telefonen lämnar den där,
    krypterad, när en resväg eller egen tid börjar. Den lämnas bara ut vid en fråga, till den som frågade, och bara om Apple tog emot notisen.
 5. Annars är frågan öppen i 15 minuter.
@@ -67,7 +67,8 @@ Kvadraten är aldrig mindre än vad telefonen vet. När positionen är osäker a
 
 Den som slutar dela, raderar kontot eller stänger av automatiska svar åtlyds först av telefonen, även utan uppkoppling. Inställningarna
 läses igen när positionen är hittad, precis innan ett svar skickas. Servern får veta det så snart den går att nå. När en telefon säger att
-ägaren svarar för hand raderar servern den lagrade statusen och använder den inte för den frågan.
+ägaren svarar för hand raderar servern den lagrade statusen och använder den inte för den frågan. Telefonen numrerar
+det den säger om sin status, så en äldre status som kommer fram sent avvisas.
 
 ## Kända begränsningar
 
@@ -75,7 +76,10 @@ läses igen när positionen är hittad, precis innan ett svar skickas. Servern f
 - En app som har svepts bort kan bara svara om platsåtkomst är **Alltid**. iOS kan fördröja de andra, och begränsar hur ofta tillägget startas.
 - iOS följer högst 20 områden per app. Bara resvägarnas ändar och stationer använder dem.
 - Om egen tid börjar utan uppkoppling kan ett tidigare ”På väg” visas tills telefonen är uppkopplad.
-- Att Apple tar emot en notis bevisar inte att någon såg den. Om någon stänger av notiser medan en status är lagrad
+- Servern skickar en notis för varje fråga, och lämnar inte ut något av sig själv förrän Apple har tagit emot den. Det bevisar inte att
+  telefonen visade den, eller att någon såg den. En telefon utan uppkoppling får den senare: Apple sparar den i upp till 30 dagar, men bara en
+  för varje app, så efter flera frågor kanske bara den senaste. Historiken har alla, i 30 dagar eller tills någon av er slutar dela.
+- Om någon stänger av notiser medan en status är lagrad
   kan den lämnas ut tills den går ut eller appen körs nästa gång.
 - Telefonen bestämmer vad den svarar. Den som ändrar appen kan skicka vad som helst. Orimliga värden visas inte.
 - Den som har din upplåsta telefon kan ändra vad du delar.

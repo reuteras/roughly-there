@@ -19,7 +19,7 @@ Before the first check, both phones show a code made from their shared key, and 
 1. The server counts the check and notifies the partner's phone.
 2. If the app may answer automatically, and notifications are on, it wakes up, applies the owner's rules and sends an encrypted answer.
 3. An app that was swiped away doesn't wake up. If location is set to **Always**, Apple starts a small extension of the app instead, which
-   answers by the same rules. The server asks for that only when Apple has accepted the notification, so no check is silent. The first answer counts.
+   answers by the same rules. The server asks for that only when Apple has accepted the notification about the check. The first answer counts.
 4. After 20 seconds without an answer, the server hands over the _stored status_, if there is one. The phone leaves it,
    encrypted, when a route or private time starts. It is released only by a check, to the one who asked, and only if Apple accepted the notification.
 5. Otherwise the check stays open for 15 minutes.
@@ -66,7 +66,8 @@ The square is never smaller than what the phone knows. When the position is unce
 
 Whoever stops sharing, deletes the account or turns off automatic answers is obeyed by the phone first, also without a connection. The
 settings are read again after the position is found, just before an answer is sent. The server is told as soon as it can be reached. When a phone
-says that its owner answers by hand, the server deletes the stored status and doesn't use it for that check.
+says that its owner answers by hand, the server deletes the stored status and doesn't use it for that check. The phone numbers
+what it says about its status, so an older status that arrives late is refused.
 
 ## Known limits
 
@@ -74,7 +75,10 @@ says that its owner answers by hand, the server deletes the stored status and do
 - An app that was swiped away can only answer if location is set to **Always**. iOS may delay the others, and limits how often it starts the extension.
 - iOS follows at most 20 areas per app. Only the ends and stations of routes use them.
 - If private time starts without a connection, an earlier "On route" can be shown until the phone is online.
-- Apple accepting a notification does not prove that it was seen. If someone turns notifications off while a status is stored,
+- The server sends a notification for every check, and hands over nothing by itself until Apple has accepted it. That does not prove that the
+  phone showed it, or that anyone saw it. A phone without a connection gets it later: Apple keeps it for up to 30 days, but only one
+  for each app, so after several checks perhaps only the latest. The history has them all, for 30 days or until one of you stops sharing.
+- If someone turns notifications off while a status is stored,
   it can be released until it expires or the app next runs.
 - The phone decides what it answers. Someone who changes the app can send anything. Values that make no sense are not shown.
 - Anyone with your unlocked phone can change what you share.
