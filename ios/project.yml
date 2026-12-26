@@ -106,7 +106,24 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: "YES"
         PRODUCT_BUNDLE_IDENTIFIER: net.reuteras.roughlythere.hingetests
+  # Apple's accessibility audit of each screen, for accessibility.yml. Not part of the app.
+  AccessibilityTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AccessibilityTests]
+    dependencies:
+      - target: RoughlyThere
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        PRODUCT_BUNDLE_IDENTIFIER: net.reuteras.roughlythere.accessibilitytests
 schemes:
+  AccessibilityTests:
+    build:
+      targets:
+        AccessibilityTests: all
+    test:
+      targets: [AccessibilityTests]
   HingeTests:
     build:
       targets:

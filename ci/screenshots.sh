@@ -5,6 +5,7 @@
 #   ci/screenshots.sh take <language> [<screen>...]  takes screenshots (default: all) to screenshots/<language>/
 #   ci/screenshots.sh check <language>               fails if a screenshot is missing or blank
 #   ci/screenshots.sh pose                           opens or closes the iPhone Duo
+#   ci/screenshots.sh device                         prints the simulator's ID
 #   ci/screenshots.sh stop                           shuts the simulator down
 #   ci/screenshots.sh store                          copies the App Store's to ios/fastlane/screenshots/
 #
@@ -230,6 +231,7 @@ main() {
     check) check "$@" ;;
     pose) pose ;;
     stop) stop ;;
+    device) echo "$device" ;;
     store) store ;;
     *)
         echo "Unknown command: $command" >&2

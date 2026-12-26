@@ -1,0 +1,59 @@
+---
+name: Accessibility
+# Apple's accessibility audit of each screen, in a simulator. A workflow of its own, and not a required check:
+# simulators on GitHub's runners are slow and sometimes hang, and that should not hold up a merge.
+on:
+  pull_request:
+    paths:
+      - ios/**
+      - core/Sources/**
+      - ci/screenshots.sh
+      - .github/workflows/accessibility.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: accessibility-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    # Not xcode-27, for the same reason as in screenshots.yml.
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the app and the tests
+        run: |
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+          xcodebuild build-for-testing -project RoughlyThere.xcodeproj -scheme AccessibilityTests \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO -quiet
+      # As in screenshots.yml.
+      - name: Turn off diagnosticd
+        continue-on-error: true
+        run: sudo launchctl unload -w /System/Library/LaunchDaemons/com.apple.diagnosticd.plist
+      - name: Start the simulator
+        timeout-minutes: 25
+        run: ci/screenshots.sh start "$RUNNER_TEMP"/build/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+      - name: Audit each screen
+        timeout-minutes: 25
+        run: |
+          device=$(ci/screenshots.sh device)
+          xcodebuild test-without-building -xctestrun "$(ls "$RUNNER_TEMP"/build/Build/Products/*.xctestrun)" \
+            -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/audit.xcresult"
+      - name: Upload the result, with pictures
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: accessibility
+          path: |
+            ${{ runner.temp }}/audit.xcresult
+            screenshots/log
+          retention-days: 7
