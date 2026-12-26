@@ -115,6 +115,10 @@ Behövs inte för TestFlight.
 - **Skärmbilder:** finns i [`screenshots`](https://github.com/reuteras/roughly-there/tree/main/ios/fastlane/screenshots) och skickas av `fastlane screenshots`. `just screenshots` tar
   nya på en Mac, från en Pro Max-simulator. [Apple kräver](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/) bilder från en stor iPhone, till exempel 1320 × 2868 pixlar, och
   förminskar dem för de andra. Bilder från en vanlig iPhone eller en Pro räcker inte. De får inte ha genomskinlighet.
+- **Skärmbilder för iPhone Duo:** krävs från april 2027 för appar som är byggda med SDK:n för iOS 27.1 eller senare. `just screenshots` tar
+  dem också, med Xcode 27.1 eller senare och en simulator för iPhone Duo: 2853 × 2007 pixlar från den inre skärmen och 1398 × 2034
+  från den yttre. Apple skriver inte om det räcker med en av skärmarna, så det finns bilder från båda, högst tio tillsammans. Sidan i
+  App Store visar då att appen är gjord för iPhone Duo.
 - **Nyheter:** skriv dem i `release_notes.txt` på båda språken för varje version efter den första. Den första har inga.
 - **Tillgänglighet:** välj bort Kina (fastlandet). Appar där behöver ett kinesiskt ICP-registreringsnummer, och App Store
   Connect frågar efter fler formulär, som en säkerhetsbedömning.

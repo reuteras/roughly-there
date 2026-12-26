@@ -81,7 +81,8 @@ pre-commit run --all-files
   change to it breaks the signature. Only Peter can sign it again: see **The site** in `README.md`.
 - `release_notes.txt` in `ios/fastlane/metadata/en-US` and `sv`, What's New in the App Store, for every version after the
   first. Empty until then.
-- `ios/fastlane/screenshots/`, with `just screenshots`, when the app's screens change.
+- `ios/fastlane/screenshots/`, with `just screenshots`, when the app's screens change. On the iPhone Duo, never turn a display on
+  or off with `simctl io screenConfig power`: SpringBoard crashes. `ios/HingeTests` opens and closes it.
 - The Xcode version in `.github/workflows/ci.yml` (`DEVELOPER_DIR`), when the Mac moves to a newer Xcode.
 - `xcodegen` is installed from Homebrew in CI, not pinned. How to pin it is still open in dev-docs. The same
   goes for `fastlane`, which is only used on the Mac.
