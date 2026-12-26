@@ -20,19 +20,12 @@ final class AccessibilityTests: XCTestCase {
         continueAfterFailure = true
         // Swedish too, since longer words are cut off sooner.
         for language in ["en", "sv"] {
-            // For a person to look at: the audit can't tell whether a screen works with the largest text.
-            let large = open(screen, in: language, textSize: "AccessibilityXXXL")
-            for page in 2...5 {
-                // In the margin, since a map would move instead.
-                let start = large.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
-                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -500)))
-                attach(large, name: "\(screen)-\(language)-large-\(page)")
-            }
             let app = open(screen, in: language, textSize: "L")
+            // Later than the first text. An audit of a screen that is still changing may not say which element
+            // an issue is about.
+            XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) has no button")
             let bars = [app.navigationBars.firstMatch, app.tabBars.firstMatch].filter(\.exists).map(\.frame)
             let hasMap = app.maps.firstMatch.exists
-            // Every kind, also those that isApples ignores: without .textClipped, the audit didn't say which element
-            // an issue was about.
             try app.performAccessibilityAudit { issue in
                 if self.isApples(issue, bars: bars, hasMap: hasMap) { return true }
                 let element = issue.element.map { "type \($0.elementType.rawValue), \"\($0.label)\", \($0.frame)" }
@@ -44,28 +37,6 @@ final class AccessibilityTests: XCTestCase {
                 return true
             }
         }
-    }
-
-    /// Starts the app on a screen, and attaches a picture of it.
-    @discardableResult
-    private func open(_ screen: String, in language: String, textSize: String) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchEnvironment["DEMO"] = screen
-        app.launchArguments = [
-            "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_SE",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"
-        ]
-        app.launch()
-        XCTAssert(app.staticTexts.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) did not appear")
-        attach(app, name: "\(screen)-\(language)-\(textSize)")
-        return app
-    }
-
-    private func attach(_ app: XCUIApplication, name: String) {
-        let picture = XCTAttachment(screenshot: app.screenshot(), quality: .medium)
-        picture.name = name
-        picture.lifetime = .keepAlways
-        add(picture)
     }
 
     /// What the app can't change, or what is not a problem.
@@ -94,5 +65,57 @@ final class AccessibilityTests: XCTestCase {
         default:
             return false
         }
+    }
+}
+
+/// Pictures of whole screens with the largest text, for a person to look at: the audit can't tell whether they work.
+/// Apart from the audit, which didn't say which element an issue was about when it ran after the scrolling.
+@MainActor
+final class LargeTextPictures: XCTestCase {
+    func testPairing() { scroll("pairing") }
+    func testApprove() { scroll("approve") }
+    func testSetup() { scroll("setup") }
+    func testHome() { scroll("home") }
+    func testPrivateTime() { scroll("private") }
+    func testSharing() { scroll("sharing") }
+    func testPlace() { scroll("place") }
+    func testRoute() { scroll("route") }
+    func testHistory() { scroll("history") }
+    func testSettings() { scroll("settings") }
+
+    private func scroll(_ screen: String) {
+        for language in ["en", "sv"] {
+            let app = open(screen, in: language, textSize: "AccessibilityXXXL")
+            for page in 2...5 {
+                // In the margin, since a map would move instead.
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -500)))
+                attach(app, name: "\(screen)-\(language)-large-\(page)")
+            }
+        }
+    }
+}
+
+@MainActor
+private extension XCTestCase {
+    /// Starts the app on a screen, and attaches a picture of it.
+    func open(_ screen: String, in language: String, textSize: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["DEMO"] = screen
+        app.launchArguments = [
+            "-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_SE",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"
+        ]
+        app.launch()
+        XCTAssert(app.staticTexts.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) did not appear")
+        attach(app, name: "\(screen)-\(language)-\(textSize)")
+        return app
+    }
+
+    func attach(_ app: XCUIApplication, name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot(), quality: .medium)
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
     }
 }
