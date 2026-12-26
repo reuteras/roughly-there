@@ -28,13 +28,7 @@ struct SharingView: View {
                 }
 
                 Section {
-                    AnswerMap(content: outside.content)
-                    Picker("Detail", selection: Binding(
-                        get: { model.settings.precision },
-                        set: { new in model.update { $0.precision = new } }
-                    )) {
-                        ForEach(Precision.allCases, id: \.self) { Text($0.title) }
-                    }
+                    DetailChoice(fix: fix)
                     if now.content != outside.content {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Right now \(model.partnerName) would see").font(.footnote).foregroundStyle(.secondary)
@@ -44,7 +38,7 @@ struct SharingView: View {
                 } header: {
                     Text("Outside your places")
                 } footer: {
-                    Text("This is your choice alone. \(model.partnerName) chooses separately.")
+                    Text("This is your choice alone. \(model.partnerNameFirst) chooses separately.")
                 }
 
                 Section {
@@ -98,12 +92,12 @@ struct SharingView: View {
                         get: { model.settings.answersAutomatically },
                         set: { new in
                             model.update { $0.answersAutomatically = new }
-                            if new { model.location.askPermission(always: true) }
+                            if new, !model.askOnceForAlways() { model.location.askPermission(always: false) }
                         }
                     ))
                     if model.settings.answersAutomatically || !model.settings.routes.isEmpty,
                         model.authorization == .authorizedWhenInUse, !AppDelegate.isDemo {
-                        Button("Set location to \"Always\"") { model.location.askPermission(always: true) }
+                        ActionButton("Set location to \"Always\"") { await model.askForAlways(); return true }
                     }
                 } footer: {
                     Text("""
@@ -129,12 +123,7 @@ struct SharingView: View {
         }
     }
 
-    /// What the detail alone shows, outside places and private time.
-    private var outside: Answer {
-        var settings = SharingSettings()
-        settings.precision = model.settings.precision
-        return AnswerBuilder.answer(settings: settings, fix: fix, departure: nil, now: Date())
-    }
+    private var outside: Answer { DetailChoice.answer(for: model.settings.precision, fix: fix) }
 
     /// Exactly what the partner would get, places, routes and private time included.
     private var now: Answer {

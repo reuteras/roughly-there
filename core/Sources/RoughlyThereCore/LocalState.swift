@@ -8,6 +8,10 @@ public struct LocalState: Codable, Hashable, Sendable {
     public var pair: PairState?
     /// Set when the owner has chosen to leave, until the server knows. Nothing is shared meanwhile.
     public var ending: Ending?
+    /// Whether the owner has been through the setup for this partner. Nil before that.
+    public var isSetUp: Bool?
+    /// Whether iOS has been told to ask about "Always", which it only does once. Nil before that.
+    public var hasAskedForAlways: Bool?
 
     public enum Ending: String, Codable, Sendable { case unpair, deleteAccount }
 

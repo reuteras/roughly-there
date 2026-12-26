@@ -32,6 +32,7 @@ struct Demo {
             return
         }
         state.partnerName = "Anna"
+        state.isSetUp = AppDelegate.demo != "setup"
         state.settings.places = [work, home, gym]
         state.settings.routes = [Route(from: home.id, to: work.id, stations: [
             Station(name: "Slussen", center: Point(latitude: 59.3195, longitude: 18.0722))], usualMinutes: 35)]

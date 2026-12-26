@@ -17,7 +17,7 @@
 set -euo pipefail
 
 bundle=net.reuteras.roughlythere
-screens="pairing approve home private sharing place route history settings"
+screens="pairing approve setup home private sharing place route history settings"
 # Those for the App Store, in the order they are shown there.
 store_screens="home sharing private place route history"
 # On the inner display. Apple takes ten pictures for the iPhone Duo, with both displays together.

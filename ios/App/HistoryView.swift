@@ -45,7 +45,7 @@ private struct CheckHeader: View {
 
     private var who: some View {
         Label(check.direction == .incoming
-                ? "\(model.partnerName) checked you" : "You checked \(model.partnerName)",
+                ? "\(model.partnerNameFirst) checked you" : "You checked \(model.partnerName)",
             systemImage: check.direction == .incoming ? "arrow.down.left" : "arrow.up.right")
     }
     private var time: some View {

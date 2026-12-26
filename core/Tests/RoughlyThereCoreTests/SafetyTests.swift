@@ -158,6 +158,26 @@ final class SafetyTests: XCTestCase {
             [.byHand, .byHand, .noPosition])
     }
 
+    func testTheOwnerIsToldWhatThePartnerGets() {
+        typealias Access = SharingReach.LocationAccess
+        func reach(_ location: Access, told: Bool = true, _ change: (inout SharingSettings) -> Void = { _ in })
+            -> SharingReach {
+            var settings = SharingSettings()
+            change(&settings)
+            return SharingReach(location: location, canNotify: told, settings: settings)
+        }
+        XCTAssertEqual(reach(.always), .automatic)
+        XCTAssertEqual(reach(.whileUsing), .whileOpen)
+        XCTAssertEqual(reach(.always, told: false), .byHand)
+        XCTAssertEqual(reach(.always) { $0.answersAutomatically = false }, .byHand)
+        XCTAssertEqual(reach(.off, told: false), .noLocation, "says the most important thing")
+        XCTAssertEqual(reach(.always) { $0 = .closed }, .nothing)
+        XCTAssertEqual(reach(.always) {
+            $0.precision = .nothing
+            $0.places = [Place(label: "Home", center: here, radius: 100)]
+        }, .automatic, "a place is still shared by its name")
+    }
+
     func testTheHistoryStaysOpenWhenItIsRefreshed() {
         func page(_ ids: ClosedRange<Int>, more: Bool?) -> CheckPage {
             CheckPage(checks: ids.reversed().map {
