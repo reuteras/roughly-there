@@ -47,6 +47,7 @@ test("Apple gets a valid token and a message without private details", async () 
   );
   assert.equal(seen[0].url, "https://api.sandbox.push.apple.com/3/device/beef");
   assert.equal(seen[0].headers["apns-topic"], "net.reuteras.roughlythere");
+  assert.equal(seen[0].headers["apns-push-type"], "alert");
   const [head, claims, signature] = seen[0].headers.authorization
     .slice("bearer ".length)
     .split(".");
@@ -63,6 +64,23 @@ test("Apple gets a valid token and a message without private details", async () 
     [body.checkId, body.aps.category, body.aps["content-available"]],
     ["c1", "CHECK", 1],
   );
+});
+
+test("a location push has its own type and topic, and says nothing", async () => {
+  const { create, seen } = setUp(() => [200]);
+  await create().push({
+    token: "beef",
+    env: "sandbox",
+    kind: "locate",
+    checkId: "c1",
+  });
+  const { headers, body } = seen[0];
+  assert.equal(headers["apns-push-type"], "location");
+  assert.equal(
+    headers["apns-topic"],
+    "net.reuteras.roughlythere.location-query",
+  );
+  assert.deepEqual(JSON.parse(body), { aps: {}, checkId: "c1" });
 });
 
 test("the phone has every notification in both languages", async () => {

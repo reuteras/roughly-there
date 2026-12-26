@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   daily_max INTEGER NOT NULL DEFAULT 3,
   apns_token TEXT,
   apns_env TEXT,
+  location_token TEXT,
   status TEXT,
   status_expires_at INTEGER,
   created_at INTEGER NOT NULL
@@ -46,6 +47,7 @@ const ADDED = [
   ["pairs", "approved", "INTEGER NOT NULL DEFAULT 0"],
   ["checks", "notified", "INTEGER NOT NULL DEFAULT 0"],
   ["checks", "waiting", "TEXT"],
+  ["users", "location_token", "TEXT"],
 ];
 
 /** Creates or updates the tables. Safe to run at every start. */
