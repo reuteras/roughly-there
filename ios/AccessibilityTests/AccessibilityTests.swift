@@ -1,8 +1,8 @@
 import XCTest
 
 /// Apple's accessibility audit of each screen, with the sample content that the screenshots use: labels, contrast,
-/// text that is cut off or doesn't grow, and small buttons. It sees only what is on the screen, without scrolling.
-/// It doesn't replace trying the app with VoiceOver.
+/// text that doesn't grow, and small buttons. It sees only what is on the screen, without scrolling.
+/// It doesn't replace trying the app with VoiceOver, or looking at the pictures with the largest text.
 @MainActor
 final class AccessibilityTests: XCTestCase {
     func testPairing() throws { try audit("pairing") }
@@ -21,11 +21,18 @@ final class AccessibilityTests: XCTestCase {
         // Swedish too, since longer words are cut off sooner.
         for language in ["en", "sv"] {
             // For a person to look at: the audit can't tell whether a screen works with the largest text.
-            open(screen, in: language, textSize: "AccessibilityXXXL")
+            let large = open(screen, in: language, textSize: "AccessibilityXXXL")
+            for page in 2...5 {
+                // In the margin, since a map would move instead.
+                let start = large.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -500)))
+                attach(large, name: "\(screen)-\(language)-large-\(page)")
+            }
             let app = open(screen, in: language, textSize: "L")
             let bars = [app.navigationBars.firstMatch, app.tabBars.firstMatch].filter(\.exists).map(\.frame)
             let hasMap = app.maps.firstMatch.exists
-            try app.performAccessibilityAudit { issue in
+            // Not .textClipped: it reports rows that wrap as they should. The pictures show whether text is cut off.
+            try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.textClipped)) { issue in
                 if self.isApples(issue, bars: bars, hasMap: hasMap) { return true }
                 let element = issue.element.map { "type \($0.elementType.rawValue), \"\($0.label)\", \($0.frame)" }
                 XCTFail("""
@@ -48,12 +55,16 @@ final class AccessibilityTests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"
         ]
         app.launch()
-        XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) did not appear")
-        let picture = XCTAttachment(screenshot: app.screenshot())
-        picture.name = "\(screen)-\(language)-\(textSize)"
+        XCTAssert(app.staticTexts.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) did not appear")
+        attach(app, name: "\(screen)-\(language)-\(textSize)")
+        return app
+    }
+
+    private func attach(_ app: XCUIApplication, name: String) {
+        let picture = XCTAttachment(screenshot: app.screenshot(), quality: .medium)
+        picture.name = name
         picture.lifetime = .keepAlways
         add(picture)
-        return app
     }
 
     /// What the app can't change, or what is not a problem.
@@ -72,9 +83,10 @@ final class AccessibilityTests: XCTestCase {
         case .elementDetection:
             // The names on the map.
             return hasMap && issue.element == nil
-        case .textClipped:
-            // One line, which scrolls sideways.
-            return issue.element?.elementType == .textField
+        case .dynamicType:
+            // iOS limits how much the buttons in a bar grow, and text that is pushed off the screen by larger text
+            // is reported too. Text of a fixed size is "unsupported", not "partially".
+            return issue.compactDescription.contains("partially unsupported")
         default:
             return false
         }
