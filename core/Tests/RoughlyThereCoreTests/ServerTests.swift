@@ -16,11 +16,6 @@ final class ServerTests: XCTestCase {
         anna.token = annaAccount.token
         bo.token = boAccount.token
 
-        for location in [LocationPushAddress.token(String(repeating: "cd", count: 32)), .notAllowed, .unknown] {
-            try await bo.setDevice(apnsToken: String(repeating: "ab", count: 32), environment: "sandbox",
-                location: location)
-        }
-
         let unpaired = try await anna.pair()
         XCTAssertFalse(unpaired.paired)
         let stockholm = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
@@ -60,9 +55,17 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(log.first?.direction, .incoming)
         XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
 
+        try await setDevice(bo)
         try await assertNoChecksLeft(anna)
         try await bo.unpair()
         try await anna.deleteAccount()
+    }
+
+    private func setDevice(_ api: API) async throws {
+        for location in [LocationPushAddress.token(String(repeating: "cd", count: 32)), .notAllowed, .unknown] {
+            try await api.setDevice(apnsToken: String(repeating: "ab", count: 32), environment: "sandbox",
+                location: location)
+        }
     }
 
     private func assertNoChecksLeft(_ api: API) async throws {

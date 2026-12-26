@@ -23,8 +23,9 @@ final class AppModel {
     var incomingInvite = ""
 
     @ObservationIgnored let location = LocationService()
-    @ObservationIgnored private var deviceToken: String?
-    @ObservationIgnored private var locationPush = LocationPushAddress.unknown
+    // Apple's addresses for this phone. Set only in AppModel+Push.swift.
+    @ObservationIgnored var deviceToken: String?
+    @ObservationIgnored var locationPush = LocationPushAddress.unknown
     @ObservationIgnored private var answering: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
@@ -37,12 +38,7 @@ final class AppModel {
             self?.updateWatchedRegions()
             self?.location.updateLocationPush()
         }
-        // Follows the permission, so that the server only starts the extension when it can work.
-        location.onLocationPush = { [weak self] address in
-            guard let self, address != locationPush else { return }
-            locationPush = address
-            Task { await self.sendDeviceToken() }
-        }
+        location.onLocationPush = { [weak self] address in self?.received(locationPush: address) }
         location.onEvent = { [weak self] event in self?.handle(event) }
         updateWatchedRegions()
     }
@@ -312,23 +308,6 @@ final class AppModel {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         _ = await canNotify()
         UIApplication.shared.registerForRemoteNotifications()
-    }
-
-    func received(deviceToken: Data) async {
-        self.deviceToken = deviceToken.hex
-        await sendDeviceToken()
-    }
-
-    func sendDeviceToken() async {
-        guard let deviceToken, identity != nil else { return }
-        let environment = API.pushEnvironment
-        do {
-            try await api.setDevice(apnsToken: deviceToken, environment: environment, location: locationPush)
-            Log.push.info("Device token sent to the server (\(environment, privacy: .public))")
-        } catch {
-            // Without it the server can't wake this phone. Sent again at the next launch.
-            Log.push.error("Device token not sent: \(error.localizedDescription, privacy: .public)")
-        }
     }
 }
 
