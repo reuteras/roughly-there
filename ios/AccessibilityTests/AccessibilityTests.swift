@@ -31,8 +31,9 @@ final class AccessibilityTests: XCTestCase {
             let app = open(screen, in: language, textSize: "L")
             let bars = [app.navigationBars.firstMatch, app.tabBars.firstMatch].filter(\.exists).map(\.frame)
             let hasMap = app.maps.firstMatch.exists
-            // Not .textClipped: it reports rows that wrap as they should. The pictures show whether text is cut off.
-            try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.textClipped)) { issue in
+            // Every kind, also those that isApples ignores: without .textClipped, the audit didn't say which element
+            // an issue was about.
+            try app.performAccessibilityAudit { issue in
                 if self.isApples(issue, bars: bars, hasMap: hasMap) { return true }
                 let element = issue.element.map { "type \($0.elementType.rawValue), \"\($0.label)\", \($0.frame)" }
                 XCTFail("""
@@ -83,6 +84,9 @@ final class AccessibilityTests: XCTestCase {
         case .elementDetection:
             // The names on the map.
             return hasMap && issue.element == nil
+        case .textClipped:
+            // Reported for rows that wrap as they should. The pictures show whether text is cut off.
+            return true
         case .dynamicType:
             // iOS limits how much the buttons in a bar grow, and text that is pushed off the screen by larger text
             // is reported too. Text of a fixed size is "unsupported", not "partially".
