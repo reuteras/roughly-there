@@ -124,6 +124,8 @@ schemes:
         AccessibilityTests: all
     test:
       targets: [AccessibilityTests]
+      # No films of the screen, which made the result 200 MB. The tests attach pictures themselves.
+      captureScreenshotsAutomatically: false
   HingeTests:
     build:
       targets:

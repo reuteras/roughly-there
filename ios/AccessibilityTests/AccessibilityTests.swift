@@ -20,27 +20,61 @@ final class AccessibilityTests: XCTestCase {
         continueAfterFailure = true
         // Swedish too, since longer words are cut off sooner.
         for language in ["en", "sv"] {
-            let app = XCUIApplication()
-            app.launchEnvironment["DEMO"] = screen
-            app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_SE"]
-            app.launch()
-            guard app.buttons.firstMatch.waitForExistence(timeout: 60) else {
-                XCTFail("\(screen) in \(language) did not appear")
-                continue
-            }
-            let picture = XCTAttachment(screenshot: app.screenshot())
-            picture.name = "\(screen)-\(language)"
-            add(picture)
+            // For a person to look at: the audit can't tell whether a screen works with the largest text.
+            open(screen, in: language, textSize: "AccessibilityXXXL")
+            let app = open(screen, in: language, textSize: "L")
+            let bars = [app.navigationBars.firstMatch, app.tabBars.firstMatch].filter(\.exists).map(\.frame)
+            let hasMap = app.maps.firstMatch.exists
             try app.performAccessibilityAudit { issue in
-                let element = issue.element
+                if self.isApples(issue, bars: bars, hasMap: hasMap) { return true }
+                let element = issue.element.map { "type \($0.elementType.rawValue), \"\($0.label)\", \($0.frame)" }
                 XCTFail("""
-                    \(screen) in \(language): \(issue.compactDescription) \
-                    [\(element.map { "type \($0.elementType.rawValue), \"\($0.label)\", \($0.frame)" } ?? "no element")] \
+                    \(screen) in \(language): \(issue.compactDescription) [\(element ?? "no element")] \
                     \(issue.detailedDescription)
                     """)
                 // Reported above, with more about where it is.
                 return true
             }
+        }
+    }
+
+    /// Starts the app on a screen, and attaches a picture of it.
+    @discardableResult
+    private func open(_ screen: String, in language: String, textSize: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["DEMO"] = screen
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", "\(language)_SE",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(textSize)"]
+        app.launch()
+        XCTAssert(app.buttons.firstMatch.waitForExistence(timeout: 60), "\(screen) in \(language) did not appear")
+        let picture = XCTAttachment(screenshot: app.screenshot())
+        picture.name = "\(screen)-\(language)-\(textSize)"
+        picture.lifetime = .keepAlways
+        add(picture)
+        return app
+    }
+
+    /// What the app can't change, or what is not a problem.
+    private func isApples(_ issue: XCUIAccessibilityAuditIssue, bars: [CGRect], hasMap: Bool) -> Bool {
+        switch issue.auditType {
+        case .contrast:
+            // iOS's own blue, red and gray, which the app uses everywhere. iOS makes them darker for those who
+            // turn on Increase Contrast.
+            if issue.compactDescription.contains("nearly passed") { return true }
+            // Text that is scrolled in under a bar fades out.
+            guard let frame = issue.element?.frame else { return false }
+            return bars.contains { $0.insetBy(dx: 0, dy: -20).intersects(frame) }
+        case .hitRegion:
+            // The link to the map's terms.
+            return issue.detailedDescription.contains("MKAttributionLabel")
+        case .elementDetection:
+            // The names on the map.
+            return hasMap && issue.element == nil
+        case .textClipped:
+            // One line, which scrolls sideways.
+            return issue.element?.elementType == .textField
+        default:
+            return false
         }
     }
 }
