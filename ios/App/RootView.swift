@@ -36,5 +36,12 @@ struct RootView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        .alert("Welcome back", isPresented: $model.isReinstalled) {
+            Button("OK") {}
+        } message: {
+            Text("""
+                Your sharing settings were removed with the app. Nothing is shared until you choose again under I share.
+                """)
+        }
     }
 }
