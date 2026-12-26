@@ -158,6 +158,20 @@ final class SafetyTests: XCTestCase {
             [.byHand, .byHand, .noPosition])
     }
 
+    func testTheHistoryStaysOpenWhenItIsRefreshed() {
+        func page(_ ids: ClosedRange<Int>, more: Bool?) -> CheckPage {
+            CheckPage(checks: ids.reversed().map {
+                Check(id: "\($0)", direction: .incoming, state: .expired, createdAt: now + Double($0))
+            }, more: more)
+        }
+        let all = page(4...6, more: true).followed(by: page(1...3, more: false))
+        XCTAssertEqual(all, page(1...6, more: false))
+        XCTAssertEqual(page(5...7, more: true).keeping(all), page(1...7, more: false), "one new check")
+        XCTAssertEqual(page(20...22, more: true).keeping(all), page(20...22, more: true), "too far apart to join")
+        XCTAssertEqual(page(1...2, more: false).keeping(all), page(1...2, more: false), "the server has no more")
+        XCTAssertEqual(page(1...2, more: nil).keeping(CheckPage()), page(1...2, more: nil), "an older server")
+    }
+
     func testAChangeOfMindWhileThePositionIsFoundCounts() async {
         actor Phone {
             var state = LocalState()

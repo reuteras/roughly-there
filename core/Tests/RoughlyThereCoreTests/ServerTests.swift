@@ -51,7 +51,11 @@ final class ServerTests: XCTestCase {
         _ = try await bo.answer(check.id, with: sealed)
         let seen = try await anna.check(check.id)
         XCTAssertEqual(seen.open(with: annaCipher, me: annaAccount.userId, partner: boAccount.userId), answer)
-        let log = try await bo.checks()
+        let page = try await bo.checks()
+        XCTAssertEqual(page.more, false)
+        let older = try await bo.checks(before: check.id)
+        XCTAssertEqual(older, CheckPage(more: false))
+        let log = page.checks
         XCTAssertEqual(log.first?.direction, .incoming)
         XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
 

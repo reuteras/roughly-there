@@ -22,6 +22,9 @@ struct HistoryView: View {
                         }
                     }
                 }
+                if model.hasOlderChecks {
+                    ActionButton("Show older checks") { await model.run { try await model.loadOlderChecks() } }
+                }
             } footer: {
                 Text("""
                 Both of you see the same list, with exactly what was shown. \

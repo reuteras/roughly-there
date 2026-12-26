@@ -14,6 +14,8 @@ final class AppModel {
     var state: LocalState
     var identity: Identity?
     var checks: [Check] = []
+    /// The server has more of the history than `checks`.
+    var hasOlderChecks = false
     private(set) var authorization: CLAuthorizationStatus = .notDetermined
     private(set) var notificationsAllowed = true
     var busy = false
@@ -127,7 +129,10 @@ final class AppModel {
         guard identity != nil else { return }
         do {
             try await loadPair()
-            if isPaired { checks = try await api.checks() }
+            if isPaired {
+                let newest = try await api.checks()
+                show(newest.keeping(CheckPage(checks: checks, more: hasOlderChecks)))
+            }
         } catch let error as APIError where error.error == "unauthorized" {
             Log.sync.error("The server no longer knows this account; forgetting it")
             forgetEverything()
@@ -159,6 +164,14 @@ final class AppModel {
         checks.insert(check, at: 0)
         try await loadPair()
     }
+
+    func loadOlderChecks() async throws {
+        guard let last = checks.last else { return }
+        let older = try await api.checks(before: last.id)
+        show(CheckPage(checks: checks).followed(by: older))
+    }
+
+    private func show(_ page: CheckPage) { (checks, hasOlderChecks) = (page.checks, page.more == true) }
 
     /// Follows an open check while someone is looking at it.
     func follow(_ id: String) async {

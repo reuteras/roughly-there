@@ -95,7 +95,7 @@ extension AppModel {
         state.pair = nil
         state.partnerName = ""
         save()
-        checks = []
+        (checks, hasOlderChecks) = ([], false)
         identity?.pairSecret = nil
         identity?.openInviteID = nil
         do { try identity?.save() } catch {
@@ -106,7 +106,7 @@ extension AppModel {
     func forgetEverything() {
         Identity.delete()
         identity = nil
-        checks = []
+        (checks, hasOlderChecks) = ([], false)
         state = LocalState()
         save()
         updateWatchedRegions()

@@ -22,7 +22,7 @@ async function readJson(request) {
 }
 
 function routes(service) {
-  // [method, pattern, handler(me, body, param)]
+  // [method, pattern, handler(me, body, param, query)]
   return [
     ["PUT", /^\/v1\/device$/, (me, body) => service.setDevice(me, body)],
     ["DELETE", /^\/v1\/me$/, (me) => service.deleteAccount(me)],
@@ -41,7 +41,12 @@ function routes(service) {
     ],
     ["PUT", /^\/v1\/pair\/limit$/, (me, body) => service.setDailyMax(me, body)],
     ["POST", /^\/v1\/checks$/, (me) => service.createCheck(me)],
-    ["GET", /^\/v1\/checks$/, (me) => ({ checks: service.listChecks(me) })],
+    [
+      "GET",
+      /^\/v1\/checks$/,
+      (me, _, __, query) =>
+        service.listChecks(me, { before: query.get("before") }),
+    ],
     [
       "GET",
       /^\/v1\/checks\/([\w-]+)$/,
@@ -102,6 +107,7 @@ export function createHandler(
     securityTxt,
     registrationsPerHour = 20,
     allRegistrationsPerHour = 300,
+    requestsPerMinute = 120,
   } = {},
 ) {
   const table = routes(service);
@@ -110,11 +116,13 @@ export function createHandler(
     allRegistrationsPerHour,
     60 * 60 * 1000,
   );
+  // The app asks at most every third second, while someone looks at an open check.
+  const limitAccount = limiter(requestsPerMinute, 60 * 1000);
   const limitPushCheck = limiter(10, 60 * 60 * 1000);
 
   async function handle(request) {
     const { method } = request;
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (method === "GET" && pathname === "/health")
       return { ok: true, push: Boolean(pushCheck) };
     if (method === "GET" && pathname === "/push-check") {
@@ -138,13 +146,13 @@ export function createHandler(
     const token = /^Bearer (\S+)$/.exec(
       request.headers.get("authorization") ?? "",
     )?.[1];
-    service.authenticate(token);
+    limitAccount(service.authenticate(token).id);
     const body = await readJson(request);
     // Read again after the wait, in which another request may have changed the account.
     const me = service.authenticate(token);
     for (const [routeMethod, pattern, handler] of table) {
       const match = routeMethod === method && pattern.exec(pathname);
-      if (match) return handler(me, body, match[1]);
+      if (match) return handler(me, body, match[1], searchParams);
     }
     throw new ApiError(404, "not_found", "No such endpoint");
   }

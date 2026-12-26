@@ -149,6 +149,7 @@
 "No answer" = "Inget svar";
 "Cannot be read on this phone" = "Kan inte läsas i den här telefonen";
 "Both of you see the same list, with exactly what was shown. Checks are removed after 30 days." = "Ni ser båda samma lista, med exakt det som visades. Frågor tas bort efter 30 dagar.";
+"Show older checks" = "Visa äldre frågor";
 "No checks yet" = "Inga frågor än";
 
 /* Settings */
