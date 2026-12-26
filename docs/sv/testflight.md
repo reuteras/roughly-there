@@ -143,9 +143,9 @@ Behövs inte för TestFlight.
 - **Tillgänglighet:** välj bort Kina (fastlandet). Appar där behöver ett kinesiskt ICP-registreringsnummer, och App Store
   Connect frågar efter fler formulär, som en säkerhetsbedömning.
 
-## Be om omedelbar väckning
+## Omedelbar väckning
 
-iOS väcker inte en app som har svepts bort. Apple har en särskild behörighet för platsdelning,
+iOS väcker inte en app som har svepts bort. Apple har en särskild funktion för platsdelning,
 [Location Push Service Extension](https://developer.apple.com/documentation/corelocation/creating-a-location-push-service-extension).
-Du måste ansöka om den hos Apple, och appen behöver mer arbete för att använda den. Det finns en text att utgå från på
-[den engelska sidan](../testflight.md#ask-for-instant-wake-ups).
+Den finns bland funktionerna för appens App ID i utvecklarkontot. Appen använder den inte än, eftersom det kräver
+[mer arbete](https://github.com/reuteras/roughly-there/issues/3).
