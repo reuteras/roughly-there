@@ -69,18 +69,30 @@ struct Identity: Codable {
 }
 
 extension LocalState {
-    static let url = URL.applicationSupportDirectory.appending(path: "state.json")
+    private static let fileName = "state.json"
+
+    /// In the folder that the app shares with its extension. Nil when the build has no such folder.
+    static let sharedURL: URL? = {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String,
+            let folder = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
+            Log.storage.error("No shared folder, so the extension can't answer checks")
+            return nil
+        }
+        return folder.appending(path: fileName)
+    }()
+
+    /// Where the app keeps the file. The first use moves it from where builds before the extension kept it, so
+    /// not before the phone has been unlocked. The extension uses `sharedURL`, since it must not move anything.
+    static let url: URL = {
+        let old = URL.applicationSupportDirectory.appending(path: fileName)
+        do { return try moved(from: old, to: sharedURL) } catch {
+            Log.storage.error("Settings not moved: \(error.localizedDescription, privacy: .public)")
+            return old
+        }
+    }()
 
     func save() {
-        do {
-            try FileManager.default.createDirectory(at: .applicationSupportDirectory, withIntermediateDirectories: true)
-            try JSONEncoder().encode(self).write(
-                to: Self.url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            var url = Self.url
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try url.setResourceValues(values)
-        } catch {
+        do { try write(to: Self.url) } catch {
             Log.storage.error("Settings not saved: \(error.localizedDescription, privacy: .public)")
         }
     }

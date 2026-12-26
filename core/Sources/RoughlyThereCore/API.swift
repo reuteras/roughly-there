@@ -95,6 +95,34 @@ public struct APIError: LocalizedError, Codable, Hashable, Sendable {
     public var errorDescription: String? { Texts.error(error) ?? message }
 }
 
+/// Apple's address for location pushes to this phone.
+public enum LocationPushAddress: Hashable, Sendable {
+    /// Not known now. The server keeps what it has.
+    case unknown
+    /// The owner doesn't allow them. The server removes what it has.
+    case notAllowed
+    case token(String)
+}
+
+struct Device: Encodable {
+    var apnsToken: String
+    var environment: String
+    var location: LocationPushAddress
+
+    private enum Key: CodingKey { case apnsToken, environment, locationToken }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: Key.self)
+        try container.encode(apnsToken, forKey: .apnsToken)
+        try container.encode(environment, forKey: .environment)
+        switch location {
+        case .unknown: break
+        case .notAllowed: try container.encodeNil(forKey: .locationToken)
+        case .token(let token): try container.encode(token, forKey: .locationToken)
+        }
+    }
+}
+
 public struct API: Sendable {
     public var baseURL: URL
     public var token: String?
@@ -143,8 +171,9 @@ public struct API: Sendable {
 
     public func deleteAccount() async throws { let _: Empty = try await call("DELETE", "v1/me") }
 
-    public func setDevice(apnsToken: String, environment: String) async throws {
-        let _: Empty = try await call("PUT", "v1/device", ["apnsToken": apnsToken, "environment": environment])
+    public func setDevice(apnsToken: String, environment: String, location: LocationPushAddress) async throws {
+        let device = Device(apnsToken: apnsToken, environment: environment, location: location)
+        let _: Empty = try await call("PUT", "v1/device", device)
     }
 
     public func createInvite(timeZone: TimeZone = .current) async throws -> InviteTicket {

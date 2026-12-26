@@ -147,5 +147,5 @@ Behövs inte för TestFlight.
 
 iOS väcker inte en app som har svepts bort. Apple har en särskild funktion för platsdelning,
 [Location Push Service Extension](https://developer.apple.com/documentation/corelocation/creating-a-location-push-service-extension).
-Den finns bland funktionerna för appens App ID i utvecklarkontot. Appen använder den inte än, eftersom det kräver
-[mer arbete](https://github.com/reuteras/roughly-there/issues/3).
+Den finns bland funktionerna för appens App ID i utvecklarkontot. Appen har ett sådant tillägg, `ios/LocationPush`, med ett eget
+App ID. De två delar en mapp, en appgrupp. Med automatisk signering lägger Xcode till allt det här i kontot.

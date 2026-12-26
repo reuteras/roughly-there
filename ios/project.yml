@@ -11,27 +11,32 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     # Lists the texts found, so that CI can check that they are translated.
     SWIFT_EMIT_LOC_STRINGS: "YES"
-    # Set these two for your own Apple developer account.
+    # Set these two for your own Apple developer account. The extension's ID and the shared folder follow the app's.
     DEVELOPMENT_TEAM: Z2QJJPYM6C
-    PRODUCT_BUNDLE_IDENTIFIER: net.reuteras.roughlythere
+    APP_BUNDLE_IDENTIFIER: net.reuteras.roughlythere
 targets:
   RoughlyThere:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     dependencies:
       - package: RoughlyThereCore
+      - target: LocationPush
     settings:
       base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     entitlements:
       path: Generated/RoughlyThere.entitlements
       properties:
         aps-environment: development
+        # Lets a check start the extension LocationPush.
+        com.apple.developer.location.push: true
+        com.apple.security.application-groups: [group.$(APP_BUNDLE_IDENTIFIER)]
         # Opens invite links in the app. The site must name the app: docs/.well-known/apple-app-site-association.
         com.apple.developer.associated-domains: ["applinks:roughlythere.app"]
     info:
@@ -50,8 +55,10 @@ targets:
         # For a server on your Mac, used from the simulator.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # The folder with the settings, which the extension reads. The same as in application-groups.
+        AppGroup: group.$(APP_BUNDLE_IDENTIFIER)
         # The address of the server, as in server/wrangler.jsonc.
-        ServerURL: https://api.roughlythere.app
+        ServerURL: &server https://api.roughlythere.app
         # The site with the invite, privacy and help pages. The same address as in associated-domains.
         SiteURL: https://roughlythere.app
         NSLocationWhenInUseUsageDescription: >-
@@ -60,6 +67,35 @@ targets:
         NSLocationAlwaysAndWhenInUseUsageDescription: >-
           With "Always", the app can answer your partner's checks while it is closed and notice when
           you leave for a route you added. You are told about every check, and can turn this off.
+  # Answers checks when the app is not running. iOS starts it for a location push.
+  LocationPush:
+    type: app-extension
+    platform: iOS
+    sources: [LocationPush, Shared]
+    dependencies:
+      - package: RoughlyThereCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).LocationPush
+        TARGETED_DEVICE_FAMILY: "1"
+    entitlements:
+      path: Generated/LocationPush.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_BUNDLE_IDENTIFIER)]
+        # The app's own keychain group, so that its keys can stay where they are.
+        keychain-access-groups: [$(AppIdentifierPrefix)$(APP_BUNDLE_IDENTIFIER)]
+    info:
+      path: Generated/LocationPush-Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleDisplayName: Roughly There
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroup: group.$(APP_BUNDLE_IDENTIFIER)
+        ServerURL: *server
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.location.push.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LocationPushService
   # Opens and closes a simulated iPhone Duo, for ci/screenshots.sh. Not part of the app.
   HingeTests:
     type: bundle.ui-testing

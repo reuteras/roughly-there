@@ -99,4 +99,72 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(LocalState.closed.settings.precision, .nothing)
         XCTAssertFalse(LocalState.closed.settings.answersAutomatically)
     }
+
+    func testSettingsAreKeptWhenTheirFileMoves() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (old, new) = (folder.appending(path: "old/state.json"), folder.appending(path: "new/state.json"))
+        XCTAssertEqual(try LocalState.moved(from: old, to: new), new, "nothing to move")
+        XCTAssertEqual(try LocalState.moved(from: old, to: nil), old, "nowhere to move it")
+
+        var state = LocalState()
+        state.settings.precision = .nothing
+        try state.write(to: old)
+        XCTAssertEqual(try LocalState.moved(from: old, to: new), new)
+        XCTAssertEqual(LocalState.read(from: new), .found(state))
+        XCTAssertEqual(LocalState.read(from: old), .missing)
+
+        // An old file that could not be removed must not come back.
+        try LocalState().write(to: old)
+        XCTAssertEqual(try LocalState.moved(from: old, to: new), new)
+        XCTAssertEqual(LocalState.read(from: new), .found(state))
+
+        // A failed move leaves the old one to use: here a file is in the way of the folder.
+        try state.write(to: old)
+        let blocked = old.appending(path: "state.json")
+        XCTAssertThrowsError(try LocalState.moved(from: old, to: blocked))
+        XCTAssertEqual(LocalState.read(from: old), .found(state))
+    }
+
+    func testAPhoneAnswersByItselfOnlyWhenItsOwnerIsTold() async {
+        var settings = SharingSettings()
+        let fix = Fix(point: here, accuracy: 10, date: Date())
+        func decide(_ settings: SharingSettings, told: Bool = true, fix: Fix? = nil) async -> AutomaticAnswer {
+            await .decide(settings: settings, departure: nil, canNotify: { told }, position: { fix })
+        }
+        guard case .send(let answer) = await decide(settings, fix: fix), case .area = answer.content else {
+            return XCTFail("The usual settings give an area")
+        }
+        let noPosition = await decide(settings)
+        XCTAssertEqual(noPosition, .leaveOpen(.noPosition))
+        let silent = await AutomaticAnswer.decide(settings: settings, departure: nil, canNotify: { false }, position: {
+            XCTFail("No reason to look for a position")
+            return nil
+        })
+        XCTAssertEqual(silent, .leaveOpen(.notTold))
+
+        settings.precision = .nothing
+        guard case .send(let nothing) = await decide(settings, fix: fix) else {
+            return XCTFail("Someone who shares no position still answers")
+        }
+        XCTAssertEqual(nothing.content, .unavailable)
+
+        settings.answersAutomatically = false
+        let byHand = await decide(settings, fix: fix)
+        XCTAssertEqual(byHand, .leaveOpen(.byHand))
+        XCTAssertEqual([AutomaticAnswer.Reason.byHand, .notTold, .noPosition].map(\.waiting),
+            [.byHand, .byHand, .noPosition])
+    }
+
+    func testTheServerIsToldWhenLocationPushesAreNoLongerAllowed() throws {
+        func fields(_ location: LocationPushAddress) throws -> String {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = .sortedKeys
+            let device = Device(apnsToken: "ab", environment: "sandbox", location: location)
+            return String(bytes: try encoder.encode(device), encoding: .utf8) ?? ""
+        }
+        XCTAssertEqual(try fields(.unknown), #"{"apnsToken":"ab","environment":"sandbox"}"#)
+        XCTAssertEqual(try fields(.notAllowed), #"{"apnsToken":"ab","environment":"sandbox","locationToken":null}"#)
+        XCTAssertEqual(try fields(.token("cd")), #"{"apnsToken":"ab","environment":"sandbox","locationToken":"cd"}"#)
+    }
 }

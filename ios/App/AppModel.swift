@@ -23,7 +23,9 @@ final class AppModel {
     var incomingInvite = ""
 
     @ObservationIgnored let location = LocationService()
-    @ObservationIgnored private var deviceToken: String?
+    // Apple's addresses for this phone. Set only in AppModel+Push.swift.
+    @ObservationIgnored var deviceToken: String?
+    @ObservationIgnored var locationPush = LocationPushAddress.unknown
     @ObservationIgnored private var answering: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
@@ -34,7 +36,9 @@ final class AppModel {
         location.onAuthorization = { [weak self] status in
             self?.authorization = status
             self?.updateWatchedRegions()
+            self?.location.updateLocationPush()
         }
+        location.onLocationPush = { [weak self] address in self?.received(locationPush: address) }
         location.onEvent = { [weak self] event in self?.handle(event) }
         updateWatchedRegions()
     }
@@ -170,19 +174,26 @@ final class AppModel {
     /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
     func respond(to id: String, confirmed: Bool) async throws {
         load()
-        guard confirmed || settings.answersAutomatically else {
-            return await leftOpen(id, .byHand, "automatic answers are off")
-        }
+        // Before `answering`, which would make a tap on Share do nothing while the partner is told.
+        guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand) }
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
-        // An answer that nobody here was told about would be a silent check.
-        if !confirmed, !(await canNotify()) { return await leftOpen(id, .byHand, "notifications are off") }
-        let answer = await preview()
-        // No position in the background: leave the check open, so that Share still works.
-        if !confirmed, answer.content == .unavailable, settings.precision != .nothing {
-            return await leftOpen(id, .noPosition, "no position")
+        let answer: Answer
+        if confirmed {
+            answer = await preview()
+        } else {
+            let decision = await AutomaticAnswer.decide(settings: settings, departure: state.departure,
+                canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
+            switch decision {
+            case .send(let automatic): answer = automatic
+            case .leaveOpen(let reason): return await leftOpen(id, reason)
+            }
         }
-        do { try await send(answer, to: id) } catch {
+        do { try await send(answer, to: id) } catch let error as APIError where error.error == "check_closed" {
+            // For an automatic answer, the extension was most likely first.
+            guard !confirmed else { throw error }
+            return Log.checks.info("Check \(id, privacy: .private) already had an answer")
+        } catch {
             Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
             throw error
         }
@@ -190,9 +201,9 @@ final class AppModel {
     }
 
     /// Tells the partner why there is no answer yet, so that they don't only see "Waiting".
-    private func leftOpen(_ id: String, _ waiting: Check.Waiting, _ reason: String) async {
-        Log.checks.notice("Check \(id, privacy: .private) left open: \(reason, privacy: .public)")
-        do { try await api.markWaiting(id, reason: waiting) } catch {
+    private func leftOpen(_ id: String, _ reason: AutomaticAnswer.Reason) async {
+        Log.checks.notice("Check \(id, privacy: .private) left open: \(reason.rawValue, privacy: .public)")
+        do { try await api.markWaiting(id, reason: reason.waiting) } catch {
             Log.checks.error("Could not say why: \(error.localizedDescription, privacy: .public)")
         }
     }
@@ -289,9 +300,7 @@ final class AppModel {
 
     /// Whether the owner would see that a check was made.
     private func canNotify() async -> Bool {
-        let options = await UNUserNotificationCenter.current().notificationSettings()
-        let places = [options.alertSetting, options.lockScreenSetting, options.notificationCenterSetting]
-        notificationsAllowed = options.authorizationStatus == .authorized && places.contains(.enabled)
+        notificationsAllowed = await UNUserNotificationCenter.current().showsChecks()
         return notificationsAllowed
     }
 
@@ -299,23 +308,6 @@ final class AppModel {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
         _ = await canNotify()
         UIApplication.shared.registerForRemoteNotifications()
-    }
-
-    func received(deviceToken: Data) async {
-        self.deviceToken = deviceToken.map { String(format: "%02x", $0) }.joined()
-        await sendDeviceToken()
-    }
-
-    func sendDeviceToken() async {
-        guard let deviceToken, identity != nil else { return }
-        let environment = API.pushEnvironment
-        do {
-            try await api.setDevice(apnsToken: deviceToken, environment: environment)
-            Log.push.info("Device token sent to the server (\(environment, privacy: .public))")
-        } catch {
-            // Without it the server can't wake this phone. Sent again at the next launch.
-            Log.push.error("Device token not sent: \(error.localizedDescription, privacy: .public)")
-        }
     }
 }
 
