@@ -19,5 +19,9 @@
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
 
+# Without a file ending, so Cloudflare can't tell. Apple reads it to open invites in the app.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
 /pgp-key.txt
   Content-Type: text/plain; charset=utf-8

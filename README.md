@@ -130,6 +130,9 @@ uv is in Cloudflare's build image. It installs the Python in `docs/.python-versi
 - Mail for `support@roughlythere.app` is at Fastmail: add the MX, SPF and DKIM records that Fastmail shows for the domain.
   If you run your own copy, put your own details in the privacy policy, the support page, `docs/.well-known/security.txt`,
   `docs/pgp-key.txt` and `SECURITY_TXT` in `server/wrangler.jsonc`.
+- `docs/.well-known/apple-app-site-association` lets iOS open invite links, such as `https://roughlythere.app/join#…`, in the app. It
+  names the app by team ID and bundle ID, and the app names the site in `ios/project.yml`. Apple's servers fetch the file, and phones get
+  Apple's copy when the app is installed or updated, so publish a change before testing it.
 - `security.txt` covers `roughlythere.app`, `www` and `api`, and expires on 1 December 2027. Move the date forward before then.
   `docs/pgp-key.txt` is a copy of the public key at <https://reuteras.com/pgp-key.txt>. If the key changes, replace both.
 

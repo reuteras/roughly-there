@@ -41,7 +41,7 @@ When a phone leaves a check open, it tells the server why: it had no position, o
 who asked sees that instead of only "Waiting for an answer". It belongs to the check, and is removed with it after 30 days.
 
 The phones agree on a key with X25519, mixed with a secret in the invite link. The server never gets
-that secret, so it cannot pretend to be your partner. All normal answers have the same length, so that size reveals nothing.
+that secret, so it cannot pretend to be your partner. Nor does the site, since browsers don't send the part of an address after `#`. All normal answers have the same length, so that size reveals nothing.
 
 The server does decide _when_ things happen. Whoever runs it could drop checks or ignore the daily limit.
 

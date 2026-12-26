@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["Z2QJJPYM6C.net.reuteras.roughlythere"],
+        "components": [
+          { "/": "/join", "#": "?*", "comment": "Invites in English" },
+          { "/": "/sv/join", "#": "?*", "comment": "Invites in Swedish" }
+        ]
+      }
+    ]
+  }
+}

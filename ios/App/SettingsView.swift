@@ -58,10 +58,6 @@ struct SettingsView: View {
 
 /// Pages on the site. Also shown before pairing, so that the policy can be read first. Apple requires it in the app.
 struct AboutSection: View {
-    private var site: String {
-        Bundle.main.preferredLocalizations.first == "sv" ? "https://roughlythere.app/sv/" : "https://roughlythere.app/"
-    }
-
     private var version: String {
         let value = { (key: String) in Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "?" }
         return "\(value("CFBundleShortVersionString")) (\(value("CFBundleVersion")))"
@@ -69,16 +65,10 @@ struct AboutSection: View {
 
     var body: some View {
         Section {
-            link("Privacy policy", icon: "lock.doc", page: "privacy")
-            link("Help", icon: "questionmark.circle", page: "support")
+            Link(destination: Site.page("privacy")) { Label("Privacy policy", systemImage: "lock.doc") }
+            Link(destination: Site.page("support")) { Label("Help", systemImage: "questionmark.circle") }
         } footer: {
             Text("Version \(version)")
-        }
-    }
-
-    @ViewBuilder private func link(_ title: LocalizedStringKey, icon: String, page: String) -> some View {
-        if let url = URL(string: site + page) {
-            Link(destination: url) { Label(title, systemImage: icon) }
         }
     }
 }

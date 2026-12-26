@@ -6,11 +6,22 @@ final class CryptoTests: XCTestCase {
     typealias Agreement = Curve25519.KeyAgreement
     let answer = Answer(content: .place(label: "Work"), madeAt: Date(timeIntervalSince1970: 1_766_400_000))
 
-    func testInviteSurvivesTheTrip() {
+    func testInviteSurvivesTheTrip() throws {
         let invite = Invite(inviteID: "abc_DEF-123", secret: Invite.newSecret())
-        XCTAssertEqual(Invite("  \(invite.url.absoluteString)\n"), invite)
-        let invalid = ["", "https://join/abcdefgh#AAAA", "roughlythere://join/abcdefgh",
-            "roughlythere://join/abcdefgh#AAAA"]
+        for site in ["https://roughlythere.app", "https://roughlythere.app/sv"] {
+            let url = invite.url(site: try XCTUnwrap(URL(string: site)))
+            XCTAssertEqual(Invite("  \(url.absoluteString)\n"), invite)
+            // The site must not see any of it, and only what is after "#" stays in the browser.
+            let sent = try XCTUnwrap(url.absoluteString.split(separator: "#").first)
+            XCTAssertEqual(String(sent), "\(site)/join")
+        }
+        let secret = String(repeating: "A", count: 43)
+        XCTAssertNotNil(Invite("https://roughlythere.app/join#abcdefgh.\(secret)"))
+        let invalid = ["", "https://roughlythere.app/join", "https://roughlythere.app/join#abcdefgh",
+            "https://roughlythere.app/join#abcdefgh.AAAA", "https://roughlythere.app/join#a/b/c/d/e.\(secret)",
+            "https://roughlythere.app/join#abcdefgh.\(secret).x", "https://roughlythere.app/guide#abcdefgh.\(secret)",
+            "http://roughlythere.app/join#abcdefgh.\(secret)",
+            "roughlythere://join#abcdefgh.\(secret)"]
         for bad in invalid {
             XCTAssertNil(Invite(bad), bad)
         }

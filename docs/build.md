@@ -99,11 +99,12 @@ This affects only the app when started from Xcode.
 Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/) first. Approval can take a couple of days.
 Then edit these in `ios/project.yml`:
 
-| Setting                     | Value                                                                                                                       |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `DEVELOPMENT_TEAM`          | Your Team ID, ten characters, under **Membership details** in your [developer account](https://developer.apple.com/account) |
-| `PRODUCT_BUNDLE_IDENTIFIER` | Your own, such as `com.yourname.roughlythere`. Letters, digits, dots and hyphens                                            |
-| `ServerURL`                 | The address of [your server](server.md), such as `https://roughlythere.yourname.workers.dev`                                |
+| Setting                     | Value                                                                                                                                                                                  |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEVELOPMENT_TEAM`          | Your Team ID, ten characters, under **Membership details** in your [developer account](https://developer.apple.com/account)                                                            |
+| `PRODUCT_BUNDLE_IDENTIFIER` | Your own, such as `com.yourname.roughlythere`. Letters, digits, dots and hyphens                                                                                                       |
+| `SiteURL`                   | Your own copy of the site, also in `associated-domains`, with your app in `docs/.well-known/apple-app-site-association`. Without one, leave it: invites must then be pasted in the app |
+| `ServerURL`                 | The address of [your server](server.md), such as `https://roughlythere.yourname.workers.dev`                                                                                           |
 
 The server on your Mac won't do for this: phones need one they can always reach.
 
