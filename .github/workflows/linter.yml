@@ -34,8 +34,11 @@ jobs:
           # The same markdownlint rules as the pre-commit hook. The path is relative to .github/linters.
           MARKDOWN_CONFIG_FILE: ../../.markdownlint.json
           # Prettier and Biome format disagree on JSON (spaces vs tabs); Prettier already checks
-          # Markdown here, so it is the one formatter. Biome lint still runs.
+          # Markdown here, so it is the one formatter.
           VALIDATE_BIOME_FORMAT: false
+          # Biome lint reads the site's templates as plain HTML, FILTER_REGEX_EXCLUDE or not, and fails on
+          # Jinja. ESLint checks the JavaScript.
+          VALIDATE_BIOME_LINT: false
           # ESLint checks JSONC only with a parser plugin, which eslint.config.mjs can't import, so the
           # check would only warn that it skips the files. Prettier still parses and checks them.
           VALIDATE_JSONC: false
