@@ -136,11 +136,7 @@ export function createApns({
       const result = {};
       for (const env of ["sandbox", "production"]) {
         try {
-          const { status, reason } = await send(
-            env,
-            "0".repeat(64),
-            "answer",
-          );
+          const { status, reason } = await send(env, "0".repeat(64), "answer");
           result[env] =
             reason === "BadDeviceToken"
               ? "ok"
