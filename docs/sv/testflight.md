@@ -117,6 +117,15 @@ echo "+46701234567" > phone_number.txt
 `fastlane fetch` skriver över även de här filerna, och tömmer dem om App Store-sidan saknar kontaktperson. Kör `fastlane metadata`
 före nästa hämtning, eller spara en kopia.
 
+Har du två Mac-datorer räcker det med filerna på den ena: App Store Connect sparar kontaktpersonen, och filer som saknas ändrar
+ingenting. Så här får du filerna på båda:
+
+1. Kopiera `keys/app-store-connect.json` till den andra datorn, med AirDrop eller en lösenordshanterare. Filen ger tillgång till
+   ditt konto i App Store Connect.
+2. Kör `fastlane metadata` på datorn som har filerna. Det skickar alla texter till App Store, efter att du godkänt en förhandsvisning.
+3. Spara eventuella ändringar i `metadata/` i Git på den andra datorn och kör sedan `fastlane fetch`. Det läser App Store-sidan, inte
+   TestFlight, så utan steg 2 blir filerna tomma.
+
 ### För App Store
 
 Behövs inte för TestFlight.
