@@ -158,7 +158,7 @@ struct SetupView: View {
 private struct MoreChoices: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            row("mappin.and.ellipse", "Places",
+            row("house", "Places",
                 "Under I share. Shows a name, such as \"At work\", instead of a position.")
             row("tram", "Routes", "Under I share. Shows \"On route\" where there is no signal.")
             row("hand.tap", "Answer automatically", "Under I share. When off, you tap Share now for each check.")
