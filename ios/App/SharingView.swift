@@ -3,6 +3,9 @@ import SwiftUI
 
 struct SharingView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.openURL) private var openURL
+    @State private var isApproximate = false
     /// Fetched when the screen opens, so that changing the detail needs no new GPS fix.
     @State private var fix: Fix?
     @State private var editedPlace: Place?
@@ -11,6 +14,19 @@ struct SharingView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if isApproximate {
+                    Section {
+                        Button("Open iPhone Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                        }
+                    } footer: {
+                        Text("""
+                        Precise Location is off for this app. The area shown can be larger than you chose, \
+                        and your places and routes don't work.
+                        """)
+                    }
+                }
+
                 Section {
                     AnswerMap(content: outside.content)
                     Picker("Detail", selection: Binding(
@@ -101,7 +117,12 @@ struct SharingView: View {
                 if AppDelegate.demo == "place" { editedPlace = model.settings.places.first }
                 if AppDelegate.demo == "route" { editedRoute = model.settings.routes.first }
             }
-            .task { fix = await model.location.currentFix() }
+            .task(id: phase) {
+                // Also after a visit to iPhone Settings.
+                guard phase == .active else { return }
+                isApproximate = !AppDelegate.isDemo && model.location.isApproximate
+                fix = await model.location.currentFix()
+            }
             .refreshable { fix = await model.location.currentFix() }
             .sheet(item: $editedPlace) { PlaceEditor(place: $0) }
             .sheet(item: $editedRoute) { RouteEditor(route: $0) }

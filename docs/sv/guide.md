@@ -41,6 +41,9 @@ Allt här finns under **Jag delar**, och bestäms av dig ensam.
 
 **Visa vad … skulle se nu** visar exakt det svar som din telefon skulle ge.
 
+Om telefonen bara vet ungefär var du är kan kvadraten bli större än du har valt. Så är det alltid när **Exakt plats** är avstängt för
+appen i Inställningar, och då fungerar inte platser och resvägar.
+
 ### Platser
 
 <div class="shots"><img src="../assets/sv/place.png" width="220" alt="Läge och storlek för en plats väljs"></div>

@@ -62,10 +62,17 @@ struct AboutSection: View {
         Bundle.main.preferredLocalizations.first == "sv" ? "https://roughlythere.app/sv/" : "https://roughlythere.app/"
     }
 
+    private var version: String {
+        let value = { (key: String) in Bundle.main.object(forInfoDictionaryKey: key) as? String ?? "?" }
+        return "\(value("CFBundleShortVersionString")) (\(value("CFBundleVersion")))"
+    }
+
     var body: some View {
         Section {
             link("Privacy policy", icon: "lock.doc", page: "privacy")
             link("Help", icon: "questionmark.circle", page: "support")
+        } footer: {
+            Text("Version \(version)")
         }
     }
 

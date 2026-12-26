@@ -10,6 +10,8 @@
 
 /* General */
 "Cancel" = "Avbryt";
+"Discard your changes?" = "Kasta dina ändringar?";
+"Discard changes" = "Kasta ändringar";
 "OK" = "OK";
 "Partner" = "Partner";
 "Position" = "Position";
@@ -48,6 +50,8 @@
 "Waiting for your partner" = "Väntar på din partner";
 "Ask your partner which code their phone shows. Approve only if it is the same. Nothing is shared before that." = "Fråga din partner vilken kod som visas i den andra telefonen. Godkänn bara om den är likadan. Inget delas innan dess.";
 "Tell your partner this code. They approve you on their phone." = "Säg koden till din partner, som godkänner dig i sin telefon.";
+"To use a new invite, first stop sharing with %@ under Settings." = "Sluta först dela med %@ under Inställningar om du vill använda en ny inbjudan.";
+"You are already paired" = "Du är redan ihopkopplad";
 "That is not a Roughly There invite. Copy the whole link." = "Det är inte en inbjudan till Roughly There. Kopiera hela länken.";
 
 /* Now */
@@ -82,6 +86,7 @@
 "Your places and routes are hidden meanwhile. %@ sees the message only when checking." = "Dina platser och resvägar är dolda under tiden. %@ ser bara meddelandet genom att fråga.";
 
 /* I share */
+"Precise Location is off for this app. The area shown can be larger than you chose, and your places and routes don't work." = "Exakt plats är avstängt för appen. Området som visas kan vara större än du valt, och dina platser och resvägar fungerar inte.";
 "Detail" = "Noggrannhet";
 "Right now %@ would see" = "Just nu skulle %@ se";
 "No position to show" = "Ingen position att visa";
@@ -130,6 +135,8 @@
 "Optional. A station above ground, or one where you change, works best. Without one, the app can only say \"Probably on route\"." = "Valfritt. En station ovan jord, eller där du byter, fungerar bäst. Utan station kan appen bara säga ”Troligen på väg”.";
 "Search" = "Sök";
 "Unnamed" = "Namnlös";
+"Search doesn't work right now" = "Det går inte att söka just nu";
+"Check that you are online, and try again." = "Kontrollera att du är ansluten till internet och försök igen.";
 "Delete place" = "Radera plats";
 "Delete this place?" = "Radera platsen?";
 "Routes to and from it are deleted too." = "Resvägar till och från den raderas också.";
@@ -162,6 +169,7 @@
 "Delete account" = "Radera konto";
 "Privacy policy" = "Integritetspolicy";
 "Help" = "Hjälp";
+"Version %@" = "Version %@";
 "Everything about you is removed from the server and this phone." = "Allt om dig tas bort från servern och den här telefonen.";
 "The keychain could not be written (%lld)" = "Det gick inte att skriva till nyckelringen (%lld)";
 "The keychain could not be read. Try again in a moment." = "Nyckelringen gick inte att läsa. Försök igen om en stund.";

@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var tab = Self.firstTab
+    @State private var invitedWhilePaired = false
 
     /// "home", or the tab of the screen that a screenshot asks for.
     private static var firstTab: String {
@@ -27,6 +28,14 @@ struct RootView: View {
             } else {
                 PairingView()
             }
+        }
+        .onOpenURL { url in
+            if model.isPaired { invitedWhilePaired = true } else { model.incomingInvite = url.absoluteString }
+        }
+        .alert("You are already paired", isPresented: $invitedWhilePaired) {
+            Button("OK") {}
+        } message: {
+            Text("To use a new invite, first stop sharing with \(model.partnerName) under Settings.")
         }
         .alert("Something went wrong", isPresented: Binding(
             get: { model.errorMessage != nil },

@@ -18,9 +18,13 @@ public struct Place: Codable, Hashable, Identifiable, Sendable {
         self.radius = radius
     }
 
+    /// A position that is much less certain than the place is big says nothing about being there.
+    static let maxUncertainty = 500.0
+
     func contains(_ fix: Fix) -> Bool {
+        guard fix.accuracy <= max(radius, Self.maxUncertainty) else { return false }
         // GPS is poor indoors. Leaning towards the label is also the private choice.
-        center.distance(to: fix.point) <= radius + min(max(fix.accuracy, 0), 100)
+        return center.distance(to: fix.point) <= radius + min(max(fix.accuracy, 0), 100)
     }
 }
 

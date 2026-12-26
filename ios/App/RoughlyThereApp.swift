@@ -11,7 +11,6 @@ struct RoughlyThereApp: App {
         WindowGroup {
             RootView()
                 .environment(AppModel.shared)
-                .onOpenURL { AppModel.shared.incomingInvite = $0.absoluteString }
                 .onChange(of: phase, initial: true) {
                     if phase == .active, !AppDelegate.isDemo { Task { await AppModel.shared.refresh() } }
                 }

@@ -58,6 +58,8 @@ Den har ingen egen maskin. Cloudflare startar den när ett anrop kommer, och en 
 En grov position är en kvadrat i ett fast rutnät. Varje fråga inom samma kvadrat ger samma svar, så
 många frågor kan inte läggas ihop till en exakt position. En fråga strax före och en strax efter att en linje passeras avslöjar däremot linjen.
 
+Kvadraten är aldrig mindre än vad telefonen vet. När positionen är osäker används i stället nästa nivå som är tillräckligt stor.
+
 ## Kända begränsningar
 
 - iOS väcker inte en app som har svepts bort, och kan fördröja andra.

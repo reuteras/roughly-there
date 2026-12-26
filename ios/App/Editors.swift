@@ -10,7 +10,17 @@ struct PlaceEditor: View {
     @State private var searching = false
     @State private var confirmingDelete = false
 
+    /// To know whether something would be lost by closing.
+    @State private var original: Place?
+
     private var isNew: Bool { model.settings.place(place.id) == nil }
+    private var hasChanges: Bool {
+        guard let original else { return false }
+        // A new place follows the map from the start, and the map moves a saved one by less than a point on the screen.
+        let isMoved = original.center != Point(latitude: 0, longitude: 0)
+            && original.center.distance(to: place.center) > max(10, original.radius / 20)
+        return isMoved || place.label != original.label || place.radius != original.radius
+    }
     private var isLocated: Bool { place.center != Point(latitude: 0, longitude: 0) }
     private var label: String { place.label.trimmingCharacters(in: .whitespacesAndNewlines) }
 
@@ -75,7 +85,9 @@ struct PlaceEditor: View {
                 }
             }
             .navigationTitle(isNew ? "New place" : "Place").navigationBarTitleDisplayMode(.inline)
+            .cancellable(hasChanges: hasChanges)
             .onAppear {
+                if original == nil { original = place }
                 // Not .automatic as the fallback: it fits the map to the circle, the circle follows
                 // the map, and the two chase each other for good when the phone has no position.
                 if isLocated { move(to: place.center) } else { camera = .userLocation(fallback: .rect(.world)) }
@@ -88,7 +100,6 @@ struct PlaceEditor: View {
                 }
             } message: { Text("Routes to and from it are deleted too.") }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         place.label = label
@@ -142,6 +153,9 @@ struct RouteEditor: View {
     @State private var searching = false
     @State private var confirmingDelete = false
 
+    /// To know whether something would be lost by closing.
+    @State private var original: Route?
+
     private var isNew: Bool { !model.settings.routes.contains { $0.id == route.id } }
 
     private var updated: SharingSettings {
@@ -189,6 +203,8 @@ struct RouteEditor: View {
                 }
             }
             .navigationTitle("Route").navigationBarTitleDisplayMode(.inline)
+            .onAppear { if original == nil { original = route } }
+            .cancellable(hasChanges: original != nil && route != original)
             .sheet(isPresented: $searching) {
                 SearchSheet { name, point in route.stations.append(Station(name: name, center: point)) }
             }
@@ -199,7 +215,6 @@ struct RouteEditor: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         let settings = updated
@@ -215,40 +230,5 @@ struct RouteEditor: View {
 
     private func picker(_ title: LocalizedStringKey, _ selection: Binding<UUID>) -> some View {
         Picker(title, selection: selection) { ForEach(model.settings.places) { Text($0.label).tag($0.id) } }
-    }
-}
-
-struct SearchSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let onPick: (String, Point) -> Void
-    @State private var text = ""
-    @State private var results: [MKMapItem] = []
-
-    var body: some View {
-        NavigationStack {
-            List(results, id: \.self) { item in
-                Button {
-                    onPick(item.name ?? text, Point(item.placemark.coordinate))
-                    dismiss()
-                } label: {
-                    VStack(alignment: .leading) {
-                        Text(item.name ?? String(localized: "Unnamed"))
-                        Text(item.placemark.title ?? "").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
-            }
-            .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always))
-            .task(id: text) {
-                try? await Task.sleep(for: .milliseconds(350))
-                guard !Task.isCancelled, text.count > 2 else { return }
-                let request = MKLocalSearch.Request()
-                request.naturalLanguageQuery = text
-                if let response = try? await MKLocalSearch(request: request).start(), !Task.isCancelled {
-                    results = response.mapItems
-                }
-            }
-            .navigationTitle("Search").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
-        }
     }
 }

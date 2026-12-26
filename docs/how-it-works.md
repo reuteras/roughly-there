@@ -58,6 +58,8 @@ It has no machine of its own. Cloudflare starts it when a request comes, and one
 A rough position is a square in a fixed grid. Every check inside the same square gives the same answer, so
 many checks don't add up to an exact position. A check just before and one just after crossing a line do reveal that line.
 
+The square is never smaller than what the phone knows. When the position is uncertain, the next level that is wide enough is used instead.
+
 ## Known limits
 
 - iOS does not wake an app that was swiped away, and may delay others.
