@@ -8,7 +8,7 @@ title: Support
 
 ## My partner's answer never comes
 
-Their phone may be off, without signal, or the app may have been swiped away. They can tap **Share now** in the notification.
+Their phone may be off or without signal. If location is not set to **Always**, it can't answer when the app is closed. They can tap **Share now** in the notification.
 
 ## Why does it say "Not available"?
 

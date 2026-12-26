@@ -152,5 +152,5 @@ Not needed for TestFlight.
 
 iOS doesn't wake an app that was swiped away. Apple has a special capability for location sharing, the
 [Location Push Service Extension](https://developer.apple.com/documentation/corelocation/creating-a-location-push-service-extension).
-It is among the capabilities of the App ID in the developer account. The app doesn't use it yet, since that needs
-[further work](https://github.com/reuteras/roughly-there/issues/3).
+It is among the capabilities of the App ID in the developer account. The app has one, `ios/LocationPush`, with its own App ID.
+The two share a folder, an app group. With automatic signing, Xcode adds all of this to the account.

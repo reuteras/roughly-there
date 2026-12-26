@@ -16,6 +16,11 @@ final class ServerTests: XCTestCase {
         anna.token = annaAccount.token
         bo.token = boAccount.token
 
+        for location in [LocationPushAddress.token(String(repeating: "cd", count: 32)), .notAllowed, .unknown] {
+            try await bo.setDevice(apnsToken: String(repeating: "ab", count: 32), environment: "sandbox",
+                location: location)
+        }
+
         let unpaired = try await anna.pair()
         XCTAssertFalse(unpaired.paired)
         let stockholm = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))

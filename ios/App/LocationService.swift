@@ -7,17 +7,14 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     var onEvent: (Event) -> Void = { _ in }
     var onAuthorization: (CLAuthorizationStatus) -> Void = { _ in }
+    var onLocationPush: (LocationPushAddress) -> Void = { _ in }
 
     private let manager = CLLocationManager()
-    private var waiting: [UUID: CheckedContinuation<Fix?, Never>] = [:]
-    private var retrying = false
+    private let finder = PositionFinder(inBackground: true)
 
     override init() {
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
-        // Without this, a check that wakes the app would get no position.
-        manager.allowsBackgroundLocationUpdates = true
     }
 
     var status: CLAuthorizationStatus { manager.authorizationStatus }
@@ -36,24 +33,27 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    func currentFix(timeout: Duration = .seconds(10)) async -> Fix? {
+    func currentFix() async -> Fix? {
         #if DEBUG
         // A simulator in CI has no position, and the screenshots should show a map.
         if AppDelegate.isDemo { return Demo.position }
         #endif
-        guard status == .authorizedAlways || status == .authorizedWhenInUse else { return nil }
-        if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -30, recent.horizontalAccuracy >= 0,
-            recent.horizontalAccuracy < 100 { return Self.fix(recent) }
-        let id = UUID()
-        return await withCheckedContinuation { continuation in
-            waiting[id] = continuation
-            manager.requestLocation()
-            Task {
-                try? await Task.sleep(for: timeout)
-                let last = manager.location.map(Self.fix)
-                guard let continuation = waiting.removeValue(forKey: id) else { return }
-                Log.location.notice("No new position in time; using \(last == nil ? "none" : "the last known")")
-                continuation.resume(returning: last)
+        return await finder.currentFix()
+    }
+
+    /// Asks Apple for the address that starts the extension. It works only with "Always".
+    func updateLocationPush() {
+        guard status == .authorizedAlways else {
+            manager.stopMonitoringLocationPushes()
+            return onLocationPush(.notAllowed)
+        }
+        manager.startMonitoringLocationPushes { token, error in
+            if let error { Log.push.error("No location push: \(error.localizedDescription, privacy: .public)") }
+            // Without an address nothing changes: it is asked for again at the next launch.
+            guard let token else { return }
+            Task { @MainActor in
+                // The permission may have changed while Apple answered.
+                if self.status == .authorizedAlways { self.onLocationPush(.token(token.hex)) }
             }
         }
     }
@@ -73,42 +73,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    private static func fix(_ location: CLLocation) -> Fix {
-        Fix(point: Point(location.coordinate), accuracy: location.horizontalAccuracy, date: location.timestamp)
-    }
-
-    private func finish(_ fix: Fix?) {
-        let all = waiting
-        waiting = [:]
-        all.values.forEach { $0.resume(returning: fix) }
-    }
-
     // CLLocationManager calls its delegate on the thread that made it: the main one.
-    nonisolated func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        MainActor.assumeIsolated { finish(locations.last.map(Self.fix)) }
-    }
-
-    nonisolated func locationManager(_: CLLocationManager, didFailWithError error: Error) {
-        MainActor.assumeIsolated {
-            // "Unknown" means no position yet, such as indoors or just after start. Ask again
-            // until currentFix's time is up, which then uses the last known position.
-            // iOS can say so at once, so wait between tries: asking in a loop blocks the app.
-            if (error as? CLError)?.code == .locationUnknown, !waiting.isEmpty {
-                guard !retrying else { return }
-                retrying = true
-                Log.location.notice("No position yet; asking again shortly")
-                Task {
-                    try? await Task.sleep(for: .seconds(2))
-                    retrying = false
-                    if !waiting.isEmpty { manager.requestLocation() }
-                }
-                return
-            }
-            Log.location.error("No position: \(error.localizedDescription, privacy: .public)")
-            finish(nil)
-        }
-    }
-
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         Log.location.info("Location permission: \(manager.authorizationStatus.rawValue, privacy: .public)")
         MainActor.assumeIsolated { onAuthorization(manager.authorizationStatus) }
@@ -130,12 +95,4 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             onEvent(.left(id))
         }
     }
-}
-
-extension Point {
-    init(_ coordinate: CLLocationCoordinate2D) {
-        self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
-    }
-
-    var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
 }

@@ -101,12 +101,12 @@ Simulatorn är på engelska från början. Byt språk i den under **Settings > G
 Gå först med i [Apple Developer Program](https://developer.apple.com/programs/enroll/). Det kan ta ett par dagar att bli godkänd.
 Ändra sedan det här i `ios/project.yml`:
 
-| Inställning                 | Värde                                                                                                                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DEVELOPMENT_TEAM`          | Ditt Team ID, tio tecken, under **Membership details** i ditt [utvecklarkonto](https://developer.apple.com/account)                                                                              |
-| `PRODUCT_BUNDLE_IDENTIFIER` | Ett eget, till exempel `com.dittnamn.roughlythere`. Bokstäver, siffror, punkter och bindestreck                                                                                                  |
-| `SiteURL`                   | Din egen kopia av webbplatsen, även i `associated-domains`, med din app i `docs/.well-known/apple-app-site-association`. Utan en egen låter du den vara: inbjudningar får då klistras in i appen |
-| `ServerURL`                 | Adressen till [din server](server.md), till exempel `https://roughlythere.dittnamn.workers.dev`                                                                                                  |
+| Inställning             | Värde                                                                                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DEVELOPMENT_TEAM`      | Ditt Team ID, tio tecken, under **Membership details** i ditt [utvecklarkonto](https://developer.apple.com/account)                                                                              |
+| `APP_BUNDLE_IDENTIFIER` | Ett eget, till exempel `com.dittnamn.roughlythere`. Bokstäver, siffror, punkter och bindestreck                                                                                                  |
+| `SiteURL`               | Din egen kopia av webbplatsen, även i `associated-domains`, med din app i `docs/.well-known/apple-app-site-association`. Utan en egen låter du den vara: inbjudningar får då klistras in i appen |
+| `ServerURL`             | Adressen till [din server](server.md), till exempel `https://roughlythere.dittnamn.workers.dev`                                                                                                  |
 
 Servern på din Mac räcker inte för det här: telefoner behöver en som de alltid kan nå.
 
@@ -129,7 +129,9 @@ Det här går inte att testa i en simulator. Prova det innan ni litar på appen.
 
 - [ ] En fråga ger en notis i den andra telefonen
 - [ ] Den besvaras när den andra telefonen är låst och appen är i bakgrunden (platsåtkomst **Alltid**)
-- [ ] Den besvaras _inte_ när appen har svepts bort, men **Dela nu** i notisen fungerar
+- [ ] Den besvaras också när appen har svepts bort (platsåtkomst **Alltid**)
+- [ ] Med platsåtkomst **När appen används** besvaras den _inte_, men **Dela nu** i notisen fungerar
+- [ ] När notiser är avstängda för appen besvaras ingen fråga automatiskt
 - [ ] På jobbet visas bara namnet, från flera ställen i byggnaden
 - [ ] Egen tid visar meddelandet och ingen plats
 - [ ] Efter att du har gått hemifrån på en resväg ger en fråga i flygplansläge ”Troligen på väg” efter ungefär 20 sekunder
@@ -150,6 +152,7 @@ Det här går inte att testa i en simulator. Prova det innan ni litar på appen.
 
 ## Hitta i koden
 
+- `ios/LocationPush` är tillägget som svarar när appen inte körs, och `ios/Shared` det som tillägget och appen har gemensamt.
 - `ios/App/HomeView.swift` och de andra filerna `…View.swift` är skärmarna. Texterna där är på engelska.
 - `ios/App/sv.lproj/Localizable.strings` har de svenska texterna, och `core/Sources/RoughlyThereCore/Resources/sv.lproj` svarens texter.
 - `core/Sources/RoughlyThereCore/Answer.swift` avgör vad som delas. Läs den först.

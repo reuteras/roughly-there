@@ -1,6 +1,11 @@
 import Foundation
 import RoughlyThereCore
 
+extension Data {
+    /// How Apple's push service writes a phone's address.
+    var hex: String { map { String(format: "%02x", $0) }.joined() }
+}
+
 /// What the app's build decides about the server.
 extension API {
     /// The server this build talks to: `ServerURL` from project.yml. A debug build may use

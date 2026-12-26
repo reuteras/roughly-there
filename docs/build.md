@@ -99,12 +99,12 @@ This affects only the app when started from Xcode.
 Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/) first. Approval can take a couple of days.
 Then edit these in `ios/project.yml`:
 
-| Setting                     | Value                                                                                                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DEVELOPMENT_TEAM`          | Your Team ID, ten characters, under **Membership details** in your [developer account](https://developer.apple.com/account)                                                            |
-| `PRODUCT_BUNDLE_IDENTIFIER` | Your own, such as `com.yourname.roughlythere`. Letters, digits, dots and hyphens                                                                                                       |
-| `SiteURL`                   | Your own copy of the site, also in `associated-domains`, with your app in `docs/.well-known/apple-app-site-association`. Without one, leave it: invites must then be pasted in the app |
-| `ServerURL`                 | The address of [your server](server.md), such as `https://roughlythere.yourname.workers.dev`                                                                                           |
+| Setting                 | Value                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEVELOPMENT_TEAM`      | Your Team ID, ten characters, under **Membership details** in your [developer account](https://developer.apple.com/account)                                                            |
+| `APP_BUNDLE_IDENTIFIER` | Your own, such as `com.yourname.roughlythere`. Letters, digits, dots and hyphens                                                                                                       |
+| `SiteURL`               | Your own copy of the site, also in `associated-domains`, with your app in `docs/.well-known/apple-app-site-association`. Without one, leave it: invites must then be pasted in the app |
+| `ServerURL`             | The address of [your server](server.md), such as `https://roughlythere.yourname.workers.dev`                                                                                           |
 
 The server on your Mac won't do for this: phones need one they can always reach.
 
@@ -127,7 +127,9 @@ The parts below cannot be tested in a simulator. Try them before relying on the 
 
 - [ ] A check gives a notification on the other phone
 - [ ] It is answered with the other phone locked and the app in the background (location on **Always**)
-- [ ] It is _not_ answered after swiping the app away, but **Share now** in the notification works
+- [ ] It is also answered after swiping the app away (location on **Always**)
+- [ ] With location on **While Using**, it is _not_ answered, but **Share now** in the notification works
+- [ ] With notifications turned off for the app, no check is answered by itself
 - [ ] At work, only the name is shown, from several spots in the building
 - [ ] Private time shows the message and no place
 - [ ] After leaving home on a route, a check in flight mode gives "Probably on route" after about 20 seconds
@@ -148,6 +150,7 @@ The parts below cannot be tested in a simulator. Try them before relying on the 
 
 ## Finding your way in the code
 
+- `ios/LocationPush` is the extension that answers when the app is not running, and `ios/Shared` what it has in common with the app.
 - `ios/App/HomeView.swift` and the other `…View.swift` files are the screens. Texts are easy to change there, in English.
 - `ios/App/sv.lproj/Localizable.strings` has the Swedish texts, and `core/Sources/RoughlyThereCore/Resources/sv.lproj` those of the answers.
 - `core/Sources/RoughlyThereCore/Answer.swift` decides what is shared. Read this one first.

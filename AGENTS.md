@@ -12,6 +12,9 @@ Instructions for coding agents in this repository. The rules here override the g
 | `docs/`   | The site at roughlythere.app (Pelican), in English and in Swedish under `docs/sv/`                    |
 | `ci/`     | `check_strings.py` (every text translated), `screenshots.sh` and the pinned SwiftLint image           |
 
+`ios/LocationPush` is an extension that answers checks when the app is not running, and `ios/Shared` is compiled into both.
+The extension only reads what the app has stored.
+
 `AnswerBuilder` in `core` is the only code that turns a position into something to share. `docs/how-it-works.md`
 explains the design and what the server can see.
 
@@ -55,7 +58,7 @@ pre-commit run --all-files
   (`exclude-newer`).
 - `.markdownlint.json` is the standard file from dev-docs, plus two rules for the site's pages: `MD041` off,
   since a page starts with front matter, and `MD025` ignoring the front matter title, which is for the browser tab.
-- The app logs with `Log` (`ios/App/Log.swift`, Apple's `os.Logger`), never `print`. The log stays on the phone:
+- The app logs with `Log` (`ios/Shared/Log.swift`, Apple's `os.Logger`), never `print`. The log stays on the phone:
   nothing is sent to the server or anyone else. Never log a position, a place or route name, a message or a key.
   IDs are `.private`, and anything about where the person is goes at `.debug`, which iOS doesn't store.
 - Never commit the APNs key or the App Store Connect key (`*.p8`), or anything from `keys/`, `.env` or `.dev.vars`.

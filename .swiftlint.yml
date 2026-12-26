@@ -3,6 +3,8 @@
 included:
   - core
   - ios/App
+  - ios/LocationPush
+  - ios/Shared
 excluded:
   - core/.build
 

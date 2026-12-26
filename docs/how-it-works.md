@@ -18,9 +18,11 @@ Before the first check, both phones show a code made from their shared key, and 
 
 1. The server counts the check and notifies the partner's phone.
 2. If the app may answer automatically, and notifications are on, it wakes up, applies the owner's rules and sends an encrypted answer.
-3. After 20 seconds without an answer, the server hands over the _stored status_, if there is one. The phone leaves it,
+3. An app that was swiped away doesn't wake up. If location is set to **Always**, Apple starts a small extension of the app instead, which
+   answers by the same rules. The server asks for that only when Apple has accepted the notification, so no check is silent. The first answer counts.
+4. After 20 seconds without an answer, the server hands over the _stored status_, if there is one. The phone leaves it,
    encrypted, when a route or private time starts. It is released only by a check, to the one who asked, and only if Apple accepted the notification.
-4. Otherwise the check stays open for 15 minutes.
+5. Otherwise the check stays open for 15 minutes.
 
 The first of these that fits decides the answer:
 
@@ -62,7 +64,7 @@ The square is never smaller than what the phone knows. When the position is unce
 
 ## Known limits
 
-- iOS does not wake an app that was swiped away, and may delay others.
+- An app that was swiped away can only answer if location is set to **Always**. iOS may delay the others, and limits how often it starts the extension.
 - iOS follows at most 20 areas per app. Only the ends and stations of routes use them.
 - If private time starts without a connection, an earlier "On route" can be shown until the phone is online.
 - Apple accepting a notification does not prove that it was seen. If someone turns notifications off while a status is stored,

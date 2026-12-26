@@ -18,9 +18,11 @@ Före den första frågan visar båda telefonerna en kod som görs av deras geme
 
 1. Servern räknar frågan och skickar en notis till partnerns telefon.
 2. Om appen får svara automatiskt, och notiser är på, vaknar den, tillämpar ägarens regler och skickar ett krypterat svar.
-3. Efter 20 sekunder utan svar lämnar servern ut den _lagrade statusen_, om det finns en. Telefonen lämnar den där,
+3. En app som har svepts bort vaknar inte. Om platsåtkomst är **Alltid** startar Apple i stället ett litet tillägg till appen, som
+   svarar enligt samma regler. Servern ber om det först när Apple har tagit emot notisen, så ingen fråga är tyst. Det första svaret gäller.
+4. Efter 20 sekunder utan svar lämnar servern ut den _lagrade statusen_, om det finns en. Telefonen lämnar den där,
    krypterad, när en resväg eller egen tid börjar. Den lämnas bara ut vid en fråga, till den som frågade, och bara om Apple tog emot notisen.
-4. Annars är frågan öppen i 15 minuter.
+5. Annars är frågan öppen i 15 minuter.
 
 Det första av de här som passar avgör svaret:
 
@@ -63,7 +65,7 @@ Kvadraten är aldrig mindre än vad telefonen vet. När positionen är osäker a
 
 ## Kända begränsningar
 
-- iOS väcker inte en app som har svepts bort, och kan fördröja andra.
+- En app som har svepts bort kan bara svara om platsåtkomst är **Alltid**. iOS kan fördröja de andra, och begränsar hur ofta tillägget startas.
 - iOS följer högst 20 områden per app. Bara resvägarnas ändar och stationer använder dem.
 - Om egen tid börjar utan uppkoppling kan ett tidigare ”På väg” visas tills telefonen är uppkopplad.
 - Att Apple tar emot en notis bevisar inte att någon såg den. Om någon stänger av notiser medan en status är lagrad

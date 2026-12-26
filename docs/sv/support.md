@@ -8,7 +8,7 @@ title: Hjälp
 
 ## Min partners svar kommer aldrig
 
-Telefonen kan vara avstängd eller sakna täckning, eller så kan appen ha svepts bort. Din partner kan trycka på **Dela nu** i notisen.
+Telefonen kan vara avstängd eller sakna täckning. Om platsåtkomst inte är **Alltid** kan den inte svara när appen är stängd. Din partner kan trycka på **Dela nu** i notisen.
 
 ## Varför står det ”Inte tillgänglig”?
 
