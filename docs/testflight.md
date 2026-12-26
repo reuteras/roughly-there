@@ -148,11 +148,9 @@ Not needed for TestFlight.
   Store page then shows that the app is made for iPhone Duo.
 - **What's new:** write it in `release_notes.txt` in both languages for every version after the first. The first has none.
 
-## Ask for instant wake-ups
+## Instant wake-ups
 
-iOS doesn't wake an app that was swiped away. Apple has a special permission for location sharing, the
+iOS doesn't wake an app that was swiped away. Apple has a special capability for location sharing, the
 [Location Push Service Extension](https://developer.apple.com/documentation/corelocation/creating-a-location-push-service-extension).
-You must request it from Apple, and the app needs further work to use it. A text to start from:
-
-> Our app lets two consenting people check each other's location. The person checked is always notified and controls precision,
-> places and the number of checks a day. We request the entitlement so that a check can be answered when the app is not running.
+It is among the capabilities of the App ID in the developer account. The app doesn't use it yet, since that needs
+[further work](https://github.com/reuteras/roughly-there/issues/3).
