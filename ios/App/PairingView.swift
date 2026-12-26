@@ -24,6 +24,8 @@ struct PairingView: View {
                 } else {
                     inviteSections
                 }
+
+                AboutSection()
             }
             .navigationTitle("Roughly There")
             .disabled(model.busy)
@@ -74,7 +76,8 @@ private struct WaitingSection: View {
     var body: some View {
         Section {
             if let code = model.pairingCode {
-                Text(code).font(.largeTitle.monospacedDigit().bold()).frame(maxWidth: .infinity)
+                Text(code).font(.largeTitle.monospacedDigit().bold())
+                    .speechSpellsOutCharacters().frame(maxWidth: .infinity)
                 if waiting == .yourApproval {
                     ActionButton("Same code, approve") { await model.run { try await model.approve() } }
                 }

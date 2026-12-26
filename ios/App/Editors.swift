@@ -8,6 +8,7 @@ struct PlaceEditor: View {
     @State var place: Place
     @State private var camera: MapCameraPosition = .automatic
     @State private var searching = false
+    @State private var confirmingDelete = false
 
     private var isNew: Bool { model.settings.place(place.id) == nil }
     private var isLocated: Bool { place.center != Point(latitude: 0, longitude: 0) }
@@ -55,17 +56,22 @@ struct PlaceEditor: View {
                     Slider(value: size, in: log2(Place.radiusRange.lowerBound)...log2(Place.radiusRange.upperBound)) {
                         Text("Radius")
                     }
-                    HStack {
-                        preset("Shop", 60)
-                        preset("Office", 150)
-                        preset("Large office", 400)
-                        preset("Campus", 1_000)
+                    // Otherwise VoiceOver reads how far along the slider is, in percent.
+                    .accessibilityValue(spokenRadius)
+                    // On more lines when they don't fit on one, such as with large text.
+                    ViewThatFits(in: .horizontal) {
+                        HStack { smallPresets; largePresets }
+                        VStack(alignment: .leading) { HStack { smallPresets }; HStack { largePresets } }
+                        VStack(alignment: .leading) { smallPresets; largePresets }
                     }
                 } footer: {
                     Text("""
                     Cover the whole building with some margin, since GPS is less exact indoors. \
                     For several buildings, add several places with the same name.
                     """)
+                }
+                if !isNew {
+                    Button("Delete place", role: .destructive) { confirmingDelete = true }
                 }
             }
             .navigationTitle(isNew ? "New place" : "Place").navigationBarTitleDisplayMode(.inline)
@@ -75,6 +81,12 @@ struct PlaceEditor: View {
                 if isLocated { move(to: place.center) } else { camera = .userLocation(fallback: .rect(.world)) }
             }
             .sheet(isPresented: $searching) { SearchSheet { _, point in move(to: point) } }
+            .confirmationDialog("Delete this place?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete place", role: .destructive) {
+                    model.update { $0.removePlace(place.id) }
+                    dismiss()
+                }
+            } message: { Text("Routes to and from it are deleted too.") }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -95,9 +107,23 @@ struct PlaceEditor: View {
         }
     }
 
+    private var spokenRadius: String {
+        Measurement(value: place.radius, unit: UnitLength.meters)
+            .formatted(.measurement(width: .wide, usage: .asProvided))
+    }
+
+    @ViewBuilder private var smallPresets: some View {
+        preset("Shop", 60)
+        preset("Office", 150)
+    }
+    @ViewBuilder private var largePresets: some View {
+        preset("Large office", 400)
+        preset("Campus", 1_000)
+    }
+
     private func preset(_ name: LocalizedStringKey, _ radius: Double) -> some View {
         Button(name) { place.radius = radius; move(to: place.center) }
-            .buttonStyle(.bordered).font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
+            .buttonStyle(.bordered).font(.footnote)
     }
 
     private func move(to point: Point) {
@@ -114,6 +140,9 @@ struct RouteEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var route: Route
     @State private var searching = false
+    @State private var confirmingDelete = false
+
+    private var isNew: Bool { !model.settings.routes.contains { $0.id == route.id } }
 
     private var updated: SharingSettings {
         var settings = model.settings
@@ -155,10 +184,19 @@ struct RouteEditor: View {
                         """)
                     }
                 }
+                if !isNew {
+                    Button("Delete route", role: .destructive) { confirmingDelete = true }
+                }
             }
             .navigationTitle("Route").navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $searching) {
                 SearchSheet { name, point in route.stations.append(Station(name: name, center: point)) }
+            }
+            .confirmationDialog("Delete this route?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+                Button("Delete route", role: .destructive) {
+                    model.update { settings in settings.routes.removeAll { $0.id == route.id } }
+                    dismiss()
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

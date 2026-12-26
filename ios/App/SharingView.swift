@@ -53,7 +53,11 @@ struct SharingView: View {
                 Section {
                     ForEach(model.settings.routes) { route in
                         Button { editedRoute = route } label: {
-                            LabeledContent(title(route), value: "\(route.usualMinutes) min")
+                            LabeledContent {
+                                Text(verbatim: "\(route.usualMinutes) min")
+                            } label: {
+                                Text(title(route)).accessibilityLabel(spokenTitle(route))
+                            }
                         }
                     }
                     .onDelete { offsets in model.update { $0.routes.remove(atOffsets: offsets) } }
@@ -83,7 +87,7 @@ struct SharingView: View {
                     ))
                     if model.settings.answersAutomatically || !model.settings.routes.isEmpty,
                         model.authorization == .authorizedWhenInUse, !AppDelegate.isDemo {
-                        Button("Allow location \"Always\"") { model.location.askPermission(always: true) }
+                        Button("Set location to \"Always\"") { model.location.askPermission(always: true) }
                     }
                 } footer: {
                     Text("""
@@ -117,7 +121,15 @@ struct SharingView: View {
     }
 
     private func title(_ route: Route) -> String {
-        let name = { (id: UUID) in model.settings.place(id)?.label ?? "?" }
-        return "\(name(route.from)) \(route.bothWays ? "↔" : "→") \(name(route.to))"
+        "\(name(route.from)) \(route.bothWays ? "↔" : "→") \(name(route.to))"
     }
+
+    /// Words instead of the arrow, for VoiceOver.
+    private func spokenTitle(_ route: Route) -> Text {
+        route.bothWays
+            ? Text("Between \(name(route.from)) and \(name(route.to))")
+            : Text("From \(name(route.from)) to \(name(route.to))")
+    }
+
+    private func name(_ place: UUID) -> String { model.settings.place(place)?.label ?? "?" }
 }

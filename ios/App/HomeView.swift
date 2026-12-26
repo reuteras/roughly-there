@@ -1,3 +1,4 @@
+import Accessibility
 import MapKit
 import RoughlyThereCore
 import SwiftUI
@@ -66,9 +67,30 @@ struct HomeView: View {
             }
             .sheet(isPresented: $editingPrivateTime) { PrivateTimeEditor() }
             .task(id: latest?.state == .pending ? latest?.id : nil) {
-                if let latest, latest.state == .pending { await model.follow(latest.id) }
+                if let latest, latest.state == .pending {
+                    await model.follow(latest.id)
+                    announce(latest.id)
+                }
             }
         }
+    }
+
+    /// Tells VoiceOver that the answer came. Others see it change on the screen.
+    private func announce(_ id: String) {
+        guard let check = model.checks.first(where: { $0.id == id }) else { return }
+        let message: String
+        switch check.state {
+        case .pending: return
+        case .expired: message = String(localized: "No answer")
+        case .answered:
+            if let answer = model.answer(to: check) {
+                let text = AnswerText(answer, now: Date())
+                message = [text.spokenTitle, text.detail].filter { !$0.isEmpty }.joined(separator: ". ")
+            } else {
+                message = String(localized: "Cannot be read on this phone")
+            }
+        }
+        AccessibilityNotification.Announcement(message).post()
     }
 }
 
@@ -111,12 +133,17 @@ struct AnswerView: View {
         TimelineView(.everyMinute) { context in
             let text = AnswerText(answer, now: context.date)
             VStack(alignment: .leading, spacing: 4) {
-                Text(text.title).font(.headline)
+                Text(text.title).font(.headline).accessibilityLabel(text.spokenTitle)
                 if !text.detail.isEmpty { Text(text.detail).font(.subheadline).foregroundStyle(.secondary) }
                 if showsMap { AnswerMap(content: answer.content) }
             }
         }
     }
+}
+
+private extension AnswerText {
+    /// VoiceOver would read the arrow in "Work → Home" as "right arrow".
+    var spokenTitle: String { title.replacingOccurrences(of: " → ", with: ", ") }
 }
 
 /// What an answer shows on a map. Gray when it has no position, so that the screen keeps its layout.
@@ -132,11 +159,13 @@ struct AnswerMap: View {
                     MapPolygon(coordinates: area.corners)
                         .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
                 }
+                .accessibilityElement(children: .contain).accessibilityLabel("Map of the shared area")
             case let .exact(point, accuracy)?:
                 Map(initialPosition: region(point, meters: 800)) {
                     MapCircle(center: point.coordinate, radius: max(15, accuracy))
                         .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
                 }
+                .accessibilityElement(children: .contain).accessibilityLabel("Map of the shared position")
             default:
                 Rectangle().fill(.quaternary)
                     .overlay { Image(systemName: "map").font(.largeTitle).foregroundStyle(.secondary) }
@@ -163,6 +192,7 @@ private extension Area {
     }
 }
 
+/// The buttons don't say "Allow", which Apple keeps for the question that iOS asks.
 struct PermissionSection: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
@@ -172,13 +202,13 @@ struct PermissionSection: View {
             EmptyView()
         } else if !model.notificationsAllowed {
             Section {
-                Button("Allow notifications") {
+                Button("Turn on notifications") {
                     Task { await model.askForNotifications(); if !model.notificationsAllowed { openSettings() } }
                 }
             } footer: { Text("So that you are told about every check. Until then, nothing is answered automatically.") }
         } else if model.authorization == .notDetermined {
             Section {
-                Button("Allow location") { model.location.askPermission(always: false) }
+                Button("Turn on location") { model.location.askPermission(always: false) }
             } footer: { Text("So that you can answer checks.") }
         } else if model.authorization == .denied || model.authorization == .restricted {
             Section {
