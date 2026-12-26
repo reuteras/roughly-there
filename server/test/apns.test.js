@@ -83,6 +83,17 @@ test("a location push has its own type and topic, and says nothing", async () =>
   assert.deepEqual(JSON.parse(body), { aps: {}, checkId: "c1" });
 });
 
+test("a check is announced also to a phone that was offline for long", async () => {
+  const { create, seen, clock } = setUp(() => [200]);
+  const apns = create();
+  for (const kind of ["check", "locate", "answer"])
+    await apns.push({ token: "beef", env: "sandbox", kind });
+  const minutes = seen.map(
+    ({ headers }) => (headers["apns-expiration"] - clock.now / 1000) / 60,
+  );
+  assert.deepEqual(minutes, [30 * 24 * 60, 15, 15]);
+});
+
 test("the phone has every notification in both languages", async () => {
   const { create, seen } = setUp(() => [200, 200, 200, 200]);
   const apns = create();

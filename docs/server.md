@@ -30,6 +30,8 @@ Cloudflare sets up by itself. It can take a few minutes the first time. Open
 `routes` and set `workers_dev` to `true` to use only the free address, such as `https://roughlythere.yourname.workers.dev`.
 Also remove `SECURITY_TXT`, or change it to your own `security.txt`, so that reports about your server reach you.
 
+`ratelimits` stops a flood of requests from one network. Its `namespace_id` can be any number that nothing else in your Cloudflare account uses.
+
 This address is the `ServerURL` when you [build the app](build.md).
 
 ## Turn on notifications

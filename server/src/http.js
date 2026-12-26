@@ -63,7 +63,16 @@ function routes(service) {
       (me, body, id) => service.markWaiting(me, id, body),
     ],
     ["PUT", /^\/v1\/status$/, (me, body) => service.setStatus(me, body)],
-    ["DELETE", /^\/v1\/status$/, (me) => service.clearStatus(me)],
+    [
+      "DELETE",
+      /^\/v1\/status$/,
+      (me, _, __, query) =>
+        service.clearStatus(me, {
+          revision: query.has("revision")
+            ? Number(query.get("revision"))
+            : undefined,
+        }),
+    ],
   ];
 }
 
@@ -98,6 +107,16 @@ function limiter(max, windowMs) {
       throw new ApiError(429, "rate_limited", "Too many requests");
   };
 }
+
+function reply(status, body) {
+  return Response.json(body, {
+    status,
+    headers: { "cache-control": "no-store" },
+  });
+}
+
+export const tooManyRequests = () =>
+  reply(429, { error: "rate_limited", message: "Too many requests" });
 
 /** Turns a Request into a Response. */
 export function createHandler(
@@ -182,9 +201,6 @@ export function createHandler(
         body = { error: "internal", message: "Something went wrong" };
       }
     }
-    return Response.json(body, {
-      status,
-      headers: { "cache-control": "no-store" },
-    });
+    return reply(status, body);
   };
 }

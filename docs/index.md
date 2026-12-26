@@ -6,7 +6,7 @@ url:
 # Know where the other is, on equal terms
 
 Roughly There is an iPhone app for two people. Either can check where the other is, and the
-one who is checked is always told.
+one who is checked is notified each time.
 
 <div class="shots">
 <img src="assets/home.png" alt="The Now screen, with a square area on a map">
@@ -17,7 +17,7 @@ one who is checked is always told.
 
 ## What makes it different
 
-- **No silent checks.** You are notified of each one, and see exactly what was shown.
+- **No silent checks.** A notification is sent for each one, and the history shows exactly what was shown.
 - **The same rules both ways.** You each choose a maximum number of checks a day. The lower one applies to both.
 - **Your own level of detail.** Exact, or an area 100 m to 50 km wide, or nothing at all.
 - **"At work" means at work.** Inside a place you added, only its name is shared.

@@ -1,3 +1,6 @@
+const MINUTE = 60;
+const DAY = 24 * 60 * MINUTE;
+
 const HOSTS = {
   production: "https://api.push.apple.com",
   sandbox: "https://api.sandbox.push.apple.com",
@@ -106,8 +109,13 @@ export function createApns({
         "apns-topic": locates ? `${topic}.location-query` : topic,
         "apns-push-type": locates ? "location" : "alert",
         "apns-priority": "10",
-        // A check is dead after 15 minutes, so is its notification.
-        "apns-expiration": String(Math.floor(now() / 1000) + 15 * 60),
+        // A phone may be without a connection for longer than a check is open, and its owner should still
+        // be told. Apple keeps a notification for at most 30 days, as long as the history. The others
+        // are only of use at once.
+        "apns-expiration": String(
+          Math.floor(now() / 1000) +
+            (kind === "check" ? 30 * DAY : 15 * MINUTE),
+        ),
       },
       body: JSON.stringify({ ...MESSAGES[kind], checkId }),
       signal: AbortSignal.timeout(10_000),

@@ -6,7 +6,7 @@ url: sv/
 # Vet var den andra är, på lika villkor
 
 Roughly There är en iPhone-app för två personer. Båda kan fråga var den andra är, och den som
-blir tillfrågad får alltid veta det.
+blir tillfrågad får en notis varje gång.
 
 <div class="shots">
 <img src="../assets/sv/home.png" alt="Skärmen Nu, med ett kvadratiskt område på en karta">
@@ -17,7 +17,7 @@ blir tillfrågad får alltid veta det.
 
 ## Det här är annorlunda
 
-- **Inga dolda frågor.** Du får en notis om varje fråga, och ser exakt vad som visades.
+- **Inga dolda frågor.** En notis skickas för varje fråga, och historiken visar exakt vad som visades.
 - **Samma regler åt båda hållen.** Ni väljer var sitt högsta antal frågor per dag. Det lägsta gäller för båda.
 - **Din egen noggrannhet.** Exakt, ett område som är 100 m till 50 km brett, eller ingenting alls.
 - **”På jobbet” betyder på jobbet.** På en plats som du har lagt till delas bara namnet.

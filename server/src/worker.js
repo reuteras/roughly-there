@@ -2,7 +2,7 @@
 // its notifications and a daily clean-up.
 import { DurableObject } from "cloudflare:workers";
 import { createApns } from "./apns.js";
-import { createHandler } from "./http.js";
+import { createHandler, network, tooManyRequests } from "./http.js";
 import { prepare } from "./schema.js";
 import { createService } from "./service.js";
 
@@ -72,7 +72,11 @@ export class Hub extends DurableObject {
 }
 
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
+    // Before the one object that everyone shares, so that a flood from one network stops here.
+    const key = network(request.headers.get("cf-connecting-ip"));
+    if (env.REQUESTS && !(await env.REQUESTS.limit({ key })).success)
+      return tooManyRequests();
     // A hint only: Cloudflare creates the database in Western Europe if it can.
     return env.HUB.get(env.HUB.idFromName("hub"), {
       locationHint: "weur",

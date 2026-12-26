@@ -59,6 +59,13 @@ function requireBase64(value, name, { bytes, maxLength = 8192 } = {}) {
   return value;
 }
 
+/** Left out by builds of the app that don't number their statuses. */
+function requireRevision(value) {
+  if (value !== undefined && !(Number.isSafeInteger(value) && value > 0))
+    throw bad("revision must be a positive whole number");
+  return value;
+}
+
 /** An address at Apple for one app on one phone. */
 function requireToken(value, name) {
   if (typeof value !== "string" || !/^[0-9a-f]{32,200}$/i.test(value))
@@ -175,9 +182,15 @@ export function createService({
     return check;
   }
 
-  function clearStatus(me) {
+  /**
+   * Always obeyed. The phone numbers what it sends about its status, so an older status that
+   * arrives after this is refused.
+   */
+  function clearStatus(me, { revision } = {}) {
     store.run(
-      "UPDATE users SET status = NULL, status_expires_at = NULL WHERE id = ?",
+      `UPDATE users SET status = NULL, status_expires_at = NULL,
+      status_revision = MAX(status_revision, ?) WHERE id = ?`,
+      requireRevision(revision) ?? 0,
       me.id,
     );
   }
@@ -220,6 +233,8 @@ export function createService({
       myDailyMax: me.daily_max,
       dailyLimit,
       remaining: Math.max(0, dailyLimit - usedToday(pair, me.id)),
+      // For a phone that has lost its count.
+      statusRevision: me.status_revision,
     };
   }
 
@@ -261,6 +276,9 @@ export function createService({
     /**
      * `locationToken` is for location pushes. The app sends null when they are not allowed, and
      * leaves it out when it doesn't know, which changes nothing.
+     *
+     * Nothing proves that an address belongs to the caller, so another account that has the same
+     * one keeps it. Otherwise anyone who knew it could silence that phone.
      */
     setDevice(me, { apnsToken, environment, locationToken }) {
       requireToken(apnsToken, "apnsToken");
@@ -270,12 +288,6 @@ export function createService({
       if (!["sandbox", "production"].includes(environment))
         throw bad("Unknown environment");
       store.transaction(() => {
-        // A token names a device, so it must not keep notifying an earlier account on it.
-        store.run(
-          "UPDATE users SET apns_token = NULL WHERE apns_token = ? AND id <> ?",
-          apnsToken,
-          me.id,
-        );
         store.run(
           "UPDATE users SET apns_token = ?, apns_env = ? WHERE id = ?",
           apnsToken,
@@ -283,11 +295,6 @@ export function createService({
           me.id,
         );
         if (locationToken === undefined) return;
-        store.run(
-          "UPDATE users SET location_token = NULL WHERE location_token = ? AND id <> ?",
-          locationToken,
-          me.id,
-        );
         store.run(
           "UPDATE users SET location_token = ? WHERE id = ?",
           locationToken,
@@ -500,27 +507,36 @@ export function createService({
      * Tells the person who asked why there is no answer yet. Says nothing about where. An owner
      * who answers by hand wants no stored status either, and the phone may have failed to remove it.
      */
-    markWaiting(me, id, { reason }) {
+    markWaiting(me, id, { reason, revision }) {
       if (!WAITING_REASONS.includes(reason))
         throw bad(`reason must be one of ${WAITING_REASONS.join(", ")}`);
       openCheckFor(me, id);
       store.transaction(() => {
         store.run("UPDATE checks SET waiting = ? WHERE id = ?", reason, id);
-        if (reason === "by_hand") clearStatus(me);
+        if (reason === "by_hand") clearStatus(me, { revision });
       });
       return present(store.get("SELECT * FROM checks WHERE id = ?", id), me);
     },
 
     /** Left in advance for when the phone is underground. Released only by a check. */
-    setStatus(me, { status, expiresAt }) {
+    setStatus(me, { status, expiresAt, revision }) {
       requirePair(me);
       requireBase64(status, "status");
       if (!Number.isSafeInteger(expiresAt) || expiresAt <= now())
         throw bad("expiresAt must be in the future");
+      const number = requireRevision(revision) ?? me.status_revision;
+      if (revision !== undefined && number <= me.status_revision)
+        throw new ApiError(
+          409,
+          "old_status",
+          "The phone has said something newer about its status",
+        );
       store.run(
-        "UPDATE users SET status = ?, status_expires_at = ? WHERE id = ?",
+        `UPDATE users SET status = ?, status_expires_at = ?, status_revision = ?
+        WHERE id = ?`,
         status,
         Math.min(expiresAt, now() + MAX_STATUS_TTL),
+        number,
         me.id,
       );
     },

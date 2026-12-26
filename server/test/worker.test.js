@@ -140,6 +140,14 @@ test("bad requests are refused", async () => {
     413,
   );
   const { token } = await register();
+  assert.equal(
+    (await call("DELETE", "/v1/status?revision=x", { token })).status,
+    400,
+  );
+  assert.equal(
+    (await call("DELETE", "/v1/status?revision=2", { token })).status,
+    200,
+  );
   assert.equal((await call("GET", "/v1/nothing", { token })).status, 404);
   assert.equal(
     (await call("POST", "/v1/checks", { token })).body.error,
@@ -152,4 +160,14 @@ test("one address cannot register without end", async () => {
   for (let i = 0; i < 25 && status !== 429; i += 1)
     ({ status } = await call("POST", "/v1/register", { body: { publicKey } }));
   assert.equal(status, 429);
+});
+
+// Last, since the tests all come from the same address.
+test("a flood without a token is stopped", async () => {
+  const seen = new Set();
+  for (let i = 0; i < 14 && !seen.has(429); i += 1) {
+    const flood = Array.from({ length: 50 }, () => call("GET", "/v1/pair"));
+    for (const { status } of await Promise.all(flood)) seen.add(status);
+  }
+  assert.deepEqual([...seen], [401, 429]);
 });

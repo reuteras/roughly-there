@@ -1,7 +1,7 @@
 Roughly There is for two people who want to know roughly where the other is – on equal terms.
 
 NO SILENT CHECKS
-Whenever your partner checks where you are, you are told, and you can see exactly what was shown.
+Whenever your partner checks where you are, a notification is sent to you, and the history shows exactly what was shown.
 
 THE SAME RULES BOTH WAYS
 You each choose a maximum number of checks a day. The lower number applies to both of you.

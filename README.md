@@ -5,7 +5,7 @@
 <p align="center">Know where the other is, on equal terms.</p>
 
 An iPhone app for two people. Either can check where the other is, and the one who is
-checked is always told.
+checked is notified each time.
 
 <p align="center">
   <img src="docs/assets/home.png" width="230" alt="The Now screen, with a square area on a map">
@@ -13,7 +13,7 @@ checked is always told.
   <img src="docs/assets/place.png" width="230" alt="Adding a place by moving a map under a circle">
 </p>
 
-- **Every check is announced.** The person checked is notified, and sees exactly what was shown.
+- **No silent checks.** A notification is sent for each one, and the history shows both of you exactly what was shown.
 - **Same rules both ways.** Each picks a maximum number of checks a day, and the lower one applies to both.
 - **Own level of detail.** Exact, 100 m, 200 m, 500 m, 1 km, 2 km, 10 km, 50 km or nothing.
 - **Places** (work, gym, shops) share only a name, never where inside. Each has its own size, 50 m to 3 km.
