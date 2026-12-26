@@ -15,6 +15,9 @@ const SECRET = Buffer.from("ciphertext").toString("base64");
 const HOUR = 3_600_000;
 const code = (expected) => (error) => error.code === expected;
 
+const PHONE = "ab".repeat(32);
+const LOCATION = "cd".repeat(32);
+
 let clock, pushes, pushResult, service, anna, bo;
 
 function newUser() {
@@ -32,10 +35,11 @@ function pairUp() {
 }
 
 /** Lets Bo be notified, without which a stored status is never released. */
-function connectPhone() {
+function connectPhone(more = {}) {
   service.setDevice(bo(), {
-    apnsToken: "ab".repeat(32),
+    apnsToken: PHONE,
     environment: "sandbox",
+    ...more,
   });
 }
 
@@ -50,7 +54,9 @@ beforeEach(() => {
     now: () => clock,
     push: async (message) => {
       pushes.push(message);
-      return pushResult;
+      return typeof pushResult === "function"
+        ? pushResult(message)
+        : pushResult;
     },
   });
   anna = newUser();
@@ -114,6 +120,75 @@ test("every check notifies the person checked", async () => {
   assert.deepEqual(pushes, [
     { token: "ab".repeat(32), env: "sandbox", kind: "check", checkId: id },
   ]);
+});
+
+test("a check starts the location extension, but only after the notification", async () => {
+  pairUp();
+  connectPhone({ locationToken: LOCATION });
+  const { id } = service.createCheck(anna());
+  await settled();
+  assert.deepEqual(pushes, [
+    { token: PHONE, env: "sandbox", kind: "check", checkId: id },
+    { token: LOCATION, env: "sandbox", kind: "locate", checkId: id },
+  ]);
+});
+
+test("the location extension is not started when the notification fails", async () => {
+  pairUp();
+  connectPhone({ locationToken: LOCATION });
+  pushResult = () => Promise.reject(new Error("Apple is away"));
+  service.createCheck(anna());
+  await settled();
+  clock += CHECK_TTL;
+  pushResult = { unregistered: true };
+  service.createCheck(anna());
+  await settled();
+  assert.deepEqual(
+    pushes.map(({ kind }) => kind),
+    ["check", "check"],
+  );
+});
+
+test("only a check starts the location extension", async () => {
+  connectPhone({ locationToken: LOCATION });
+  pairUp(); // tells Bo about the approval
+  await settled();
+  assert.deepEqual(
+    pushes.map(({ kind }) => kind),
+    ["approved"],
+  );
+});
+
+test("a location address that stopped working is forgotten, and the other kept", async () => {
+  pairUp();
+  connectPhone({ locationToken: LOCATION });
+  pushResult = ({ kind }) =>
+    kind === "locate" ? { unregistered: true } : { ok: true };
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  const { id } = service.createCheck(anna());
+  await settled();
+  assert.equal(bo().location_token, null);
+  assert.equal(bo().apns_token, PHONE);
+  clock += LIVE_GRACE;
+  assert.equal(service.getCheck(anna(), id).source, "status");
+});
+
+test("the location address stays until the app takes it away or another account has it", () => {
+  connectPhone({ locationToken: LOCATION });
+  connectPhone(); // an app from before location pushes
+  assert.equal(bo().location_token, LOCATION);
+  connectPhone({ locationToken: null });
+  assert.equal(bo().location_token, null);
+  connectPhone({ locationToken: LOCATION });
+  service.setDevice(anna(), {
+    apnsToken: PHONE,
+    environment: "sandbox",
+    locationToken: LOCATION,
+  });
+  assert.equal(bo().location_token, null);
+  assert.equal(anna().location_token, LOCATION);
+  for (const locationToken of ["nope", "", 7])
+    assert.throws(() => connectPhone({ locationToken }), code("bad_request"));
 });
 
 test("the person checked can say why there is no answer yet", () => {
@@ -345,7 +420,9 @@ test("a database from the first version is updated", () => {
   db.exec("ALTER TABLE pairs DROP COLUMN approved");
   db.exec("ALTER TABLE checks DROP COLUMN notified");
   db.exec("ALTER TABLE checks DROP COLUMN waiting");
+  db.exec("ALTER TABLE users DROP COLUMN location_token");
   const store = openStore(db);
+  assert.deepEqual(store.all("SELECT location_token FROM users"), []);
   assert.deepEqual(store.all("SELECT approved FROM pairs"), []);
   assert.deepEqual(store.all("SELECT notified, waiting FROM checks"), []);
 });

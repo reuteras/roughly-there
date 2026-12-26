@@ -4,18 +4,18 @@ title: Privacy policy
 
 # Privacy policy
 
-**Who is responsible:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Last changed:** 24 December 2026.
+**Who is responsible:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Last changed:** 26 December 2026.
 
 ## What is handled, and why
 
-| Data                                                         | Why                                         | Kept                                              |
-| ------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------------- |
-| A random user ID, a public key and a scrambled sign-in token | To know which phone is which                | Until you delete your account                     |
-| Who you are paired with, your time zone and your daily limit | To apply the shared rules                   | Until you unpair or delete your account           |
-| Apple's address for notifications to your phone              | To tell you about checks                    | Until it stops working or you delete your account |
-| When checks were made and answered                           | To show both of you the history             | 30 days, or until you unpair                      |
-| Answers, encrypted                                           | To deliver them to your partner             | 30 days, or until you unpair                      |
-| A stored status, encrypted                                   | To answer when your phone cannot be reached | At most 24 hours                                  |
+| Data                                                         | Why                                         | Kept                                               |
+| ------------------------------------------------------------ | ------------------------------------------- | -------------------------------------------------- |
+| A random user ID, a public key and a scrambled sign-in token | To know which phone is which                | Until you delete your account                      |
+| Who you are paired with, your time zone and your daily limit | To apply the shared rules                   | Until you unpair or delete your account            |
+| Apple's addresses for notifications and location requests    | To tell you about checks and answer them    | Until they stop working or you delete your account |
+| When checks were made and answered                           | To show both of you the history             | 30 days, or until you unpair                       |
+| Answers, encrypted                                           | To deliver them to your partner             | 30 days, or until you unpair                       |
+| A stored status, encrypted                                   | To answer when your phone cannot be reached | At most 24 hours                                   |
 
 Answers can hold a position, a place name or a message. They are encrypted on your phone, and only you and your partner can read them.
 Your IP address is used briefly in memory to stop abuse, and is not stored by the app's server. Deleted data can be recovered from Cloudflare's automatic backups for up to 30 days, after which it is gone.
@@ -25,7 +25,7 @@ Your places, routes, settings and your partner's name stay on your phone.
 ## Who else is involved
 
 - **Your partner** sees your answers.
-- **Apple** delivers notifications, which hold no names or positions, and provides maps and address search under its own privacy policy.
+- **Apple** delivers notifications and location requests to your phone, which hold no names or positions, and provides maps and address search under its own privacy policy.
 - **Cloudflare** runs the server and stores its data, and sees your IP address, under its own privacy policy.
 - **Fastmail** handles email to and from the support address, if you write to it, under its own privacy policy.
 

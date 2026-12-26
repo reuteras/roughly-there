@@ -54,6 +54,12 @@ function requireBase64(value, name, { bytes, maxLength = 8192 } = {}) {
   return value;
 }
 
+/** An address at Apple for one app on one phone. */
+function requireToken(value, name) {
+  if (typeof value !== "string" || !/^[0-9a-f]{32,200}$/i.test(value))
+    throw bad(`${name} must be hex`);
+}
+
 export function createService({
   store,
   push = async () => {},
@@ -71,28 +77,37 @@ export function createService({
     return { pair, partner: user(pair.a === me.id ? pair.b : pair.a) };
   }
 
+  /** Tells whether Apple accepted it. Forgets an address that has stopped working. */
+  async function sendTo(target, column, message) {
+    const token = target[column];
+    if (!token) return false;
+    const result = await push({ token, env: target.apns_env, ...message });
+    if (result?.unregistered)
+      store.run(
+        `UPDATE users SET ${column} = NULL WHERE id = ? AND ${column} = ?`,
+        target.id,
+        token,
+      );
+    return Boolean(result?.ok);
+  }
+
+  /**
+   * A check also starts the phone's location extension, which can answer when the app is
+   * closed. Only once Apple has accepted the notification, so that no check is silent.
+   */
+  async function deliver(target, message) {
+    const accepted = await sendTo(target, "apns_token", message);
+    if (!accepted || message.kind !== "check") return;
+    const { checkId } = message;
+    store.run("UPDATE checks SET notified = 1 WHERE id = ?", checkId);
+    await sendTo(target, "location_token", { kind: "locate", checkId });
+  }
+
   function notify(target, message) {
-    if (!target.apns_token) return;
     background(
-      Promise.resolve()
-        .then(() =>
-          push({ token: target.apns_token, env: target.apns_env, ...message }),
-        )
-        .then((result) => {
-          if (result?.ok && message.kind === "check") {
-            store.run(
-              "UPDATE checks SET notified = 1 WHERE id = ?",
-              message.checkId,
-            );
-          } else if (result?.unregistered) {
-            store.run(
-              "UPDATE users SET apns_token = NULL WHERE id = ? AND apns_token = ?",
-              target.id,
-              target.apns_token,
-            );
-          }
-        })
-        .catch((error) => console.error("push failed:", error.message)),
+      deliver(target, message).catch((error) =>
+        console.error("push failed:", error.message),
+      ),
     );
   }
 
@@ -217,13 +232,15 @@ export function createService({
         WHERE status IS NOT NULL AND id NOT IN (SELECT a FROM pairs UNION SELECT b FROM pairs)`);
     },
 
-    setDevice(me, { apnsToken, environment }) {
-      if (
-        typeof apnsToken !== "string" ||
-        !/^[0-9a-f]{32,200}$/i.test(apnsToken)
-      ) {
-        throw bad("apnsToken must be hex");
-      }
+    /**
+     * `locationToken` is for location pushes. The app sends null when they are not allowed, and
+     * leaves it out when it doesn't know, which changes nothing.
+     */
+    setDevice(me, { apnsToken, environment, locationToken }) {
+      requireToken(apnsToken, "apnsToken");
+      if (locationToken) requireToken(locationToken, "locationToken");
+      else if (locationToken !== undefined && locationToken !== null)
+        throw bad("locationToken must be hex or null");
       if (!["sandbox", "production"].includes(environment))
         throw bad("Unknown environment");
       store.transaction(() => {
@@ -237,6 +254,17 @@ export function createService({
           "UPDATE users SET apns_token = ?, apns_env = ? WHERE id = ?",
           apnsToken,
           environment,
+          me.id,
+        );
+        if (locationToken === undefined) return;
+        store.run(
+          "UPDATE users SET location_token = NULL WHERE location_token = ? AND id <> ?",
+          locationToken,
+          me.id,
+        );
+        store.run(
+          "UPDATE users SET location_token = ? WHERE id = ?",
+          locationToken,
           me.id,
         );
       });

@@ -4,7 +4,7 @@ title: Integritetspolicy
 
 # Integritetspolicy
 
-**Ansvarig:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Senast ändrad:** 24 december 2026.
+**Ansvarig:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Senast ändrad:** 26 december 2026.
 
 ## Vad som hanteras, och varför
 
@@ -12,7 +12,7 @@ title: Integritetspolicy
 | ---------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------- |
 | Ett slumpat användar-id, en publik nyckel och en förvrängd inloggningsnyckel | För att veta vilken telefon som är vilken     | Tills du raderar ditt konto                               |
 | Vem du är ihopkopplad med, din tidszon och din gräns per dag                 | För att tillämpa de gemensamma reglerna       | Tills ni inte är ihopkopplade eller du raderar ditt konto |
-| Apples adress för notiser till din telefon                                   | För att berätta om frågor                     | Tills den slutar fungera eller du raderar ditt konto      |
+| Apples adresser för notiser och platsförfrågningar till din telefon          | För att berätta om frågor och besvara dem     | Tills de slutar fungera eller du raderar ditt konto       |
 | När frågor ställdes och besvarades                                           | För att visa er båda historiken               | 30 dagar, eller tills ni inte är ihopkopplade             |
 | Svar, krypterade                                                             | För att lämna dem till din partner            | 30 dagar, eller tills ni inte är ihopkopplade             |
 | En lagrad status, krypterad                                                  | För att svara när din telefon inte går att nå | Högst 24 timmar                                           |
@@ -25,7 +25,7 @@ Dina platser, resvägar och inställningar och din partners namn stannar i din t
 ## Vilka andra som är inblandade
 
 - **Din partner** ser dina svar.
-- **Apple** levererar notiser, som inte innehåller namn eller positioner, och tillhandahåller kartor och adressökning enligt sin egen integritetspolicy.
+- **Apple** levererar notiser och platsförfrågningar till din telefon, som inte innehåller namn eller positioner, och tillhandahåller kartor och adressökning enligt sin egen integritetspolicy.
 - **Cloudflare** kör servern och lagrar dess uppgifter, och ser din IP-adress, enligt sin egen integritetspolicy.
 - **Fastmail** hanterar e-post till och från supportadressen, om du skriver dit, enligt sin egen integritetspolicy.
 

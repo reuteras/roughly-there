@@ -45,6 +45,9 @@ const MESSAGES = {
       category: "PAIR",
     },
   },
+  // Starts the app's location push extension, also when the app is closed. The person sees
+  // nothing, so the service sends it only after the notification about the same check.
+  locate: { aps: {} },
 };
 
 const base64url = (bytes) => Buffer.from(bytes).toString("base64url");
@@ -94,18 +97,19 @@ export function createApns({
     return value;
   }
 
-  async function send(env, token, payload) {
+  async function send(env, token, kind, checkId) {
+    const locates = kind === "locate";
     const response = await fetch(`${HOSTS[env]}/3/device/${token}`, {
       method: "POST",
       headers: {
         authorization: `bearer ${await bearer()}`,
-        "apns-topic": topic,
-        "apns-push-type": "alert",
+        "apns-topic": locates ? `${topic}.location-query` : topic,
+        "apns-push-type": locates ? "location" : "alert",
         "apns-priority": "10",
         // A check is dead after 15 minutes, so is its notification.
         "apns-expiration": String(Math.floor(now() / 1000) + 15 * 60),
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...MESSAGES[kind], checkId }),
       signal: AbortSignal.timeout(10_000),
     });
     const text = await response.text();
@@ -120,10 +124,7 @@ export function createApns({
 
   return {
     async push({ token, env, kind, checkId }) {
-      const { status, reason } = await send(env, token, {
-        ...MESSAGES[kind],
-        checkId,
-      });
+      const { status, reason } = await send(env, token, kind, checkId);
       if (status === 200) return { ok: true };
       if (status === 410 || reason === "BadDeviceToken")
         return { unregistered: true };
@@ -138,7 +139,7 @@ export function createApns({
           const { status, reason } = await send(
             env,
             "0".repeat(64),
-            MESSAGES.answer,
+            "answer",
           );
           result[env] =
             reason === "BadDeviceToken"
