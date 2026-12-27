@@ -11,6 +11,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
 
     private let manager = CLLocationManager()
     private let finder = PositionFinder(inBackground: true)
+    private let exactFinder = PositionFinder(inBackground: false, exact: true)
 
     override init() {
         super.init()
@@ -39,6 +40,14 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         if AppDelegate.isDemo { return Demo.position }
         #endif
         return await finder.currentFix()
+    }
+
+    /// For the owner to look at, before saying yes to a request for the exact position.
+    func exactFix() async -> Fix? {
+        #if DEBUG
+        if AppDelegate.isDemo { return Demo.position }
+        #endif
+        return await exactFinder.currentFix(timeout: .seconds(20))
     }
 
     /// Asks Apple for the address that starts the extension. It works only with "Always".

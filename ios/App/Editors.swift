@@ -18,16 +18,12 @@ struct PlaceEditor: View {
         guard let original else { return false }
         // A new place follows the map from the start, and the map moves a saved one by less than a point on the screen.
         let isMoved = original.center != Point(latitude: 0, longitude: 0)
-            && original.center.distance(to: place.center) > max(10, original.radius / 20)
+            && original.center.distance(to: place.center) > max(10, original.outerRadius / 20)
         return isMoved || place.label != original.label || place.radius != original.radius
+            || place.rectangle != original.rectangle
     }
     private var isLocated: Bool { place.center != Point(latitude: 0, longitude: 0) }
     private var label: String { place.label.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    // Doubling steps feel even, from a small shop to a campus.
-    private var size: Binding<Double> {
-        Binding(get: { log2(place.radius) }, set: { place.radius = (pow(2, $0) / 10).rounded() * 10 })
-    }
 
     var body: some View {
         NavigationStack {
@@ -38,8 +34,7 @@ struct PlaceEditor: View {
                 Section {
                     Map(position: $camera) {
                         UserAnnotation()
-                        MapCircle(center: place.center.coordinate, radius: place.radius)
-                            .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
+                        PlaceShape(place: place)
                     }
                     .onMapCameraChange(frequency: .continuous) { context in
                         // Until a start is chosen the map shows a whole country or more.
@@ -59,27 +54,9 @@ struct PlaceEditor: View {
                         }
                     }
                 } header: {
-                    Text("Move the map to place the circle")
+                    Text("Move the map under the marked area")
                 }
-                Section {
-                    LabeledContent("Radius", value: "\(Int(place.radius)) m")
-                    Slider(value: size, in: log2(Place.radiusRange.lowerBound)...log2(Place.radiusRange.upperBound)) {
-                        Text("Radius")
-                    }
-                    // Otherwise VoiceOver reads how far along the slider is, in percent.
-                    .accessibilityValue(spokenRadius)
-                    // On more lines when they don't fit on one, such as with large text.
-                    ViewThatFits(in: .horizontal) {
-                        HStack { smallPresets; largePresets }
-                        VStack(alignment: .leading) { HStack { smallPresets }; HStack { largePresets } }
-                        VStack(alignment: .leading) { smallPresets; largePresets }
-                    }
-                } footer: {
-                    Text("""
-                    Cover the whole building with some margin, since GPS is less exact indoors. \
-                    For several buildings, add several places with the same name.
-                    """)
-                }
+                PlaceShapeSection(place: $place) { move(to: place.center) }
                 if !isNew {
                     Button("Delete place", role: .destructive) { confirmingDelete = true }
                 }
@@ -88,7 +65,7 @@ struct PlaceEditor: View {
             .cancellable(hasChanges: hasChanges)
             .onAppear {
                 if original == nil { original = place }
-                // Not .automatic as the fallback: it fits the map to the circle, the circle follows
+                // Not .automatic as the fallback: it fits the map to the place, the place follows
                 // the map, and the two chase each other for good when the phone has no position.
                 if isLocated { move(to: place.center) } else { camera = .userLocation(fallback: .rect(.world)) }
             }
@@ -118,30 +95,10 @@ struct PlaceEditor: View {
         }
     }
 
-    private var spokenRadius: String {
-        Measurement(value: place.radius, unit: UnitLength.meters)
-            .formatted(.measurement(width: .wide, usage: .asProvided))
-    }
-
-    @ViewBuilder private var smallPresets: some View {
-        preset("Shop", 60)
-        preset("Office", 150)
-    }
-    @ViewBuilder private var largePresets: some View {
-        preset("Large office", 400)
-        preset("Campus", 1_000)
-    }
-
-    private func preset(_ name: LocalizedStringKey, _ radius: Double) -> some View {
-        // Not blue, which is hard to read on the gray of the button.
-        Button { place.radius = radius; move(to: place.center) } label: { Text(name).foregroundStyle(Color.primary) }
-            .buttonStyle(.bordered).font(.footnote)
-    }
-
     private func move(to point: Point) {
         guard point != Point(latitude: 0, longitude: 0) else { return }
         place.center = point
-        let span = max(400, place.radius * 3)
+        let span = max(400, place.outerRadius * 3)
         camera = .region(MKCoordinateRegion(center: point.coordinate, latitudinalMeters: span,
                                             longitudinalMeters: span))
     }

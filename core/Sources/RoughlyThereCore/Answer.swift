@@ -63,6 +63,7 @@ public struct Deposit: Hashable, Sendable {
 
 public enum AnswerBuilder {
     static let maxFixAge: TimeInterval = 5 * 60
+    static let maxExactFixAge: TimeInterval = 2 * 60
 
     /// The one place where a position is turned into something to share.
     public static func answer(settings: SharingSettings, fix: Fix?, departure: Departure?, now: Date) -> Answer {
@@ -70,14 +71,22 @@ public enum AnswerBuilder {
         return Answer(content: content(settings: settings, fix: fix, departure: departure, now: now), madeAt: now)
     }
 
+    /// The exact position, also inside a place. Only for a request that the owner has said yes to, never by itself.
+    /// - Returns: nil without a new position, and in private time, which never shows more than usual.
+    public static func exact(settings: SharingSettings, fix: Fix?, now: Date) -> Answer? {
+        guard settings.activePrivateTime(at: now) == nil, let fix, fix.accuracy >= 0,
+            now.timeIntervalSince(fix.date) <= maxExactFixAge else { return nil }
+        return Answer(content: .exact(point: fix.point, accuracy: fix.accuracy), madeAt: now)
+    }
+
     private static func content(settings: SharingSettings, fix: Fix?, departure: Departure?,
                                 now: Date) -> Answer.Content {
         if let period = settings.activePrivateTime(at: now) {
             // Private time can hide more than usual, never less.
-            let precision = max(.m500, period.precision, settings.precision)
+            let precision = max(PrivateTime.finest, period.precision, settings.precision)
             return .privateTime(message: period.message, area: fix.flatMap { area(of: $0, precision) })
         }
-        if let fix, let place = settings.places.filter({ $0.contains(fix) }).min(by: { $0.radius < $1.radius }) {
+        if let fix, let place = settings.places.filter({ $0.contains(fix) }).min(by: { $0.size < $1.size }) {
             return .place(label: String(place.label.prefix(Place.maxLabelLength)))
         }
         if let route = RouteEngine.status(settings: settings, departure: departure, fix: fix, now: now) {

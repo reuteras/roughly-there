@@ -51,6 +51,7 @@ extension AppModel {
             await finishEnding()
             return
         }
+        guard isPaired else { return }
         let isTold = await canNotify()
         // After the wait, so that the newest choice counts.
         guard isPaired, let identity, let cipher else { return }

@@ -3,22 +3,28 @@ import MapKit
 import RoughlyThereCore
 import SwiftUI
 
+/// Where the partner is, and what keeps the partner from seeing the same of the owner.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
-    @State private var editingPrivateTime = AppDelegate.demo == "private"
-
     @State private var now = Date()
 
     private var period: PrivateTime? { model.settings.activePrivateTime(at: max(now, Date())) }
-    private var latest: Check? { model.checks.first { $0.direction == .outgoing } }
-    private var waitingForMe: [Check] { model.checks.filter { $0.direction == .incoming && $0.state == .pending } }
+    /// A request for the exact position is shown here only when it has an answer. ExactRequestRow has the others.
+    private var latest: Check? {
+        model.checks.first { $0.direction == .outgoing && ($0.isUsual || $0.state == .answered) }
+    }
+    private var waitingForMe: [Check] {
+        model.checks.filter { $0.direction == .incoming && $0.state == .pending && $0.isUsual }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
+                UnreachableSection()
                 ReachSection()
                 OutdatedStatusSection()
 
+                if let request = model.exactRequest { ExactRequestSection(request: request).id(request.id) }
                 ForEach(waitingForMe) { check in
                     Section("\(model.partnerNameFirst) asks where you are") {
                         ActionButton("Share now") { await model.handleAction("SHARE", check: check.id) }
@@ -33,40 +39,27 @@ struct HomeView: View {
                         Label("Check where \(model.partnerName) is", systemImage: "location.magnifyingglass")
                     }
                     .disabled(model.busy || latest?.state == .pending || model.state.pair?.remaining == 0)
-                } header: {
-                    Text(model.partnerNameFirst)
+                    ExactRequestRow()
                 } footer: {
                     if let left = model.state.pair?.remaining, let limit = model.state.pair?.dailyLimit {
                         Text("\(left) of \(limit) left today. \(model.partnerNameFirst) is notified of each check.")
                     }
                 }
 
-                Section {
-                    if let period {
-                        LabeledContent("Message", value: period.message)
-                        LabeledContent("Shows", value: period.precision.title)
-                        LabeledContent("Until") { Text(period.end, format: .dateTime.weekday().hour().minute()) }
-                        Button("End private time") { model.update { $0.privateTime = nil } }
-                    } else {
-                        Button { editingPrivateTime = true } label: { Label("Start private time", systemImage: "moon") }
-                    }
-                } header: {
-                    Text("Private time")
-                } footer: {
-                    if period == nil {
-                        Text("Share a message of your choice, and less detail than usual, for a while.")
+                // So that it isn't forgotten.
+                if let period {
+                    Section {
+                        LabeledContent {
+                            Text("Until \(period.end.formatted(.dateTime.weekday().hour().minute()))")
+                        } label: {
+                            Label("Private time", systemImage: "moon")
+                        }
                     }
                 }
             }
-            .navigationTitle("Now")
+            .navigationTitle(model.partnerTitle)
             .refreshable { await model.refresh() }
-            .task(id: period) {
-                // Redraw when private time ends.
-                guard let period else { return }
-                try? await Task.sleep(for: .seconds(max(0, period.end.timeIntervalSinceNow)))
-                if !Task.isCancelled { now = max(period.end, Date()) }
-            }
-            .sheet(isPresented: $editingPrivateTime) { PrivateTimeEditor() }
+            .redrawn(at: period?.end, $now)
             .task(id: latest?.state == .pending ? latest?.id : nil) {
                 if let latest, latest.state == .pending {
                     await model.follow(latest.id)
@@ -203,6 +196,8 @@ struct ReachSection: View {
             Section {
                 Label(model.reach.text(first: model.partnerNameFirst, name: model.partnerName),
                     systemImage: model.reach.sharesPosition ? "info.circle" : "location.slash")
+                // Turning on location is not enough for someone who has chosen to share nothing.
+                if model.reach == .nothing { DetailPicker() }
                 switch model.authorization {
                 case .authorizedAlways: EmptyView()
                 case .authorizedWhenInUse:
@@ -223,70 +218,7 @@ struct ReachSection: View {
                 if !model.notificationsAllowed {
                     Text("Notifications are off, so you are not told about checks. Nothing is answered by itself.")
                 } else if model.reach == .nothing {
-                    Text("Choose how much to share under I share.")
-                }
-            }
-        }
-    }
-}
-
-struct PrivateTimeEditor: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var message = PrivateTime.suggestedMessages[0]
-    @State private var precision = Precision.km10
-    @State private var end = Date().addingTimeInterval(2 * 3600)
-    @State private var original: PrivateTime?
-
-    private var draft: PrivateTime {
-        PrivateTime(message: message, precision: precision, start: .distantPast, end: end)
-    }
-
-    private var choices: [Precision] { Precision.allCases.filter { $0 >= max(.m500, model.settings.precision) } }
-    private var trimmed: String { message.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Message to \(model.partnerName)") {
-                    TextField("Message", text: $message)
-                        .onChange(of: message) { message = String(message.prefix(PrivateTime.maxMessageLength)) }
-                    ForEach(PrivateTime.suggestedMessages, id: \.self) { suggestion in
-                        Button { message = suggestion } label: {
-                            HStack {
-                                Text(suggestion)
-                                Spacer()
-                                if message == suggestion { Image(systemName: "checkmark") }
-                            }
-                        }
-                        .accessibilityAddTraits(message == suggestion ? .isSelected : [])
-                    }
-                }
-                Section {
-                    Picker("Position", selection: $precision) { ForEach(choices, id: \.self) { Text($0.title) } }
-                    DatePicker("Until", selection: $end, in: Date()...Date().addingTimeInterval(7 * 86_400))
-                } footer: {
-                    Text("""
-                    Your places and routes are hidden meanwhile. \
-                    \(model.partnerNameFirst) sees the message only when checking.
-                    """)
-                }
-            }
-            .navigationTitle("Private time").navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                guard original == nil else { return }
-                precision = max(precision, choices[0])
-                original = draft
-            }
-            .cancellable(hasChanges: original != nil && draft != original)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Start") {
-                        let period = PrivateTime(message: trimmed, precision: precision, start: Date(), end: end)
-                        model.update { $0.privateTime = period }
-                        dismiss()
-                    }
-                    .disabled(trimmed.isEmpty || end <= Date())
+                    Text("Choose another detail to share your position.")
                 }
             }
         }

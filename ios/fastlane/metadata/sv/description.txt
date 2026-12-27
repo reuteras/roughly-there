@@ -9,6 +9,9 @@ Ni väljer var för sig hur många frågor per dag som får ställas. Det lägre
 DIN EGEN NOGGRANNHET
 Dela en exakt position, ett område som är 100 m till 50 km brett, eller ingenting alls. Inne på en plats du har lagt till, som jobbet eller gymmet, visas bara namnet – aldrig var på platsen du är.
 
+EXAKT POSITION, EN GÅNG
+Din partner kan be om din exakta position. Du ser den på en karta först och säger ja eller nej varje gång. Du kan också stänga av sådana frågor, och får då inga notiser om dem.
+
 EGEN TID
 Visa ett eget meddelande och en grövre position en stund.
 

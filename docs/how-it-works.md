@@ -31,13 +31,23 @@ The first of these that fits decides the answer:
 3. A route: from, to, when the owner left and the last station
 4. The owner's level of detail
 
+## A request for the exact position
+
+This is a check of its own kind, which only a person can answer. It never starts the extension, and is never answered with a stored status.
+The app shows the position on a map, and sends that one, encrypted, when the owner says yes. It is at most two minutes old.
+
+A no stays on the phone. The server isn't told, so the person who asked can't tell it from a phone that nobody looked at, and the
+request ends after 15 minutes. When the owner has turned requests off, the server sends no notification, but answers the person who asked in the same way.
+A request can be open at the same time as a usual check, and both count towards the daily limit.
+
 ## What the server can see
 
-| It sees                              | It does not see                    |
-| ------------------------------------ | ---------------------------------- |
-| Who is paired with whom              | Positions                          |
-| When checks were made and answered   | Names of places, routes and people |
-| Daily limits, time zone, push tokens | Messages                           |
+| It sees                                               | It does not see                    |
+| ----------------------------------------------------- | ---------------------------------- |
+| Who is paired with whom                               | Positions                          |
+| When checks were made and answered, and of which kind | Names of places, routes and people |
+| Daily limits, time zone, push tokens                  | Messages                           |
+| Whether requests are allowed                          | Whether you said no to one         |
 
 When a phone leaves a check open, it tells the server why: it had no position, or its owner answers by hand. The person
 who asked sees that instead of only "Waiting for an answer". It belongs to the check, and is removed with it after 30 days.
@@ -76,7 +86,7 @@ what it says about its status, so an older status that arrives late is refused.
 - An app that was swiped away can only answer if location is set to **Always**. iOS may delay the others, and limits how often it starts the extension.
 - iOS follows at most 20 areas per app. Only the ends and stations of routes use them.
 - If private time starts without a connection, an earlier "On route" can be shown until the phone is online.
-- The server sends a notification for every check, and hands over nothing by itself until Apple has accepted it. That does not prove that the
+- The server sends a notification for every check, except requests for the exact position that the owner has turned off. It hands over nothing by itself until Apple has accepted it. That does not prove that the
   phone showed it, or that anyone saw it. A phone without a connection gets it later: Apple keeps it for up to 30 days, but only one
   for each app, so after several checks perhaps only the latest. The history has them all, for 30 days or until one of you stops sharing.
 - If someone turns notifications off while a status is stored,

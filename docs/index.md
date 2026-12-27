@@ -9,7 +9,7 @@ Roughly There is an iPhone app for two people. Either can check where the other 
 one who is checked is notified each time.
 
 <div class="shots">
-<img src="assets/home.png" alt="The Now screen, with a square area on a map">
+<img src="assets/home.png" alt="The partner's tab, with a square area on a map">
 <img src="assets/sharing.png" alt="The I share screen, with places and a route">
 <img src="assets/place.png" alt="Adding a place by moving a map under a circle">
 <img src="assets/history.png" alt="The History screen, listing checks in both directions">
@@ -21,6 +21,7 @@ one who is checked is notified each time.
 - **The same rules both ways.** You each choose a maximum number of checks a day. The lower one applies to both.
 - **Your own level of detail.** Exact, or an area 100 m to 50 km wide, or nothing at all.
 - **"At work" means at work.** Inside a place you added, only its name is shared.
+- **Your exact position, once.** Your partner can ask for it. You see it on a map, and say yes or no each time, or turn such requests off.
 - **Private time.** Show a message of your choice and a rougher position for a while.
 - **"On route" in the subway,** where a phone has no position to give.
 

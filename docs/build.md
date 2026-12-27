@@ -84,13 +84,21 @@ This affects only the app when started from Xcode.
 
 ### 7. Be both people
 
-1. Pick a **different** iPhone simulator at the top and press ▶ again. If Xcode asks whether to stop the
-   running app, choose to add the new one instead.
-2. In the first simulator, tap **Send invite** and **Copy**. In the second, paste it and tap **Join**. If the
-   clipboard doesn't follow along, copy from the first with **Edit > Copy** in the Simulator menu.
-3. Compare the codes, and tap **Same code, approve** in the first.
-4. Give each simulator a position with **Features > Location** in the menu.
-5. Check one from the other. Without push, pull down on the **Now** screen of the one being checked.
+With [`just`](https://just.systems) installed (`brew install just`), one command builds the app and starts it on two simulators, the second in
+Swedish, each with its own position:
+
+```sh
+just phones http://127.0.0.1:8080
+```
+
+A new simulator is restarted once by itself, since iOS otherwise gives it no address for notifications.
+
+1. In the first, tap **Create invite**, **Send invite** and copy the link. In the second, paste it and tap **Join**.
+2. Compare the codes, and tap **Same code, approve** in the first.
+3. Check one from the other. A server without a key for notifications can't send any, so keep the app open on the one being checked. It looks
+   for checks every 15 seconds.
+
+`just a-home`, `just a-work` and `just a-travel` move the first one. `just wipe-phones` erases both, to start over.
 
 ## Part 2: On an iPhone
 

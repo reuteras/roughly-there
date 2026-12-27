@@ -20,6 +20,18 @@ public struct Point: Codable, Hashable, Sendable {
         return 2 * 6_371_000 * asin(min(1, sqrt(h)))
     }
 
+    /// Meters to another point. Accurate enough for a place.
+    func offset(to other: Point) -> (east: Double, north: Double) {
+        let degrees = (other.longitude - longitude).remainder(dividingBy: 360)
+        return (degrees * cos(latitude * .pi / 180) * Self.metersPerDegree,
+            (other.latitude - latitude) * Self.metersPerDegree)
+    }
+
+    func moved(east: Double, north: Double) -> Point {
+        Point(latitude: latitude + north / Self.metersPerDegree,
+            longitude: longitude + east / (Self.metersPerDegree * cos(latitude * .pi / 180)))
+    }
+
     /// Distance to a straight segment. Accurate enough for a city-sized route.
     func distance(toSegmentFrom a: Point, to b: Point) -> Double {
         let scale = cos(latitude * .pi / 180)

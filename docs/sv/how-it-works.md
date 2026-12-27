@@ -31,13 +31,23 @@ Det första av de här som passar avgör svaret:
 3. En resväg: från, till, när ägaren gick och den senaste stationen
 4. Ägarens noggrannhet
 
+## En fråga om exakt position
+
+Det är en egen sorts fråga, som bara en människa kan besvara. Den startar aldrig tillägget, och besvaras aldrig med en lagrad status.
+Appen visar positionen på en karta och skickar just den, krypterad, när ägaren säger ja. Den är högst två minuter gammal.
+
+Ett nej stannar i telefonen. Servern får inte veta det, så den som frågade kan inte skilja det från en telefon som ingen tittade på, och
+frågan går ut efter 15 minuter. När ägaren har stängt av sådana frågor skickar servern ingen notis, men svarar den som frågade på samma sätt.
+Frågan kan vara öppen samtidigt som en vanlig fråga, och båda räknas av från gränsen per dag.
+
 ## Vad servern kan se
 
-| Den ser                                 | Den ser inte                           |
-| --------------------------------------- | -------------------------------------- |
-| Vem som är ihopkopplad med vem          | Positioner                             |
-| När frågor ställdes och besvarades      | Namn på platser, resvägar och personer |
-| Gränser per dag, tidszon, notisadresser | Meddelanden                            |
+| Den ser                                                | Den ser inte                           |
+| ------------------------------------------------------ | -------------------------------------- |
+| Vem som är ihopkopplad med vem                         | Positioner                             |
+| När frågor ställdes och besvarades, och av vilken sort | Namn på platser, resvägar och personer |
+| Gränser per dag, tidszon, notisadresser                | Meddelanden                            |
+| Om frågor om exakt position är tillåtna                | Om du sa nej till en                   |
 
 När en telefon lämnar en fråga öppen säger den till servern varför: den hade ingen position, eller så svarar ägaren för hand.
 Den som frågade ser det i stället för bara ”Väntar på svar”. Det hör till frågan och tas bort med den efter 30 dagar.
@@ -77,7 +87,7 @@ det den säger om sin status, så en äldre status som kommer fram sent avvisas.
 - En app som har svepts bort kan bara svara om platsåtkomst är **Alltid**. iOS kan fördröja de andra, och begränsar hur ofta tillägget startas.
 - iOS följer högst 20 områden per app. Bara resvägarnas ändar och stationer använder dem.
 - Om egen tid börjar utan uppkoppling kan ett tidigare ”På väg” visas tills telefonen är uppkopplad.
-- Servern skickar en notis för varje fråga, och lämnar inte ut något av sig själv förrän Apple har tagit emot den. Det bevisar inte att
+- Servern skickar en notis för varje fråga, utom för frågor om exakt position som ägaren har stängt av. Den lämnar inte ut något av sig själv förrän Apple har tagit emot den. Det bevisar inte att
   telefonen visade den, eller att någon såg den. En telefon utan uppkoppling får den senare: Apple sparar den i upp till 30 dagar, men bara en
   för varje app, så efter flera frågor kanske bara den senaste. Historiken har alla, i 30 dagar eller tills någon av er slutar dela.
 - Om någon stänger av notiser medan en status är lagrad

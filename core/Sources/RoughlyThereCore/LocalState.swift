@@ -18,9 +18,29 @@ public struct LocalState: Codable, Hashable, Sendable {
     /// Statuses that the server may still have. Nil when that is not known.
     public var leftStatuses: [LeftStatus]? = []
 
+    /// What the server has been told about requests for the exact position. Nil before that.
+    public var toldExactRequests: Bool?
+    /// Requests for the exact position that the owner has said no to. Only this phone knows.
+    public var refusedRequests: [String]?
+
     public enum Ending: String, Codable, Sendable { case unpair, deleteAccount }
 
     public init() {}
+
+    /// The partner's request for the exact position that the owner should be asked about.
+    public func exactRequest(in checks: [Check]) -> Check? {
+        guard settings.allowsExactRequests, ending == nil else { return nil }
+        return checks.first {
+            $0.direction == .incoming && $0.kind == .exact && $0.state == .pending
+                && refusedRequests?.contains($0.id) != true
+        }
+    }
+
+    /// - Parameter checks: the known ones, so that the list doesn't grow.
+    public mutating func refuse(_ request: Check, among checks: [Check]) {
+        let open = Set(checks.filter { $0.state == .pending }.map(\.id))
+        refusedRequests = (refusedRequests ?? []).filter(open.contains) + [request.id]
+    }
 
     public enum Stored: Hashable, Sendable {
         case found(LocalState)

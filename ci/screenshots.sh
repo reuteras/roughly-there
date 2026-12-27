@@ -18,7 +18,7 @@
 set -euo pipefail
 
 bundle=net.reuteras.roughlythere
-screens="pairing approve setup home private sharing place route history settings"
+screens="pairing approve setup home exact private sharing place route history settings"
 # Those for the App Store, in the order they are shown there.
 store_screens="home sharing private place route history"
 # On the inner display. Apple takes ten pictures for the iPhone Duo, with both displays together.
@@ -106,7 +106,7 @@ good() { [ -f "$1" ] && [ "$(wc -c <"$1")" -ge "$smallest" ]; }
 capture() {
     local language=$1 screen=$2 file="$folder/$1/$2.png" pause=5
     # The first start is slow, and maps are fetched.
-    case $screen in pairing | home | place) pause=12 ;; esac
+    case $screen in pairing | home | exact | place) pause=12 ;; esac
     rm -f "$file"
     limit 120 env SIMCTL_CHILD_DEMO="$screen" xcrun simctl launch --terminate-running-process \
         "$device" "$bundle" -AppleLanguages "($language)" -AppleLocale "${language}_SE" &&

@@ -107,6 +107,24 @@ final class AnswerTests: XCTestCase {
         XCTAssertEqual(content(commute(), fix(59.3326, 18.0649, age: 600)), .unavailable)
     }
 
+    func testPrivateTimeStartsWithTheChosenDetailButNeverAFinerOne() throws {
+        var settings = SharingSettings()
+        XCTAssertEqual(settings.privatePrecision, .km10)
+        settings.usualPrivatePrecision = .m500
+        XCTAssertEqual(settings.privatePrecision, .km2, "the usual detail")
+        settings.precision = .exact
+        XCTAssertEqual(settings.privatePrecision, .m500)
+        XCTAssertEqual(settings.privateChoices, [.m500, .km1, .km2, .km10, .km50, .nothing])
+        settings.usualPrivatePrecision = .m100
+        XCTAssertEqual(settings.privatePrecision, .m500)
+        settings.precision = .nothing
+        XCTAssertEqual([settings.privatePrecision], settings.privateChoices)
+
+        // Settings from before there was a choice.
+        let old = Data(#"{"precision":"block","places":[],"routes":[],"answersAutomatically":true}"#.utf8)
+        XCTAssertNil(try JSONDecoder().decode(SharingSettings.self, from: old).usualPrivatePrecision)
+    }
+
     func testPrivateTimeHidesPlacesAndRoutesAndNeverSharpens() {
         var settings = commute()
         settings.precision = .km10

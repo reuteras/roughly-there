@@ -36,8 +36,8 @@ final class ServerTests: XCTestCase {
         let approved = try await anna.approvePair(partnerId: XCTUnwrap(annaPair.partnerId))
         XCTAssertTrue(approved.paired)
 
-        let limited = try await bo.setDailyMax(1)
-        XCTAssertEqual(limited.dailyLimit, 1)
+        let limited = try await bo.setDailyMax(2)
+        XCTAssertEqual(limited.dailyLimit, 2)
         let answer = Answer(content: .place(label: "At work"), madeAt: Date(timeIntervalSince1970: 1_766_400_000))
         let status = try boCipher.seal(answer, purpose: .status, author: boAccount.userId)
         try await assertLateStatusIsRefused(bo, status)
@@ -55,6 +55,7 @@ final class ServerTests: XCTestCase {
         XCTAssertEqual(log.first?.open(with: boCipher, me: boAccount.userId, partner: annaAccount.userId), answer)
 
         try await setDevice(bo)
+        try await assertExactRequestIsAnswered(from: anna, by: bo, with: sealed)
         try await assertNoChecksLeft(anna)
         try await bo.unpair()
         try await anna.deleteAccount()
@@ -71,6 +72,21 @@ final class ServerTests: XCTestCase {
         }
         let pair = try await api.pair()
         XCTAssertEqual(pair.statusRevision, 3)
+    }
+
+    private func assertExactRequestIsAnswered(from asker: API, by owner: API, with sealed: Data) async throws {
+        do {
+            _ = try await asker.createCheck(.exact)
+            XCTFail("The owner's app has not said that it knows what this is")
+        } catch let error as APIError {
+            XCTAssertEqual(error.error, "partner_app_old")
+        }
+        try await owner.setExactRequests(allowed: true)
+        let request = try await asker.createCheck(.exact)
+        XCTAssertEqual(request.kind, .exact)
+        let answered = try await owner.answer(request.id, with: sealed)
+        XCTAssertEqual([answered.kind], [.exact])
+        XCTAssertEqual(answered.state, .answered)
     }
 
     private func wholeHistory(_ api: API) async throws -> [Check] {
@@ -92,7 +108,7 @@ final class ServerTests: XCTestCase {
     private func assertNoChecksLeft(_ api: API) async throws {
         do {
             _ = try await api.createCheck()
-            XCTFail("The limit was 1")
+            XCTFail("The limit was 2")
         } catch let error as APIError {
             XCTAssertEqual(error.error, "daily_limit")
         }

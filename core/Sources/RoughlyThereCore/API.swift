@@ -47,6 +47,17 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
     public enum Direction: String, Codable, Sendable { case outgoing, incoming }
     public enum State: String, Codable, Sendable { case pending, answered, expired }
     public enum Source: String, Codable, Sendable { case live, status }
+    public enum Kind: String, Codable, Sendable {
+        case usual
+        /// A request for the exact position. Only its owner can answer it, one time.
+        case exact
+        case other
+
+        /// A kind from a newer server is `other`, so that the check can still be read.
+        public init(from decoder: Decoder) throws {
+            self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .other
+        }
+    }
     /// Why the partner's phone left the check open. Says nothing about where it is.
     public enum Waiting: String, Codable, Sendable {
         case noPosition = "no_position", byHand = "by_hand", other
@@ -59,6 +70,8 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
 
     public var id: String
     public var direction: Direction
+    /// Missing from an older server, which only has usual checks.
+    public var kind: Kind?
     public var state: State
     public var source: Source?
     public var answer: Data?
@@ -66,10 +79,14 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
     public var answeredAt: Date?
     public var waiting: Waiting?
 
-    public init(id: String, direction: Direction, state: State, source: Source? = nil,
+    /// Whether the owner's settings decide the answer. Nothing else may be answered without asking the owner.
+    public var isUsual: Bool { (kind ?? .usual) == .usual }
+
+    public init(id: String, direction: Direction, kind: Kind? = nil, state: State, source: Source? = nil,
                 answer: Data? = nil, createdAt: Date, answeredAt: Date? = nil, waiting: Waiting? = nil) {
         self.id = id
         self.direction = direction
+        self.kind = kind
         self.state = state
         self.source = source
         self.answer = answer
@@ -228,7 +245,15 @@ public struct API: Sendable {
         try await call("PUT", "v1/pair/limit", ["dailyMax": value])
     }
 
-    public func createCheck() async throws -> Check { try await call("POST", "v1/checks") }
+    public func createCheck(_ kind: Check.Kind = .usual) async throws -> Check {
+        try await call("POST", "v1/checks", ["kind": kind])
+    }
+
+    /// Whether the partner's requests for the exact position give a notification. The partner is never told.
+    public func setExactRequests(allowed: Bool) async throws {
+        let _: Empty = try await call("PUT", "v1/exact-requests", ["allowed": allowed])
+    }
+
     public func check(_ id: String) async throws -> Check { try await call("GET", "v1/checks/\(id)") }
 
     /// The newest checks, or those older than the check `id`.

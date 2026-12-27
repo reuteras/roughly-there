@@ -25,17 +25,24 @@ final class AppModel {
     var incomingInvite = ""
     /// The last try to update the stored status failed. Set only in AppModel+Status.swift.
     var isServerBehind = false
+    /// Apple has given no address for notifications. Set only in AppModel+Push.swift.
+    var isUnreachable = false
+    /// "home", or the tab of the screen that a screenshot asks for.
+    var tab = AppModel.firstTab
 
     @ObservationIgnored let location = LocationService()
     // Apple's addresses for this phone. Set only in AppModel+Push.swift.
     @ObservationIgnored var deviceToken: String?
+    /// Whether the server has it, with the latest location address.
+    @ObservationIgnored var isDeviceSent = false
     @ObservationIgnored var locationPush = LocationPushAddress.unknown
     /// The latest update of the stored status. Set only in AppModel+Status.swift.
     @ObservationIgnored var syncing: Task<Void, Never>?
     /// The server is being told that the owner leaves. Set only in AppModel+Pairing.swift.
     @ObservationIgnored var isFinishing = false
     @ObservationIgnored private var lastSaved = LocalState.Saved.saved
-    @ObservationIgnored private var answering: Set<String> = []
+    /// The checks being answered right now. Set only in AppModel+Answer.swift.
+    @ObservationIgnored var answering: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
     private init() {
@@ -108,6 +115,8 @@ final class AppModel {
     var partnerName: String { state.partnerName.isEmpty ? String(localized: "your partner") : state.partnerName }
     /// First in a sentence, or alone.
     var partnerNameFirst: String { state.partnerName.isEmpty ? String(localized: "Your partner") : state.partnerName }
+    /// On the tab about the partner.
+    var partnerTitle: String { state.partnerName.isEmpty ? String(localized: "Partner") : state.partnerName }
     var settings: SharingSettings { state.settings }
 
     var invite: Invite? {
@@ -152,7 +161,8 @@ final class AppModel {
         updateWatchedRegions()
         // First, since leaving should wait for nothing.
         if state.ending != nil, !(await finishEnding()) { return }
-        _ = await canNotify()
+        // For the screens. Not waited for, since iOS can take a minute to answer on a new phone.
+        Task { await canNotify() }
         guard identity != nil else { return }
         do {
             try await loadPair()
@@ -168,6 +178,7 @@ final class AppModel {
             Log.sync.info("Refresh failed: \(error.localizedDescription, privacy: .public)")
         }
         await syncDeposit()
+        await syncExactRequests()
         await answerPending()
     }
 
@@ -186,8 +197,9 @@ final class AppModel {
 
     // MARK: Checking
 
-    func checkPartner() async throws {
-        let check = try await api.createCheck()
+    /// - Parameter kind: `exact` asks for the exact position, which the partner says yes or no to.
+    func checkPartner(_ kind: Check.Kind = .usual) async throws {
+        let check = try await api.createCheck(kind)
         checks.insert(check, at: 0)
         try await loadPair()
     }
@@ -198,94 +210,15 @@ final class AppModel {
         show(CheckPage(checks: checks).followed(by: older))
     }
 
-    private func show(_ page: CheckPage) { (checks, hasOlderChecks) = (page.checks, page.more == true) }
+    func show(_ page: CheckPage) { (checks, hasOlderChecks) = (page.checks, page.more == true) }
 
     /// Follows an open check while someone is looking at it.
-    func follow(_ id: String) async {
+    func follow(_ id: String, every interval: Duration = .seconds(3)) async {
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: interval)
             guard !Task.isCancelled, let check = try? await api.check(id) else { continue }
             if let index = checks.firstIndex(where: { $0.id == id }) { checks[index] = check }
             if check.state != .pending { return }
-        }
-    }
-
-    // MARK: Being checked
-
-    /// Exactly what the partner would get right now.
-    func preview() async -> Answer {
-        let fix = await location.currentFix()
-        return AnswerBuilder.answer(settings: settings, fix: fix, departure: state.departure, now: Date())
-    }
-
-    /// - Parameter confirmed: the user tapped Share, so an empty answer is fine to send.
-    func respond(to id: String, confirmed: Bool) async throws {
-        load()
-        // Woken after the owner chose to leave: a chance to tell the server.
-        guard state.ending == nil else {
-            await finishEnding()
-            return
-        }
-        // Before `answering`, which would make a tap on Share do nothing while the partner is told.
-        guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand) }
-        guard answering.insert(id).inserted else { return }
-        defer { answering.remove(id) }
-        let answer: Answer
-        if confirmed {
-            answer = await preview()
-        } else {
-            let decision = await AutomaticAnswer.decide(state: { await self.state },
-                canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
-            switch decision {
-            case .send(let automatic): answer = automatic
-            case .leaveOpen(let reason): return await leftOpen(id, reason)
-            }
-        }
-        do { try await send(answer, to: id) } catch let error as APIError where error.error == "check_closed" {
-            // For an automatic answer, the extension was most likely first.
-            guard !confirmed else { throw error }
-            return Log.checks.info("Check \(id, privacy: .private) already had an answer")
-        } catch {
-            Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
-            throw error
-        }
-        Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")
-    }
-
-    /// Tells the partner why there is no answer yet, so that they don't only see "Waiting".
-    private func leftOpen(_ id: String, _ reason: AutomaticAnswer.Reason) async {
-        Log.checks.notice("Check \(id, privacy: .private) left open: \(reason.rawValue, privacy: .public)")
-        do {
-            try await api.markWaiting(id, reason: reason.waiting, revision: state.statusRevision)
-        } catch {
-            Log.checks.error("Could not say why: \(error.localizedDescription, privacy: .public)")
-        }
-        // An earlier try to remove a status may have failed.
-        await syncDeposit()
-    }
-
-    func decline(_ id: String) async throws {
-        try await send(Answer(content: .unavailable, madeAt: Date()), to: id)
-    }
-
-    private func send(_ answer: Answer, to id: String) async throws {
-        load()
-        // The approval may have come after the last look.
-        if !isPaired { try await loadPair() }
-        guard isPaired, let identity, let cipher else { return }
-        let sealed = try cipher.seal(answer, purpose: .check(id: id), author: identity.account.userId)
-        let check = try await api.answer(id, with: sealed)
-        if let index = checks.firstIndex(where: { $0.id == id }) {
-            checks[index] = check
-        } else {
-            checks.insert(check, at: 0)
-        }
-    }
-
-    private func answerPending() async {
-        for check in checks where check.direction == .incoming && check.state == .pending {
-            // respond(to:) logs why a check failed or was left open.
-            try? await respond(to: check.id, confirmed: false)
         }
     }
 
@@ -311,7 +244,7 @@ final class AppModel {
     // MARK: Notifications
 
     /// Whether the owner would see that a check was made.
-    func canNotify() async -> Bool {
+    @discardableResult func canNotify() async -> Bool {
         notificationsAllowed = await UNUserNotificationCenter.current().showsChecks()
         return notificationsAllowed
     }
@@ -327,7 +260,7 @@ final class AppModel {
 extension AppModel {
     /// Sample content for screenshots. Talks to no server.
     func loadDemo() {
-        let demo = Demo(waiting: AppDelegate.demo == "approve")
+        let demo = Demo(waiting: AppDelegate.demo == "approve", asked: AppDelegate.demo == "exact")
         (identity, state, checks) = (demo.identity, demo.state, demo.checks)
     }
 }

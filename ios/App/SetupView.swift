@@ -8,7 +8,10 @@ struct SetupView: View {
     private enum Step: CaseIterable { case name, location, detail, always, notifications, result, more }
 
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
     @State private var step = Step.name
+    /// What the owner has picked, which iOS then asks about.
+    @State private var wantsAlways = true
     /// The question of this step has been asked, so show how to go on without it.
     @State private var asked = false
     @State private var fix: Fix?
@@ -24,6 +27,8 @@ struct SetupView: View {
         .animation(.default, value: step)
         // The answer to a question can also come from iPhone Settings.
         .onChange(of: isDone(step)) { if isDone(step) { advance() } }
+        // Back from the question or from iPhone Settings. A yes has led to the next step, so this was a no.
+        .onChange(of: phase) { if phase == .active, step == .always, asked, !isDone(step) { wantsAlways = false } }
     }
 
     @ViewBuilder private var content: some View {
@@ -54,9 +59,15 @@ struct SetupView: View {
         case .always:
             page("location.fill", "Answer also when the app is closed?",
                 """
-                Set location to "Always". Otherwise \(name) only gets an answer while you have the app open. \
+                That needs location set to "Always", which iOS then asks you about. \
                 The app looks up your position when \(name) checks, and to follow routes you have added.
                 """)
+            VStack(spacing: 0) {
+                choice("Also when the app is closed", always: true)
+                Divider()
+                choice("Only while the app is open", always: false)
+            }
+            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12))
         case .notifications:
             page("bell", "Know about every check",
                 """
@@ -88,10 +99,10 @@ struct SetupView: View {
                 }
             }
         case .always:
-            main(asked ? "Set location to \"Always\"" : "Continue") {
-                ask { await model.askForAlways() }
+            // iOS asks only once. After that it is changed in iPhone Settings.
+            main(asked && wantsAlways ? "Open iPhone Settings" : "Continue") {
+                if wantsAlways { ask { await model.askForAlways() } } else { advance() }
             }
-            if asked { Button("Only while the app is open", action: advance) }
         case .notifications:
             if asked {
                 main("Open iPhone Settings") { Task { await model.openSettings() } }
@@ -120,6 +131,20 @@ struct SetupView: View {
             text.foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
+    }
+
+    private func choice(_ title: LocalizedStringKey, always: Bool) -> some View {
+        Button { wantsAlways = always } label: {
+            HStack {
+                Text(title).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: wantsAlways == always ? "checkmark.circle.fill" : "circle").imageScale(.large)
+                    .accessibilityHidden(true)
+            }
+            .padding().contentShape(.rect)
+        }
+        .buttonStyle(.plain).foregroundStyle(.tint)
+        .accessibilityAddTraits(wantsAlways == always ? .isSelected : [])
     }
 
     private func main(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -162,7 +187,9 @@ private struct MoreChoices: View {
                 "Under I share. Shows a name, such as \"At work\", instead of a position.")
             row("tram", "Routes", "Under I share. Shows \"On route\" where there is no signal.")
             row("hand.tap", "Answer automatically", "Under I share. When off, you tap Share now for each check.")
-            row("moon", "Private time", "Under Now. A message of your choice, and less detail, for a while.")
+            row("moon", "Private time", "Under I share. A message of your choice, and less detail, for a while.")
+            row("scope", "Exact position",
+                "Under I share. Your partner can ask for it, and you say yes or no each time.")
             row("number", "Checks", "Under Settings. How many a day, and the history of them all.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,7 +220,12 @@ extension SharingReach {
                 """)
         case .byHand:
             String(localized: "\(first) gets an answer only when you tap Share now.")
-        case .noLocation, .nothing:
+        case .nothing:
+            String(localized: """
+                Location is on, but you have chosen to share no position. You can check \(name), \
+                but \(name) can't see where you are.
+                """)
+        case .noLocation:
             String(localized: """
                 You don't share your position. You can check \(name), but \(name) can't see where you are.
                 """)

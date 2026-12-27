@@ -9,6 +9,7 @@ final class AccessibilityTests: XCTestCase {
     func testApprove() throws { try audit("approve") }
     func testSetup() throws { try audit("setup") }
     func testHome() throws { try audit("home") }
+    func testExactRequest() throws { try audit("exact") }
     func testPrivateTime() throws { try audit("private") }
     func testSharing() throws { try audit("sharing") }
     func testPlace() throws { try audit("place") }
@@ -94,6 +95,7 @@ final class LargeTextPictures: XCTestCase {
     func testApprove() { scroll("approve") }
     func testSetup() { scroll("setup") }
     func testHome() { scroll("home") }
+    func testExactRequest() { scroll("exact") }
     func testPrivateTime() { scroll("private") }
     func testSharing() { scroll("sharing") }
     func testPlace() { scroll("place") }

@@ -76,6 +76,16 @@ phones server="": project
         xcrun simctl install "$1" .build/phones/Build/Products/Debug-iphonesimulator/RoughlyThere.app
         xcrun simctl launch "$1" net.reuteras.roughlythere >/dev/null
     }
+    # On a new or wiped phone, iOS never answers the first request for a push address, and doesn't repeat it until the
+    # phone is restarted.
+    prepare() {
+        xcrun simctl bootstatus "$1" -b >/dev/null
+        if xcrun simctl get_app_container "$1" net.reuteras.roughlythere >/dev/null 2>&1; then return; fi
+        start "$1" "$2"
+        echo "$1 is new, so it is restarted once"
+        sleep 20
+        xcrun simctl shutdown "$1"
+    }
     # The whole phone, so that notifications and the questions from iOS are in Swedish too.
     swedish() {
         xcrun simctl bootstatus "$1" -b >/dev/null
@@ -88,6 +98,9 @@ phones server="": project
     if [ -n "{{ server }}" ]; then export SIMCTL_CHILD_ROUGHLYTHERE_SERVER="{{ server }}"; fi
     # The windows. Xcode 27 has Device Hub instead of the Simulator app.
     open "$(xcode-select -p)/../Applications/DeviceHub.app"
+    prepare "{{ phone_a }}" {{ home }} &
+    prepare "{{ phone_b }}" 59.3326,18.0649
+    wait
     start "{{ phone_a }}" {{ home }}
     swedish "{{ phone_b }}"
     start "{{ phone_b }}" 59.3326,18.0649

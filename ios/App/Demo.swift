@@ -15,7 +15,8 @@ struct Demo {
     }
 
     /// - Parameter waiting: someone has used the invite, but is not approved yet.
-    init(waiting: Bool) {
+    /// - Parameter asked: the partner asks for the exact position.
+    init(waiting: Bool, asked: Bool = false) {
         let key = Curve25519.KeyAgreement.PrivateKey(), secret = Invite.newSecret()
         identity = Identity(account: Account(userId: "me", token: "demo"), privateKey: key.rawRepresentation,
                             pairSecret: secret)
@@ -54,6 +55,10 @@ struct Demo {
                 author: author)
             return Check(id: id, direction: sample.0, state: .answered, source: .live, answer: sealed,
                 createdAt: date, answeredAt: date)
+        }
+        if asked {
+            let request = Check(id: "asked", direction: .incoming, kind: .exact, state: .pending, createdAt: now)
+            checks.insert(request, at: 0)
         }
     }
 }

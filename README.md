@@ -8,7 +8,7 @@ An iPhone app for two people. Either can check where the other is, and the one w
 checked is notified each time.
 
 <p align="center">
-  <img src="docs/assets/home.png" width="230" alt="The Now screen, with a square area on a map">
+  <img src="docs/assets/home.png" width="230" alt="The partner's tab, with a square area on a map">
   <img src="docs/assets/sharing.png" width="230" alt="The I share screen, with places and a route">
   <img src="docs/assets/place.png" width="230" alt="Adding a place by moving a map under a circle">
 </p>
@@ -16,7 +16,8 @@ checked is notified each time.
 - **No silent checks.** A notification is sent for each one, and the history shows both of you exactly what was shown.
 - **Same rules both ways.** Each picks a maximum number of checks a day, and the lower one applies to both.
 - **Own level of detail.** Exact, 100 m, 200 m, 500 m, 1 km, 2 km, 10 km, 50 km or nothing.
-- **Places** (work, gym, shops) share only a name, never where inside. Each has its own size, 50 m to 3 km.
+- **Places** (work, gym, shops) share only a name, never where inside. Each is a circle or a rectangle, with its own size.
+- **The exact position, once.** Either can ask for it. The other says yes or no each time, or turns such requests off.
 - **Private time** shows a message and a rougher position for a while.
 - **Routes** show "On route" where there is no signal, such as in the subway.
 - **End-to-end encrypted.** The server cannot read positions, place names or messages.
