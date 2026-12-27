@@ -1,13 +1,8 @@
-Ni behöver båda den här versionen.
-
-Nytt:
-- Be om exakt position. Den andra säger ja eller nej varje gång.
-- På en plats ser du dess område på kartan. En plats kan också vara en rektangel.
-- Under egen tid ger frågor en notis utan ljud.
-- Medan du väntar på svar är det senaste kvar på kartan, i grått.
-- Introduktionen frågar om platsåtkomst, noggrannhet och notiser.
+Nytt sedan version 3:
+- Om notisen om en fråga inte kan skickas visar den öppna appen en egen innan den svarar.
+- Appen varnar i fler fall när servern inte känner till ditt senaste val än.
 
 Prova gärna:
-- Lås telefonen, eller svep bort appen, och låt den andra fråga. När den är bortsvept krävs platsåtkomsten Alltid.
-- Starta egen tid och låt den andra fråga.
-- Lägg till en resväg och res den.
+- Låt den andra fråga medan du har appen öppen. Du ska få en notis, inte två.
+- Slå på flygplansläge, starta eller avsluta egen tid, och stäng av flygplansläget igen.
+- Om du inte hade version 3: be om exakt position, och fråga någon som är på en av sina platser.

@@ -1,13 +1,8 @@
-Both of you need this version.
-
-New:
-- Ask for the exact position. The other person says yes or no each time.
-- At a place, you see its area on the map. A place can also be a rectangle.
-- During private time, checks give a notification without sound.
-- While you wait for an answer, the map keeps the last one, in gray.
-- Setup asks about location, detail and notifications.
+New since build 3:
+- If the notification about a check can't be sent, the open app shows one itself before it answers.
+- The app warns you in more cases when the server doesn't know about your latest choice yet.
 
 Please try:
-- Lock the phone, or swipe the app away, and let the other person check. Swiped away, it needs location set to Always.
-- Start private time and let the other person check.
-- Add a route and travel it.
+- Let the other person check while you have the app open. You should get one notification, not two.
+- Turn on flight mode, start or end private time, and turn flight mode off again.
+- If you didn't have build 3: ask for the exact position, and check someone who is at one of their places.
