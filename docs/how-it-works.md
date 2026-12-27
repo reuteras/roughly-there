@@ -81,6 +81,8 @@ what it says about its status, so an older status that arrives late is refused.
   for each app, so after several checks perhaps only the latest. The history has them all, for 30 days or until one of you stops sharing.
 - If someone turns notifications off while a status is stored,
   it can be released until it expires or the app next runs.
+- If the phone can save a choice neither in its settings nor with its keys, and can't remove the older settings, the app can still answer by them when it
+  is closed, until the server knows that you have stopped sharing. The app warns you if that happens. Turning off location for the app stops it from sharing a new position.
 - The phone decides what it answers. Someone who changes the app can send anything. Values that make no sense are not shown.
 - Anyone with your unlocked phone can change what you share.
 - Leaving erases the history for both, including who checked whom.
