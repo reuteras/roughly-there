@@ -1,10 +1,13 @@
 import Foundation
 import RoughlyThereCore
+import UIKit
+import UserNotifications
 
 /// Telling the server how to reach this phone through Apple.
 extension AppModel {
     func received(deviceToken: Data) async {
         self.deviceToken = deviceToken.hex
+        isUnreachable = false
         await sendDeviceToken()
     }
 
@@ -15,14 +18,55 @@ extension AppModel {
         Task { await sendDeviceToken() }
     }
 
+    /// While the app is open, so that a check is answered also when its notification is late or never comes.
+    func lookForChecks() async {
+        while true {
+            try? await Task.sleep(for: .seconds(15))
+            guard !Task.isCancelled else { return }
+            if deviceToken == nil {
+                isUnreachable = true
+                UIApplication.shared.registerForRemoteNotifications()
+            } else if !isDeviceSent {
+                await sendDeviceToken()
+            }
+            // Offline: the next try is soon.
+            guard isPaired, let newest = try? await api.checks(), isPaired else { continue }
+            let known = Set(checks.map(\.id))
+            show(newest.keeping(CheckPage(checks: checks, more: hasOlderChecks)))
+            for check in newest.checks
+            where check.direction == .incoming && check.state == .pending && !known.contains(check.id) {
+                // No check may be silent, and this one had no notification.
+                if deviceToken == nil { await notify(about: check.id) }
+                // respond(to:) logs why a check failed or was left open.
+                try? await respond(to: check.id, confirmed: false)
+            }
+        }
+    }
+
+    /// The same notification as the server sends through Apple.
+    private func notify(about id: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Location check")
+        content.body = String(localized: "Your partner asked where you are.")
+        content.sound = .default
+        content.categoryIdentifier = "CHECK"
+        content.userInfo = ["checkId": id]
+        do {
+            let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
+            try await UNUserNotificationCenter.current().add(request)
+        } catch { Log.push.error("No notification: \(error.localizedDescription, privacy: .public)") }
+    }
+
     func sendDeviceToken() async {
         guard let deviceToken, identity != nil else { return }
         let environment = API.pushEnvironment
+        isDeviceSent = false
         do {
             try await api.setDevice(apnsToken: deviceToken, environment: environment, location: locationPush)
+            isDeviceSent = true
             Log.push.info("Device token sent to the server (\(environment, privacy: .public))")
         } catch {
-            // Without it the server can't wake this phone. Sent again at the next launch.
+            // Without it the server can't wake this phone. Sent again while the app is open.
             Log.push.error("Device token not sent: \(error.localizedDescription, privacy: .public)")
         }
     }

@@ -25,10 +25,14 @@ final class AppModel {
     var incomingInvite = ""
     /// The last try to update the stored status failed. Set only in AppModel+Status.swift.
     var isServerBehind = false
+    /// Apple has given no address for notifications. Set only in AppModel+Push.swift.
+    var isUnreachable = false
 
     @ObservationIgnored let location = LocationService()
     // Apple's addresses for this phone. Set only in AppModel+Push.swift.
     @ObservationIgnored var deviceToken: String?
+    /// Whether the server has it, with the latest location address.
+    @ObservationIgnored var isDeviceSent = false
     @ObservationIgnored var locationPush = LocationPushAddress.unknown
     /// The latest update of the stored status. Set only in AppModel+Status.swift.
     @ObservationIgnored var syncing: Task<Void, Never>?
@@ -108,6 +112,8 @@ final class AppModel {
     var partnerName: String { state.partnerName.isEmpty ? String(localized: "your partner") : state.partnerName }
     /// First in a sentence, or alone.
     var partnerNameFirst: String { state.partnerName.isEmpty ? String(localized: "Your partner") : state.partnerName }
+    /// On the tab about the partner.
+    var partnerTitle: String { state.partnerName.isEmpty ? String(localized: "Partner") : state.partnerName }
     var settings: SharingSettings { state.settings }
 
     var invite: Invite? {
@@ -152,7 +158,8 @@ final class AppModel {
         updateWatchedRegions()
         // First, since leaving should wait for nothing.
         if state.ending != nil, !(await finishEnding()) { return }
-        _ = await canNotify()
+        // For the screens. Not waited for, since iOS can take a minute to answer on a new phone.
+        Task { await canNotify() }
         guard identity != nil else { return }
         do {
             try await loadPair()
@@ -198,7 +205,7 @@ final class AppModel {
         show(CheckPage(checks: checks).followed(by: older))
     }
 
-    private func show(_ page: CheckPage) { (checks, hasOlderChecks) = (page.checks, page.more == true) }
+    func show(_ page: CheckPage) { (checks, hasOlderChecks) = (page.checks, page.more == true) }
 
     /// Follows an open check while someone is looking at it.
     func follow(_ id: String) async {
@@ -311,7 +318,7 @@ final class AppModel {
     // MARK: Notifications
 
     /// Whether the owner would see that a check was made.
-    func canNotify() async -> Bool {
+    @discardableResult func canNotify() async -> Bool {
         notificationsAllowed = await UNUserNotificationCenter.current().showsChecks()
         return notificationsAllowed
     }

@@ -21,7 +21,7 @@
 "Your sharing settings were removed with the app. Nothing is shared until you choose again under I share." = "Dina val för delning försvann när appen togs bort. Inget delas förrän du väljer igen under Jag delar.";
 
 /* Tabs */
-"Now" = "Nu";
+"Partner" = "Partner";
 "I share" = "Jag delar";
 "History" = "Historik";
 "Settings" = "Inställningar";
@@ -45,7 +45,7 @@
 "Under I share. Shows a name, such as \"At work\", instead of a position." = "Under Jag delar. Visar ett namn, som ”På jobbet”, i stället för en position.";
 "Under I share. Shows \"On route\" where there is no signal." = "Under Jag delar. Visar ”På väg” där det saknas täckning.";
 "Under I share. When off, you tap Share now for each check." = "Under Jag delar. När det är av trycker du på Dela nu för varje fråga.";
-"Under Now. A message of your choice, and less detail, for a while." = "Under Nu. Ett valfritt meddelande och lägre noggrannhet, en stund.";
+"Under I share. A message of your choice, and less detail, for a while." = "Under Jag delar. Ett valfritt meddelande och lägre noggrannhet, en stund.";
 "Under Settings. How many a day, and the history of them all." = "Under Inställningar. Hur många per dag, och historiken över alla.";
 "Continue without sharing" = "Fortsätt utan att dela";
 "Only while the app is open" = "Bara när appen är öppen";
@@ -54,9 +54,10 @@
 "%@ gets an answer by itself only while you have the app open. Otherwise you tap Share now." = "%@ får svar automatiskt bara medan du har appen öppen. Annars trycker du på Dela nu.";
 "%@ gets an answer only when you tap Share now." = "%@ får svar bara när du trycker på Dela nu.";
 "You don't share your position. You can check %@, but %@ can't see where you are." = "Du delar inte din position. Du kan fråga var %@ är, men %@ kan inte se var du är.";
+"Location is on, but you have chosen to share no position. You can check %@, but %@ can't see where you are." = "Platsåtkomst är på, men du har valt att inte dela någon position. Du kan fråga var %@ är, men %@ kan inte se var du är.";
 "Turn on location in iPhone Settings" = "Slå på platsåtkomst i iPhones inställningar";
 "Notifications are off, so you are not told about checks. Nothing is answered by itself." = "Notiser är avstängda, så du får inte veta om frågor. Inget besvaras automatiskt.";
-"Choose how much to share under I share." = "Välj hur mycket du delar under Jag delar.";
+"Choose another detail to share your position." = "Välj en annan noggrannhet för att dela din position.";
 
 /* Pairing */
 "your partner" = "din partner";
@@ -92,7 +93,7 @@
 "You are already paired" = "Du är redan ihopkopplad";
 "That is not a Roughly There invite. Copy the whole link." = "Det är inte en inbjudan till Roughly There. Kopiera hela länken.";
 
-/* Now */
+/* The tab about the partner */
 "%@ asks where you are" = "%@ frågar var du är";
 "Share now" = "Dela nu";
 "Not available" = "Inte tillgänglig";
@@ -103,6 +104,8 @@
 "Waiting for %@ to tap Share now." = "Väntar på att %@ trycker på Dela nu.";
 "No answer. The phone may be off or without signal." = "Inget svar. Telefonen kan vara avstängd eller sakna täckning.";
 "This answer cannot be read on this phone." = "Svaret kan inte läsas i den här telefonen.";
+"Checks can't reach this phone while the app is closed" = "Frågor når inte telefonen när appen är stängd";
+"iOS has not given the app an address for notifications. The app keeps asking, and looks for checks while it is open. Restarting the iPhone can help." = "iOS har inte gett appen någon adress för notiser. Appen fortsätter att fråga efter en, och letar efter frågor medan den är öppen. Det kan hjälpa att starta om din iPhone.";
 "Turn on notifications" = "Slå på notiser";
 "Turn on location" = "Slå på platsåtkomst";
 "Open iPhone Settings" = "Öppna Inställningar";
@@ -112,11 +115,12 @@
 "Private time" = "Egen tid";
 "Start private time" = "Börja egen tid";
 "End private time" = "Avsluta egen tid";
-"Share a message of your choice, and less detail than usual, for a while." = "Dela ett meddelande som du väljer, och en grövre position än vanligt, en stund.";
+"Share a message of your choice, and less detail than usual, for a while. The detail is for every message, and never finer than 500 m, or than your usual one." = "Dela ett meddelande som du väljer, och en grövre position än vanligt, en stund. Noggrannheten gäller för alla meddelanden, och är aldrig finare än 500 m, eller än din vanliga.";
 "Message" = "Meddelande";
 "Message to %@" = "Meddelande till %@";
 "Shows" = "Visar";
 "Until" = "Till";
+"Until %@" = "Till %@";
 "Start" = "Börja";
 "Your places and routes are hidden meanwhile. %@ sees the message only when checking." = "Dina platser och resvägar är dolda under tiden. %@ ser bara meddelandet genom att fråga.";
 
@@ -152,7 +156,13 @@
 "At work, At the gym, Shopping…" = "På jobbet, På gymmet, Handlar …";
 "Search for an address" = "Sök efter en adress";
 "Use my position" = "Använd min position";
-"Move the map to place the circle" = "Flytta kartan för att placera cirkeln";
+"Move the map under the marked area" = "Flytta kartan under det markerade området";
+"Shape" = "Form";
+"Circle" = "Cirkel";
+"Rectangle" = "Rektangel";
+"Length" = "Längd";
+"Width" = "Bredd";
+"Angle" = "Vinkel";
 "Radius" = "Radie";
 "Shop" = "Butik";
 "Office" = "Kontor";

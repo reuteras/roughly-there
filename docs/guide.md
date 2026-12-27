@@ -30,12 +30,12 @@ Nothing is shared before the approval. An invite works once, for 24 hours. Send 
 | No location              | No position. You can still check them, so sharing goes one way                    |
 | No notifications         | An answer only when you open the app and tap **Share now**                        |
 
-Your partner is not told what you chose, and sees it only when checking. The **Now** screen tells you what your partner gets, for as long as
+Your partner is not told what you chose, and sees it only when checking. The first tab, with your partner's name, tells you what your partner gets, for as long as
 something is missing.
 
 ## Check
 
-Tap **Check where … is** on the **Now** screen. Your partner is notified. The answer usually
+Tap **Check where … is** on the first tab, the one with your partner's name. Your partner is notified. The answer usually
 takes seconds if their phone can be reached. Otherwise it waits up to 15 minutes for them to tap **Share now**.
 
 You can have one check open at a time. Checks without an answer count towards the daily number too.
@@ -63,8 +63,10 @@ off for the app in iPhone Settings, and then places and routes don't work.
 
 <div class="shots"><img src="assets/place.png" width="220" alt="Setting the position and size of a place"></div>
 
-Move the map so that the circle covers the place, and set its size. Cover the whole building with
+Move the map so that the marked area covers the place, and set its size. Choose **Rectangle** for a building that a circle
+fits badly, and turn it with **Angle**. Cover the whole building with
 some margin, as positions are less exact indoors. If two places overlap, the smaller one is shown.
+The edges are not sharp: just outside still counts as inside, for as far as the phone is unsure, at most 100 m.
 
 ### Routes
 
@@ -82,8 +84,9 @@ Routes need location set to **Always**.
 
 <div class="shots"><img src="assets/private.png" width="220" alt="Choosing a message, a position size and an end time"></div>
 
-On the **Now** screen, pick a message, how rough a position to show, and when it ends. Your places and
+Under **I share**, pick a message, how rough a position to show, and when it ends. Your places and
 routes are hidden meanwhile. Choose **No position** to show only the message.
+**Detail** is how rough it is to begin with, for every message.
 
 ## Change your mind
 

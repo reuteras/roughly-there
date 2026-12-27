@@ -92,7 +92,7 @@ Simulatorn är på engelska från början. Byt språk i den under **Settings > G
    urklippet inte följer med kopierar du från den första med **Edit > Copy** i simulatorns meny.
 3. Jämför koderna, och tryck på **Samma kod, godkänn** i den första.
 4. Ge varje simulator en position med **Features > Location** i menyn.
-5. Fråga den ena från den andra. Utan push drar du nedåt på skärmen **Nu** i den som får frågan.
+5. Fråga den ena från den andra. Utan push låter du appen vara öppen i den som får frågan. Den letar efter frågor var 15:e sekund.
 
 ## Del 2: På en iPhone
 

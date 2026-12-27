@@ -2,6 +2,7 @@ import Foundation
 
 public struct Place: Codable, Hashable, Identifiable, Sendable {
     public static let radiusRange = 50.0...3_000.0
+    public static let sideRange = 50.0...6_000.0
     /// Longer names are cut when sent.
     public static let maxLabelLength = 80
 
@@ -9,22 +10,71 @@ public struct Place: Codable, Hashable, Identifiable, Sendable {
     /// What the partner sees, such as "At work" or "Shopping".
     public var label: String
     public var center: Point
+    /// Of the circle. Not used when there is a rectangle.
     public var radius: Double
+    /// Instead of the circle.
+    public var rectangle: Rectangle?
 
-    public init(id: UUID = UUID(), label: String, center: Point, radius: Double) {
+    /// A rectangle around the center, in meters.
+    public struct Rectangle: Codable, Hashable, Sendable {
+        public var length: Double
+        public var width: Double
+        /// Which way the length points, in degrees clockwise from north.
+        public var angle: Double
+
+        public init(length: Double, width: Double, angle: Double) {
+            self.length = length
+            self.width = width
+            self.angle = angle
+        }
+
+        /// One to start with, as long as the circle.
+        public static func covering(_ radius: Double) -> Rectangle {
+            Rectangle(length: 2 * radius, width: max(sideRange.lowerBound, radius), angle: 0)
+        }
+    }
+
+    public init(id: UUID = UUID(), label: String, center: Point, radius: Double, rectangle: Rectangle? = nil) {
         self.id = id
         self.label = label
         self.center = center
         self.radius = radius
+        self.rectangle = rectangle
+    }
+
+    /// In square meters.
+    var size: Double { rectangle.map { $0.length * $0.width } ?? .pi * radius * radius }
+
+    /// Of the circle around the whole place. iOS can only watch circles.
+    public var outerRadius: Double { rectangle.map { hypot($0.length, $0.width) / 2 } ?? radius }
+
+    /// Of the rectangle, in order around it. Empty for a circle.
+    public var corners: [Point] {
+        guard let rectangle else { return [] }
+        let (length, width) = (rectangle.length / 2, rectangle.width / 2)
+        let (sine, cosine) = (sin(rectangle.angle * .pi / 180), cos(rectangle.angle * .pi / 180))
+        return [(length, width), (length, -width), (-length, -width), (-length, width)].map { along, across in
+            center.moved(east: along * sine + across * cosine, north: along * cosine - across * sine)
+        }
+    }
+
+    /// Meters from the edge, or 0 inside.
+    func distance(to point: Point) -> Double {
+        guard let rectangle else { return max(0, center.distance(to: point) - radius) }
+        let (east, north) = center.offset(to: point)
+        let (sine, cosine) = (sin(rectangle.angle * .pi / 180), cos(rectangle.angle * .pi / 180))
+        let along = abs(east * sine + north * cosine), across = abs(east * cosine - north * sine)
+        return hypot(max(0, along - rectangle.length / 2), max(0, across - rectangle.width / 2))
     }
 
     /// A position that is much less certain than the place is big says nothing about being there.
     static let maxUncertainty = 500.0
 
     func contains(_ fix: Fix) -> Bool {
-        guard fix.accuracy <= max(radius, Self.maxUncertainty) else { return false }
+        let extent = rectangle.map { min($0.length, $0.width) / 2 } ?? radius
+        guard fix.accuracy <= max(extent, Self.maxUncertainty) else { return false }
         // GPS is poor indoors. Leaning towards the label is also the private choice.
-        return center.distance(to: fix.point) <= radius + min(max(fix.accuracy, 0), 100)
+        return distance(to: fix.point) <= min(max(fix.accuracy, 0), 100)
     }
 }
 
@@ -70,6 +120,7 @@ public struct PrivateTime: Codable, Hashable, Sendable {
         String(localized: "Need some time to myself", bundle: Texts.bundle)
     ]
     public static let maxMessageLength = 80
+    static let finest = Precision.m500
 
     public var message: String
     public var precision: Precision
@@ -92,6 +143,8 @@ public struct SharingSettings: Codable, Hashable, Sendable {
     public var places: [Place] = []
     public var routes: [Route] = []
     public var privateTime: PrivateTime?
+    /// The detail that a new private time starts with. Nil until the owner chooses one.
+    public var usualPrivatePrecision: Precision?
     /// When false, every check waits for a tap.
     public var answersAutomatically = true
 
@@ -110,6 +163,12 @@ public struct SharingSettings: Codable, Hashable, Sendable {
     public func activePrivateTime(at date: Date) -> PrivateTime? {
         privateTime.flatMap { $0.isActive(at: date) ? $0 : nil }
     }
+
+    /// Private time can hide more than usual, never less.
+    public var privateChoices: [Precision] { Precision.allCases.filter { $0 >= max(PrivateTime.finest, precision) } }
+
+    /// What a new private time starts with, whatever its message is.
+    public var privatePrecision: Precision { max(PrivateTime.finest, precision, usualPrivatePrecision ?? .km10) }
 
     /// Removes a place together with the routes that need it.
     public mutating func removePlace(_ id: UUID) {

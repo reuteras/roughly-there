@@ -162,7 +162,7 @@ private struct MoreChoices: View {
                 "Under I share. Shows a name, such as \"At work\", instead of a position.")
             row("tram", "Routes", "Under I share. Shows \"On route\" where there is no signal.")
             row("hand.tap", "Answer automatically", "Under I share. When off, you tap Share now for each check.")
-            row("moon", "Private time", "Under Now. A message of your choice, and less detail, for a while.")
+            row("moon", "Private time", "Under I share. A message of your choice, and less detail, for a while.")
             row("number", "Checks", "Under Settings. How many a day, and the history of them all.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -193,7 +193,12 @@ extension SharingReach {
                 """)
         case .byHand:
             String(localized: "\(first) gets an answer only when you tap Share now.")
-        case .noLocation, .nothing:
+        case .nothing:
+            String(localized: """
+                Location is on, but you have chosen to share no position. You can check \(name), \
+                but \(name) can't see where you are.
+                """)
+        case .noLocation:
             String(localized: """
                 You don't share your position. You can check \(name), but \(name) can't see where you are.
                 """)

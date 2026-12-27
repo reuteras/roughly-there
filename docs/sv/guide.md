@@ -30,12 +30,12 @@ Inget delas före godkännandet. En inbjudan fungerar en gång, i 24 timmar. Ski
 | Ingen platsåtkomst                 | Ingen position. Du kan ändå fråga, så delningen går bara åt ett håll         |
 | Inga notiser                       | Svar bara när du öppnar appen och trycker på **Dela nu**                     |
 
-Din partner får inte veta vad du valde, och ser det bara vid en fråga. Skärmen **Nu** säger vad din partner får, så länge
+Din partner får inte veta vad du valde, och ser det bara vid en fråga. Den första fliken, med din partners namn, säger vad din partner får, så länge
 något saknas.
 
 ## Fråga
 
-Tryck på **Fråga var … är** på skärmen **Nu**. Din partner får en notis. Svaret tar oftast
+Tryck på **Fråga var … är** på den första fliken, den med din partners namn. Din partner får en notis. Svaret tar oftast
 några sekunder om telefonen går att nå. Annars väntar frågan i upp till 15 minuter på att din partner ska trycka på **Dela nu**.
 
 Du kan ha en öppen fråga åt gången. Frågor utan svar räknas också av från dagens antal.
@@ -63,8 +63,10 @@ appen i Inställningar, och då fungerar inte platser och resvägar.
 
 <div class="shots"><img src="../assets/sv/place.png" width="220" alt="Läge och storlek för en plats väljs"></div>
 
-Flytta kartan så att cirkeln täcker platsen, och välj storlek. Täck hela byggnaden med
+Flytta kartan så att det markerade området täcker platsen, och välj storlek. Välj **Rektangel** för en byggnad som en cirkel
+passar dåligt till, och vrid den med **Vinkel**. Täck hela byggnaden med
 lite marginal, eftersom positioner är mindre exakta inomhus. Om två platser överlappar visas den mindre.
+Kanterna är inte skarpa: strax utanför räknas som innanför, så långt som telefonen är osäker, högst 100 m.
 
 ### Resvägar
 
@@ -82,8 +84,9 @@ Resvägar kräver att platsåtkomst är **Alltid**.
 
 <div class="shots"><img src="../assets/sv/private.png" width="220" alt="Meddelande, positionens storlek och sluttid väljs"></div>
 
-På skärmen **Nu** väljer du ett meddelande, hur grov position som ska visas och när det slutar. Dina platser och
+Under **Jag delar** väljer du ett meddelande, hur grov position som ska visas och när det slutar. Dina platser och
 resvägar är dolda under tiden. Välj **Ingen position** för att bara visa meddelandet.
+**Noggrannhet** är hur grov den är från början, för alla meddelanden.
 
 ## Ändra dig
 

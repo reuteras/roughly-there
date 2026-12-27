@@ -3,15 +3,16 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
     @State private var tab = Self.firstTab
     @State private var invitedWhilePaired = false
 
     /// "home", or the tab of the screen that a screenshot asks for.
     private static var firstTab: String {
         switch AppDelegate.demo {
-        case "place", "route": "sharing"
+        case "place", "route", "private": "sharing"
         case "history": "settings"
-        case "private", nil: "home"
+        case nil: "home"
         case .some(let screen): screen
         }
     }
@@ -25,10 +26,11 @@ struct RootView: View {
                 SetupView()
             } else if model.isPaired {
                 TabView(selection: $tab) {
-                    HomeView().tabItem { Label("Now", systemImage: "location") }.tag("home")
+                    HomeView().tabItem { Label(model.partnerTitle, systemImage: "location") }.tag("home")
                     SharingView().tabItem { Label("I share", systemImage: "hand.raised") }.tag("sharing")
                     SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
                 }
+                .task(id: phase) { if phase == .active, !AppDelegate.isDemo { await model.lookForChecks() } }
             } else {
                 PairingView()
             }

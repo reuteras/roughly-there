@@ -9,7 +9,7 @@ Roughly There is an iPhone app for two people. Either can check where the other 
 one who is checked is notified each time.
 
 <div class="shots">
-<img src="assets/home.png" alt="The Now screen, with a square area on a map">
+<img src="assets/home.png" alt="The partner's tab, with a square area on a map">
 <img src="assets/sharing.png" alt="The I share screen, with places and a route">
 <img src="assets/place.png" alt="Adding a place by moving a map under a circle">
 <img src="assets/history.png" alt="The History screen, listing checks in both directions">

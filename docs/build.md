@@ -90,7 +90,7 @@ This affects only the app when started from Xcode.
    clipboard doesn't follow along, copy from the first with **Edit > Copy** in the Simulator menu.
 3. Compare the codes, and tap **Same code, approve** in the first.
 4. Give each simulator a position with **Features > Location** in the menu.
-5. Check one from the other. Without push, pull down on the **Now** screen of the one being checked.
+5. Check one from the other. Without push, keep the app open on the one being checked. It looks for checks every 15 seconds.
 
 ## Part 2: On an iPhone
 

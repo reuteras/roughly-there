@@ -90,7 +90,7 @@ public struct WatchedRegion: Hashable, Sendable {
     public static func needed(for settings: SharingSettings) -> [WatchedRegion] {
         let ends = Set(settings.routes.flatMap { [$0.from, $0.to] })
         let places = settings.places.filter { ends.contains($0.id) }.map {
-            WatchedRegion(kind: .place, id: $0.id, center: $0.center, radius: max(100, $0.radius))
+            WatchedRegion(kind: .place, id: $0.id, center: $0.center, radius: max(100, $0.outerRadius))
         }
         let stations = settings.routes.flatMap(\.stations).map {
             WatchedRegion(kind: .station, id: $0.id, center: $0.center, radius: 150)

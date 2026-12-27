@@ -9,7 +9,7 @@ Roughly There är en iPhone-app för två personer. Båda kan fråga var den and
 blir tillfrågad får en notis varje gång.
 
 <div class="shots">
-<img src="../assets/sv/home.png" alt="Skärmen Nu, med ett kvadratiskt område på en karta">
+<img src="../assets/sv/home.png" alt="Partnerns flik, med ett kvadratiskt område på en karta">
 <img src="../assets/sv/sharing.png" alt="Skärmen Jag delar, med platser och en resväg">
 <img src="../assets/sv/place.png" alt="En plats läggs till genom att kartan flyttas under en cirkel">
 <img src="../assets/sv/history.png" alt="Skärmen Historik, med frågor åt båda hållen">

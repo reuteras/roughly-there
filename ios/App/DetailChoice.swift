@@ -8,12 +8,7 @@ struct DetailChoice: View {
 
     var body: some View {
         AnswerMap(content: Self.answer(for: model.settings.precision, fix: fix).content)
-        Picker("Detail", selection: Binding(
-            get: { model.settings.precision },
-            set: { new in model.update { $0.precision = new } }
-        )) {
-            ForEach(Precision.allCases, id: \.self) { Text($0.title) }
-        }
+        DetailPicker()
     }
 
     /// What the detail alone shows, outside places and private time.
@@ -21,5 +16,18 @@ struct DetailChoice: View {
         var settings = SharingSettings()
         settings.precision = precision
         return AnswerBuilder.answer(settings: settings, fix: fix, departure: nil, now: Date())
+    }
+}
+
+struct DetailPicker: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Picker("Detail", selection: Binding(
+            get: { model.settings.precision },
+            set: { new in model.update { $0.precision = new } }
+        )) {
+            ForEach(Precision.allCases, id: \.self) { Text($0.title) }
+        }
     }
 }

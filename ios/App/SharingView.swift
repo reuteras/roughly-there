@@ -27,6 +27,8 @@ struct SharingView: View {
                     }
                 }
 
+                PrivateTimeSection()
+
                 Section {
                     DetailChoice(fix: fix)
                     if now.content != outside.content {
@@ -44,7 +46,7 @@ struct SharingView: View {
                 Section {
                     ForEach(model.settings.places) { place in
                         Button { editedPlace = place } label: {
-                            LabeledContent(place.label, value: String(localized: "\(Int(place.radius)) m radius"))
+                            LabeledContent(place.label, value: size(place))
                         }
                     }
                     .onDelete { offsets in
@@ -121,6 +123,11 @@ struct SharingView: View {
             .sheet(item: $editedPlace) { PlaceEditor(place: $0) }
             .sheet(item: $editedRoute) { RouteEditor(route: $0) }
         }
+    }
+
+    private func size(_ place: Place) -> String {
+        guard let rectangle = place.rectangle else { return String(localized: "\(Int(place.radius)) m radius") }
+        return "\(Int(rectangle.length)) × \(Int(rectangle.width)) m"
     }
 
     private var outside: Answer { DetailChoice.answer(for: model.settings.precision, fix: fix) }
