@@ -37,16 +37,24 @@ extension AppModel {
             for check in newest.checks
             where check.direction == .incoming && check.state == .pending
                 && (!known.contains(check.id) || unsent.contains(check.id)) {
-                // No check may be silent, and this one had no notification.
-                if deviceToken == nil, check.isUsual || exactRequest?.id == check.id { await notify(about: check) }
+                if check.isUsual || exactRequest?.id == check.id { await tell(about: check) }
                 // respond(to:) logs why a check failed or was left open.
                 if check.isUsual { try? await respond(to: check.id, confirmed: false) }
             }
         }
     }
 
-    /// The same notification as the server sends through Apple.
-    private func notify(about check: Check) async {
+    /// Whether there has been a notification about this very check, from Apple or from the app itself.
+    func isTold(of id: String) -> Bool {
+        told.contains(id) || checks.first { $0.id == id }?.notified == true
+    }
+
+    /// Whether this very check may be answered without a tap.
+    func canNotify(about id: String) async -> Bool { await canNotify() && isTold(of: id) }
+
+    /// No check may be silent. Shows the notification that the server sends, when Apple hasn't accepted that one.
+    func tell(about check: Check) async {
+        guard !isTold(of: check.id) else { return }
         let content = UNMutableNotificationContent()
         content.title = check.isUsual ? String(localized: "Location check") : String(localized: "Exact position")
         content.body = check.isUsual ? String(localized: "Your partner asked where you are.")
@@ -57,6 +65,7 @@ extension AppModel {
         do {
             let request = UNNotificationRequest(identifier: check.id, content: content, trigger: nil)
             try await UNUserNotificationCenter.current().add(request)
+            told.insert(check.id)
         } catch { Log.push.error("No notification: \(error.localizedDescription, privacy: .public)") }
     }
 

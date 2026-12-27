@@ -41,7 +41,7 @@ extension AppModel {
     private func answer(to id: String, confirmed: Bool) async -> Answer? {
         if confirmed { return await preview() }
         let decision = await AutomaticAnswer.decide(state: { await self.state },
-            canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
+            canNotify: { await self.canNotify(about: id) }, position: { await self.location.currentFix() })
         switch decision {
         case .send(let automatic): return automatic
         case .leaveOpen(let reason):
@@ -82,6 +82,7 @@ extension AppModel {
 
     func answerPending() async {
         for check in checks where check.direction == .incoming && check.state == .pending && check.isUsual {
+            await tell(about: check)
             // respond(to:) logs why a check failed or was left open.
             try? await respond(to: check.id, confirmed: false)
         }

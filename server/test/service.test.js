@@ -670,3 +670,23 @@ test("a database from the first version is updated", () => {
     [],
   );
 });
+
+test("only the one who is asked learns whether the notification was accepted", async () => {
+  pairUp();
+  connectPhone();
+  service.setExactRequests(bo(), { allowed: true });
+  for (const kind of ["usual", "exact"]) {
+    const { id } = service.createCheck(anna(), { kind });
+    assert.equal(service.getCheck(bo(), id).notified, false, "not yet");
+    await settled();
+    assert.equal(service.getCheck(bo(), id).notified, true);
+    assert.equal("notified" in service.getCheck(anna(), id), false);
+    service.answerCheck(bo(), id, { answer: SECRET });
+  }
+  pushResult = () => Promise.reject(new Error("Apple is away"));
+  const { id } = service.createCheck(anna());
+  await settled();
+  assert.equal(service.getCheck(bo(), id).notified, false);
+  const [listed] = service.listChecks(bo()).checks;
+  assert.deepEqual([listed.id, listed.notified], [id, false]);
+});

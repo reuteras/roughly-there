@@ -123,6 +123,9 @@ export function createApns({
         "apns-topic": locates ? `${topic}.location-query` : topic,
         "apns-push-type": locates ? "location" : "alert",
         "apns-priority": "10",
+        // The same ID as when the app shows it by itself, so that the owner never sees two.
+        ...(["check", "exact"].includes(kind) &&
+          checkId && { "apns-collapse-id": checkId }),
         // A phone may be without a connection for longer than a check is open, and its owner should still
         // be told. Apple keeps a notification for at most 30 days, as long as the history. The others
         // are only of use at once.

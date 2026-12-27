@@ -104,6 +104,17 @@ test("the phone can take the sound from what a partner asks", async () => {
   }
 });
 
+test("only what a partner asks replaces the app's own notification", async () => {
+  const { create, seen } = setUp(() => [200]);
+  const apns = create();
+  for (const kind of ["check", "exact", "answer", "locate"])
+    await apns.push({ token: "beef", env: "sandbox", kind, checkId: "c1" });
+  assert.deepEqual(
+    seen.map(({ headers }) => headers["apns-collapse-id"]),
+    ["c1", "c1", undefined, undefined],
+  );
+});
+
 test("a check is announced also to a phone that was offline for long", async () => {
   const { create, seen, clock } = setUp(() => [200]);
   const apns = create();

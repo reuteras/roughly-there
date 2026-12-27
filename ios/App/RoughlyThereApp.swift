@@ -75,6 +75,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
             return
         }
         Log.push.info("Woken for check \(id, privacy: .private)")
+        AppModel.shared.told.insert(id)
         Task {
             do {
                 // respond(to:) logs the outcome.
@@ -87,7 +88,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func userNotificationCenter(_: UNUserNotificationCenter,
-                                willPresent _: UNNotification) async -> UNNotificationPresentationOptions {
+                                willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        if let id = notification.request.content.userInfo["checkId"] as? String { AppModel.shared.told.insert(id) }
         Task { await AppModel.shared.refresh() }
         return [.banner, .list, .sound]
     }

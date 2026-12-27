@@ -46,6 +46,8 @@ final class AppModel {
     @ObservationIgnored var answering: Set<String> = []
     /// Automatic answers that the server didn't get. Tried again while the app is open.
     @ObservationIgnored var unsent: Set<String> = []
+    /// The checks that this phone has shown a notification about. Set only in AppModel+Push.swift.
+    @ObservationIgnored var told: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
     private init() {

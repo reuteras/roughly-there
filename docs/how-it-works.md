@@ -24,6 +24,8 @@ Before the first check, both phones show a code made from their shared key, and 
    encrypted, when a route or private time starts. It is released only by a check, to the one who asked, and only if Apple accepted the notification.
 5. Otherwise the check stays open for 15 minutes.
 
+If Apple didn't accept the notification, an open app shows one itself before it answers. If that fails too, the check waits for a tap.
+
 The first of these that fits decides the answer:
 
 1. Private time: the message, and an area no finer than usual
