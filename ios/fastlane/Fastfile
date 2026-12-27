@@ -52,6 +52,8 @@ platform :ios do
     languages = { "en-US" => "https://roughlythere.app/", "sv" => "https://roughlythere.app/sv/" }
     upload_to_testflight(
       app_identifier: "net.reuteras.roughlythere",
+      # Otherwise fastlane asks.
+      app_platform: "ios",
       api_key_path: "../keys/app-store-connect.json",
       # Only change the texts: no upload, no new testers, no review.
       distribute_only: true,
