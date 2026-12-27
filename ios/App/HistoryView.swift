@@ -43,10 +43,17 @@ private struct CheckHeader: View {
     @Environment(AppModel.self) private var model
     let check: Check
 
+    private var title: LocalizedStringKey {
+        switch (check.direction, check.kind) {
+        case (.incoming, .exact): "\(model.partnerNameFirst) asked for your exact position"
+        case (.outgoing, .exact): "You asked \(model.partnerName) for the exact position"
+        case (.incoming, _): "\(model.partnerNameFirst) checked you"
+        case (.outgoing, _): "You checked \(model.partnerName)"
+        }
+    }
+
     private var who: some View {
-        Label(check.direction == .incoming
-                ? "\(model.partnerNameFirst) checked you" : "You checked \(model.partnerName)",
-            systemImage: check.direction == .incoming ? "arrow.down.left" : "arrow.up.right")
+        Label(title, systemImage: check.direction == .incoming ? "arrow.down.left" : "arrow.up.right")
     }
     private var time: some View {
         Text(check.createdAt, format: .dateTime.month().day().hour().minute())

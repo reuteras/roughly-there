@@ -163,6 +163,8 @@ private struct MoreChoices: View {
             row("tram", "Routes", "Under I share. Shows \"On route\" where there is no signal.")
             row("hand.tap", "Answer automatically", "Under I share. When off, you tap Share now for each check.")
             row("moon", "Private time", "Under I share. A message of your choice, and less detail, for a while.")
+            row("scope", "Exact position",
+                "Under I share. Your partner can ask for it, and you say yes or no each time.")
             row("number", "Checks", "Under Settings. How many a day, and the history of them all.")
         }
         .frame(maxWidth: .infinity, alignment: .leading)

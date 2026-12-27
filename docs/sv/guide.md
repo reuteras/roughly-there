@@ -43,6 +43,14 @@ Du kan ha en öppen fråga åt gången. Frågor utan svar räknas också av frå
 Om notiser är avstängda i telefonen som får frågan besvaras inget automatiskt. **Inte tillgänglig** kan komma för sent,
 om ett svar redan har skickats. Appen säger då det, och **Inställningar > Historik** visar vad som skickades.
 
+### Be om exakt position
+
+Tryck på **Be om exakt position**, till exempel när ni försöker hitta varandra i en folkmassa. Din partner ser på en karta vad som skulle
+skickas, och väljer **Dela en gång** eller **Inte nu**. Inget skickas utan ett ja, och ett ja gäller bara den gången.
+
+Om du inte får något inom 15 minuter kan appen inte säga varför: din partner kanske inte har sett din fråga, har stängt av sådana frågor
+eller vill inte dela den just nu. Frågan räknas av från dagens antal, och du kan fortfarande fråga som vanligt medan den väntar.
+
 ## Välj vad du delar
 
 Allt här finns under **Jag delar**, och bestäms av dig ensam.
@@ -53,11 +61,15 @@ Allt här finns under **Jag delar**, och bestäms av dig ensam.
 | Platser           | Bara namnet du har valt, till exempel ”På jobbet”                              |
 | Resvägar          | ”På väg: Jobbet → Hemma”, och när du gick                                      |
 | Svara automatiskt | När det är av skickas inget förrän du trycker på **Dela nu**                   |
+| Tillåt frågor     | Din exakta position, men bara när du säger ja till en fråga om den             |
 
 **Visa vad … skulle se nu** visar exakt det svar som din telefon skulle ge.
 
 Om telefonen bara vet ungefär var du är kan kvadraten bli större än du har valt. Så är det alltid när **Exakt plats** är avstängt för
 appen i Inställningar, och då fungerar inte platser och resvägar.
+
+Ett ja till en fråga om exakt position ger den även när du är på en av dina platser. Under egen tid måste du avsluta den först.
+När sådana frågor är avstängda får du inga notiser om dem, men de finns i historiken. Din partner får inte veta att de är avstängda, eller att du sa nej.
 
 ### Platser
 

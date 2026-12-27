@@ -9,6 +9,9 @@ You each choose a maximum number of checks a day. The lower number applies to bo
 YOUR OWN LEVEL OF DETAIL
 Share an exact position, an area from 100 m to 50 km wide, or nothing at all. Inside a place you added, such as work or the gym, only its name is shown – never where in it you are.
 
+THE EXACT POSITION, ONCE
+Your partner can ask for your exact position. You see it on a map first, and say yes or no each time. You can also turn such requests off, and are then not notified of them.
+
 PRIVATE TIME
 Show a message of your choice and a rougher position for a while.
 

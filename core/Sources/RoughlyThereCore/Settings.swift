@@ -147,6 +147,13 @@ public struct SharingSettings: Codable, Hashable, Sendable {
     public var usualPrivatePrecision: Precision?
     /// When false, every check waits for a tap.
     public var answersAutomatically = true
+    /// Nil until the owner has chosen.
+    private var exactRequests: Bool?
+    /// Whether the partner's requests for the exact position reach the owner. Each one still needs a yes.
+    public var allowsExactRequests: Bool {
+        get { exactRequests ?? true }
+        set { exactRequests = newValue }
+    }
 
     public init() {}
 
@@ -155,6 +162,7 @@ public struct SharingSettings: Codable, Hashable, Sendable {
         var settings = SharingSettings()
         settings.precision = .nothing
         settings.answersAutomatically = false
+        settings.allowsExactRequests = false
         return settings
     }
 

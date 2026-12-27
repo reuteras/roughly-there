@@ -9,8 +9,13 @@ struct HomeView: View {
     @State private var now = Date()
 
     private var period: PrivateTime? { model.settings.activePrivateTime(at: max(now, Date())) }
-    private var latest: Check? { model.checks.first { $0.direction == .outgoing } }
-    private var waitingForMe: [Check] { model.checks.filter { $0.direction == .incoming && $0.state == .pending } }
+    /// A request for the exact position is shown here only when it has an answer. ExactRequestRow has the others.
+    private var latest: Check? {
+        model.checks.first { $0.direction == .outgoing && ($0.isUsual || $0.state == .answered) }
+    }
+    private var waitingForMe: [Check] {
+        model.checks.filter { $0.direction == .incoming && $0.state == .pending && $0.isUsual }
+    }
 
     var body: some View {
         NavigationStack {
@@ -19,6 +24,7 @@ struct HomeView: View {
                 ReachSection()
                 OutdatedStatusSection()
 
+                if let request = model.exactRequest { ExactRequestSection(request: request).id(request.id) }
                 ForEach(waitingForMe) { check in
                     Section("\(model.partnerNameFirst) asks where you are") {
                         ActionButton("Share now") { await model.handleAction("SHARE", check: check.id) }
@@ -33,6 +39,7 @@ struct HomeView: View {
                         Label("Check where \(model.partnerName) is", systemImage: "location.magnifyingglass")
                     }
                     .disabled(model.busy || latest?.state == .pending || model.state.pair?.remaining == 0)
+                    ExactRequestRow()
                 } footer: {
                     if let left = model.state.pair?.remaining, let limit = model.state.pair?.dailyLimit {
                         Text("\(left) of \(limit) left today. \(model.partnerNameFirst) is notified of each check.")

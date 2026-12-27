@@ -4,7 +4,7 @@ title: Integritetspolicy
 
 # Integritetspolicy
 
-**Ansvarig:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Senast ändrad:** 26 december 2026.
+**Ansvarig:** Peter Reuterås, [support@roughlythere.app](mailto:support@roughlythere.app). **Senast ändrad:** 27 december 2026.
 
 ## Vad som hanteras, och varför
 
@@ -14,7 +14,8 @@ title: Integritetspolicy
 | Dagen då din telefon senast hade kontakt med servern                         | För att ta bort konton som inte längre används | Tills du raderar ditt konto                               |
 | Vem du är ihopkopplad med, din tidszon och din gräns per dag                 | För att tillämpa de gemensamma reglerna        | Tills ni inte är ihopkopplade eller du raderar ditt konto |
 | Apples adresser för notiser och platsförfrågningar till din telefon          | För att berätta om frågor och besvara dem      | Tills de slutar fungera eller du raderar ditt konto       |
-| När frågor ställdes och besvarades                                           | För att visa er båda historiken                | 30 dagar, eller tills ni inte är ihopkopplade             |
+| Om du tillåter frågor om din exakta position                                 | För att veta om du ska få notiser om dem       | Tills du raderar ditt konto                               |
+| När frågor ställdes och besvarades, och om de gällde exakt position          | För att visa er båda historiken                | 30 dagar, eller tills ni inte är ihopkopplade             |
 | Svar, krypterade                                                             | För att lämna dem till din partner             | 30 dagar, eller tills ni inte är ihopkopplade             |
 | En lagrad status, krypterad                                                  | För att svara när din telefon inte går att nå  | Högst 24 timmar                                           |
 

@@ -21,6 +21,7 @@ blir tillfrågad får en notis varje gång.
 - **Samma regler åt båda hållen.** Ni väljer var sitt högsta antal frågor per dag. Det lägsta gäller för båda.
 - **Din egen noggrannhet.** Exakt, ett område som är 100 m till 50 km brett, eller ingenting alls.
 - **”På jobbet” betyder på jobbet.** På en plats som du har lagt till delas bara namnet.
+- **Din exakta position, en gång.** Din partner kan be om den. Du ser den på en karta och säger ja eller nej varje gång, eller stänger av sådana frågor.
 - **Egen tid.** Visa ett meddelande som du väljer, och en grövre position, en stund.
 - **”På väg” i tunnelbanan,** där telefonen inte har någon position att ge.
 

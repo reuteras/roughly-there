@@ -7,21 +7,24 @@ final class PositionFinder: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var waiting: [UUID: CheckedContinuation<Fix?, Never>] = [:]
     private var retrying = false
+    private let isExact: Bool
 
     /// - Parameter inBackground: for the app, which gets no position when a check wakes it without this. An
     ///   extension has no background modes, and iOS stops it if it tries.
-    init(inBackground: Bool) {
+    /// - Parameter exact: for the best position that the phone can find, and always a new one.
+    init(inBackground: Bool, exact: Bool = false) {
+        isExact = exact
         super.init()
         manager.delegate = self
-        manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+        manager.desiredAccuracy = exact ? kCLLocationAccuracyBest : kCLLocationAccuracyNearestTenMeters
         if inBackground { manager.allowsBackgroundLocationUpdates = true }
     }
 
     func currentFix(timeout: Duration = .seconds(10)) async -> Fix? {
         let status = manager.authorizationStatus
         guard status == .authorizedAlways || status == .authorizedWhenInUse else { return nil }
-        if let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -30, recent.horizontalAccuracy >= 0,
-            recent.horizontalAccuracy < 100 { return Self.fix(recent) }
+        if !isExact, let recent = manager.location, recent.timestamp.timeIntervalSinceNow > -30,
+            (0..<100).contains(recent.horizontalAccuracy) { return Self.fix(recent) }
         let id = UUID()
         return await withCheckedContinuation { continuation in
             waiting[id] = continuation

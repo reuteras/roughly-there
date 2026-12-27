@@ -95,6 +95,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let id = response.notification.request.content.userInfo["checkId"] as? String else { return }
         let action = response.actionIdentifier
+        // Where the check is, or its answer.
+        if action != "DECLINE" { AppModel.shared.tab = "home" }
         await AppModel.shared.handleAction(action, check: id)
     }
 }

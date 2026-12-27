@@ -4,18 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
-    @State private var tab = Self.firstTab
     @State private var invitedWhilePaired = false
-
-    /// "home", or the tab of the screen that a screenshot asks for.
-    private static var firstTab: String {
-        switch AppDelegate.demo {
-        case "place", "route", "private": "sharing"
-        case "history": "settings"
-        case nil: "home"
-        case .some(let screen): screen
-        }
-    }
 
     var body: some View {
         @Bindable var model = model
@@ -25,7 +14,7 @@ struct RootView: View {
             } else if model.needsSetup {
                 SetupView()
             } else if model.isPaired {
-                TabView(selection: $tab) {
+                TabView(selection: $model.tab) {
                     HomeView().tabItem { Label(model.partnerTitle, systemImage: "location") }.tag("home")
                     SharingView().tabItem { Label("I share", systemImage: "hand.raised") }.tag("sharing")
                     SettingsView().tabItem { Label("Settings", systemImage: "gearshape") }.tag("settings")
@@ -57,6 +46,17 @@ struct RootView: View {
             Text("""
                 Your sharing settings were removed with the app. Nothing is shared until you choose again under I share.
                 """)
+        }
+    }
+}
+
+extension AppModel {
+    static var firstTab: String {
+        switch AppDelegate.demo {
+        case "place", "route", "private": "sharing"
+        case "history": "settings"
+        case "exact", nil: "home"
+        case .some(let screen): screen
         }
     }
 }

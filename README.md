@@ -17,6 +17,7 @@ checked is notified each time.
 - **Same rules both ways.** Each picks a maximum number of checks a day, and the lower one applies to both.
 - **Own level of detail.** Exact, 100 m, 200 m, 500 m, 1 km, 2 km, 10 km, 50 km or nothing.
 - **Places** (work, gym, shops) share only a name, never where inside. Each is a circle or a rectangle, with its own size.
+- **The exact position, once.** Either can ask for it. The other says yes or no each time, or turns such requests off.
 - **Private time** shows a message and a rougher position for a while.
 - **Routes** show "On route" where there is no signal, such as in the subway.
 - **End-to-end encrypted.** The server cannot read positions, place names or messages.

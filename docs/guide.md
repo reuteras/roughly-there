@@ -43,6 +43,14 @@ You can have one check open at a time. Checks without an answer count towards th
 If notifications are off on the phone that is checked, nothing is answered automatically. **Not available** can come too late,
 if an answer was already sent. The app then says so, and **Settings > History** shows what was sent.
 
+### Ask for the exact position
+
+Tap **Ask for the exact position**, for example when you are trying to find each other in a crowd. Your partner sees on a map what would be
+sent, and chooses **Share once** or **Not now**. Nothing is sent without a yes, and a yes is for that one time.
+
+If you get nothing within 15 minutes, the app can't tell you why: your partner may not have seen it, may have turned such requests
+off, or may not want to share it right now. A request counts towards the daily number, and you can still check as usual while it waits.
+
 ## Choose what you share
 
 Everything here is under **I share**, and is yours alone to decide.
@@ -53,11 +61,15 @@ Everything here is under **I share**, and is yours alone to decide.
 | Places               | Only the name you gave, such as "At work"                           |
 | Routes               | "On route: Work → Home", with when you left                         |
 | Answer automatically | When off, nothing is sent until you tap **Share now**               |
+| Allow requests       | Your exact position, but only when you say yes to a request for it  |
 
 **See what … would see now** shows the exact answer your phone would give.
 
 If the phone only knows roughly where you are, the square can be larger than you chose. That is always so when **Precise Location** is
 off for the app in iPhone Settings, and then places and routes don't work.
+
+A yes to a request gives your exact position also when you are at one of your places. In private time you must end that first.
+When requests are turned off, you aren't notified of them, but they are in the history. Your partner isn't told that they are off, or that you said no.
 
 ### Places
 

@@ -48,6 +48,7 @@
 "Under I share. Shows \"On route\" where there is no signal." = "Under Jag delar. Visar ”På väg” där det saknas täckning.";
 "Under I share. When off, you tap Share now for each check." = "Under Jag delar. När det är av trycker du på Dela nu för varje fråga.";
 "Under I share. A message of your choice, and less detail, for a while." = "Under Jag delar. Ett valfritt meddelande och lägre noggrannhet, en stund.";
+"Under I share. Your partner can ask for it, and you say yes or no each time." = "Under Jag delar. Din partner kan be om den, och du säger ja eller nej varje gång.";
 "Under Settings. How many a day, and the history of them all." = "Under Inställningar. Hur många per dag, och historiken över alla.";
 "Continue without sharing" = "Fortsätt utan att dela";
 "Only while the app is open" = "Bara när appen är öppen";
@@ -108,6 +109,17 @@
 "This answer cannot be read on this phone." = "Svaret kan inte läsas i den här telefonen.";
 "Checks can't reach this phone while the app is closed" = "Frågor når inte telefonen när appen är stängd";
 "iOS has not given the app an address for notifications. The app keeps asking, and looks for checks while it is open. Restarting the iPhone can help." = "iOS har inte gett appen någon adress för notiser. Appen fortsätter att fråga efter en, och letar efter frågor medan den är öppen. Det kan hjälpa att starta om din iPhone.";
+"%@ asks for your exact position" = "%@ ber om din exakta position";
+"Private time is on. End it first, if you want to share your exact position." = "Egen tid är på. Avsluta den först om du vill dela din exakta position.";
+"Share once" = "Dela en gång";
+"Not now" = "Inte nu";
+"Finding your position" = "Letar efter din position";
+"Your phone has no position right now." = "Telefonen har ingen position just nu.";
+"Precise Location is off for this app, so the position is far from exact." = "Exakt plats är avstängt för appen, så positionen är långt ifrån exakt.";
+"The map shows exactly what %@ gets, also when you are at one of your places. If you choose Not now, nothing is sent, and %@ isn't told." = "Kartan visar exakt det som %1$@ får, även när du är på en av dina platser. Väljer du Inte nu skickas inget, och %2$@ får inte veta det.";
+"Ask for the exact position" = "Be om exakt position";
+"You have asked %@ for the exact position. The request ends after 15 minutes." = "Du har bett %@ om exakt position. Din fråga går ut efter 15 minuter.";
+"You didn't get the exact position. %@ may not have seen the request, may have turned such requests off, or may not want to share it right now." = "Du fick inte den exakta positionen. %@ kanske inte har sett din fråga, har stängt av sådana frågor eller vill inte dela den just nu.";
 "Turn on notifications" = "Slå på notiser";
 "Turn on location" = "Slå på platsåtkomst";
 "Open iPhone Settings" = "Öppna Inställningar";
@@ -149,6 +161,8 @@
 "Answer automatically" = "Svara automatiskt";
 "Set location to \"Always\"" = "Ställ in platsåtkomst på ”Alltid”";
 "Works with the app closed if location is set to Always, here or in iPhone Settings. When off, or when notifications are off, you tap Share for each check." = "Fungerar med appen stängd om platsåtkomst är Alltid, här eller i Inställningar. Är det här av, eller notiser av, trycker du på Dela nu för varje fråga.";
+"Allow requests for my exact position" = "Tillåt frågor om min exakta position";
+"%@ can ask, and gets it only if you say yes, one time at a time. When off, you aren't notified, but the requests are in History. %@ isn't told that it is off." = "%1$@ kan be om den, och får den bara om du säger ja, en gång i taget. När det är av får du ingen notis, men frågorna finns i Historik. %2$@ får inte veta att det är av.";
 "Your sharing settings could not be read. Nothing is shared until you choose again under I share." = "Dina val för delning gick inte att läsa. Inget delas förrän du väljer igen under Jag delar.";
 
 /* Editing a place or a route */
@@ -193,6 +207,8 @@
 /* History */
 "%@ checked you" = "%@ frågade var du är";
 "You checked %@" = "Du frågade var %@ är";
+"%@ asked for your exact position" = "%@ bad om din exakta position";
+"You asked %@ for the exact position" = "Du bad %@ om exakt position";
 "No answer" = "Inget svar";
 "Cannot be read on this phone" = "Kan inte läsas i den här telefonen";
 "Both of you see the same list, with exactly what was shown. Checks are removed after 30 days." = "Ni ser båda samma lista, med exakt det som visades. Frågor tas bort efter 30 dagar.";

@@ -107,6 +107,8 @@ struct SharingView: View {
                     When off, or when notifications are off, you tap Share for each check.
                     """)
                 }
+
+                ExactRequestsSetting()
             }
             .navigationTitle("I share")
             .onAppear {

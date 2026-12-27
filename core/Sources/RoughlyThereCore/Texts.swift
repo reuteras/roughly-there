@@ -22,6 +22,7 @@ enum Texts {
         "invite_not_found": "This invite is used or has expired.",
         "nobody_waiting": "They are no longer waiting for you.",
         "not_paired": "You are not paired.",
+        "partner_app_old": "Your partner needs to update the app and open it first.",
         "rate_limited": "Too many attempts. Try again later."
     ]
 }

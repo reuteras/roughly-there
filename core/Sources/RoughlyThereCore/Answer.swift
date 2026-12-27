@@ -63,11 +63,20 @@ public struct Deposit: Hashable, Sendable {
 
 public enum AnswerBuilder {
     static let maxFixAge: TimeInterval = 5 * 60
+    static let maxExactFixAge: TimeInterval = 2 * 60
 
     /// The one place where a position is turned into something to share.
     public static func answer(settings: SharingSettings, fix: Fix?, departure: Departure?, now: Date) -> Answer {
         let fix = fix.flatMap { now.timeIntervalSince($0.date) <= maxFixAge && $0.accuracy >= 0 ? $0 : nil }
         return Answer(content: content(settings: settings, fix: fix, departure: departure, now: now), madeAt: now)
+    }
+
+    /// The exact position, also inside a place. Only for a request that the owner has said yes to, never by itself.
+    /// - Returns: nil without a new position, and in private time, which never shows more than usual.
+    public static func exact(settings: SharingSettings, fix: Fix?, now: Date) -> Answer? {
+        guard settings.activePrivateTime(at: now) == nil, let fix, fix.accuracy >= 0,
+            now.timeIntervalSince(fix.date) <= maxExactFixAge else { return nil }
+        return Answer(content: .exact(point: fix.point, accuracy: fix.accuracy), madeAt: now)
     }
 
     private static func content(settings: SharingSettings, fix: Fix?, departure: Departure?,

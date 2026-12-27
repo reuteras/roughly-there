@@ -29,6 +29,7 @@ extension AppModel {
             } else if !isDeviceSent {
                 await sendDeviceToken()
             }
+            await syncExactRequests()
             // Offline: the next try is soon.
             guard isPaired, let newest = try? await api.checks(), isPaired else { continue }
             let known = Set(checks.map(\.id))
@@ -36,23 +37,24 @@ extension AppModel {
             for check in newest.checks
             where check.direction == .incoming && check.state == .pending && !known.contains(check.id) {
                 // No check may be silent, and this one had no notification.
-                if deviceToken == nil { await notify(about: check.id) }
+                if deviceToken == nil, check.isUsual || exactRequest?.id == check.id { await notify(about: check) }
                 // respond(to:) logs why a check failed or was left open.
-                try? await respond(to: check.id, confirmed: false)
+                if check.isUsual { try? await respond(to: check.id, confirmed: false) }
             }
         }
     }
 
     /// The same notification as the server sends through Apple.
-    private func notify(about id: String) async {
+    private func notify(about check: Check) async {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Location check")
-        content.body = String(localized: "Your partner asked where you are.")
+        content.title = check.isUsual ? String(localized: "Location check") : String(localized: "Exact position")
+        content.body = check.isUsual ? String(localized: "Your partner asked where you are.")
+            : String(localized: "Your partner asks for your exact position.")
         content.sound = .default
-        content.categoryIdentifier = "CHECK"
-        content.userInfo = ["checkId": id]
+        content.categoryIdentifier = check.isUsual ? "CHECK" : "EXACT"
+        content.userInfo = ["checkId": check.id]
         do {
-            let request = UNNotificationRequest(identifier: id, content: content, trigger: nil)
+            let request = UNNotificationRequest(identifier: check.id, content: content, trigger: nil)
             try await UNUserNotificationCenter.current().add(request)
         } catch { Log.push.error("No notification: \(error.localizedDescription, privacy: .public)") }
     }
