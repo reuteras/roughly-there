@@ -35,7 +35,8 @@ extension AppModel {
             let known = Set(checks.map(\.id))
             show(newest.keeping(CheckPage(checks: checks, more: hasOlderChecks)))
             for check in newest.checks
-            where check.direction == .incoming && check.state == .pending && !known.contains(check.id) {
+            where check.direction == .incoming && check.state == .pending
+                && (!known.contains(check.id) || unsent.contains(check.id)) {
                 // No check may be silent, and this one had no notification.
                 if deviceToken == nil, check.isUsual || exactRequest?.id == check.id { await notify(about: check) }
                 // respond(to:) logs why a check failed or was left open.

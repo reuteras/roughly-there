@@ -103,6 +103,7 @@
 "Not available" = "Inte tillgänglig";
 "Check where %@ is" = "Fråga var %@ är";
 "%lld of %lld left today. %@ is notified of each check." = "%1$lld av %2$lld kvar i dag. %3$@ får en notis om varje fråga.";
+"Earlier answer, %@" = "Tidigare svar, %@";
 "Waiting for an answer" = "Väntar på svar";
 "The other phone has no position right now. %@ can still tap Share now." = "Den andra telefonen har ingen position just nu. %@ kan fortfarande trycka på Dela nu.";
 "Waiting for %@ to tap Share now." = "Väntar på att %@ trycker på Dela nu.";

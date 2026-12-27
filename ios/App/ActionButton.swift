@@ -9,6 +9,7 @@ struct ActionButton<Label: View>: View {
     private let action: () async -> Bool
     private let label: Label
     @State private var running = false
+    @Environment(\.isEnabled) private var isEnabled
 
     /// `action` returns whether the work succeeded.
     init(role: ButtonRole? = nil, action: @escaping () async -> Bool, @ViewBuilder label: () -> Label) {
@@ -29,7 +30,8 @@ struct ActionButton<Label: View>: View {
             }
         } label: {
             HStack {
-                label
+                // A label with an icon would turn black, and look more like a button than one that works.
+                if isEnabled { label } else { label.foregroundStyle(.secondary) }
                 if running {
                     Spacer()
                     ProgressView()

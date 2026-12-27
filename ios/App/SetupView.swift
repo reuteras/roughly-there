@@ -14,6 +14,8 @@ struct SetupView: View {
     @State private var wantsAlways = true
     /// The question of this step has been asked, so show how to go on without it.
     @State private var asked = false
+    /// Waiting for iOS, which can take a while to show its question on a new phone.
+    @State private var isAsking = false
     @State private var fix: Fix?
 
     var body: some View {
@@ -148,15 +150,25 @@ struct SetupView: View {
     }
 
     private func main(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+        Button(action: action) {
+            Text(title).opacity(isAsking ? 0 : 1).frame(maxWidth: .infinity)
+                .overlay { if isAsking { ProgressView() } }
+        }
+        .buttonStyle(.borderedProminent).disabled(isAsking)
     }
 
     private func ask(_ question: @escaping () async -> Void) {
         let current = step
+        isAsking = true
         Task {
             await question()
             // A yes has already led to the next step, which has not asked anything yet.
-            if step == current { asked = true }
+            if step == current { (isAsking, asked) = (false, true) }
+        }
+        Task {
+            // Nobody should be stuck here when iOS takes long.
+            try? await Task.sleep(for: .seconds(10))
+            if step == current, isAsking { asked = true }
         }
     }
 
@@ -167,7 +179,8 @@ struct SetupView: View {
         case .detail: model.locationAccess == .off
         // Not asked for when there is no position to share.
         case .always: model.locationAccess != .whileUsing || model.reach == .nothing
-        case .notifications: model.notificationsAllowed
+        // Not skipped before iOS has said so. Asking again does nothing if they are allowed already.
+        case .notifications: model.canNotifyNow == true
         }
     }
 
@@ -175,7 +188,7 @@ struct SetupView: View {
     private func advance() {
         let later = Step.allCases.drop { $0 != step }.dropFirst()
         step = later.first { !isDone($0) } ?? .more
-        asked = false
+        (isAsking, asked) = (false, false)
     }
 }
 

@@ -23,26 +23,31 @@ extension AppModel {
         guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand) }
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
-        let answer: Answer
-        if confirmed {
-            answer = await preview()
-        } else {
-            let decision = await AutomaticAnswer.decide(state: { await self.state },
-                canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
-            switch decision {
-            case .send(let automatic): answer = automatic
-            case .leaveOpen(let reason): return await leftOpen(id, reason)
-            }
-        }
+        unsent.remove(id)
+        guard let answer = await answer(to: id, confirmed: confirmed) else { return }
         do { try await send(answer, to: id) } catch let error as APIError where error.error == "check_closed" {
             // For an automatic answer, the extension was most likely first.
             guard !confirmed else { throw error }
             return Log.checks.info("Check \(id, privacy: .private) already had an answer")
         } catch {
             Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
+            if !confirmed { unsent.insert(id) }
             throw error
         }
         Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")
+    }
+
+    /// - Returns: nil when the check was left open.
+    private func answer(to id: String, confirmed: Bool) async -> Answer? {
+        if confirmed { return await preview() }
+        let decision = await AutomaticAnswer.decide(state: { await self.state },
+            canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
+        switch decision {
+        case .send(let automatic): return automatic
+        case .leaveOpen(let reason):
+            await leftOpen(id, reason)
+            return nil
+        }
     }
 
     /// Tells the partner why there is no answer yet, so that they don't only see "Waiting".
