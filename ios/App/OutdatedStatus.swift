@@ -24,16 +24,24 @@ struct OutdatedStatusSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        if model.isServerBehind,
-            let until = model.state.outdatedStatus(canNotify: model.notificationsAllowed, now: Date()) {
+        let until = model.state.outdatedStatus(canNotify: model.notificationsAllowed, now: Date())
+        // When the phone doesn't know what it left, there may be something.
+        if model.isServerBehind, until != nil || model.state.leftStatuses == nil {
             Section {
                 Label("The server doesn't know about your latest choice yet", systemImage: "icloud.slash")
                 ActionButton("Try again") { await model.syncDeposit(); return true }
             } footer: {
-                Text("""
-                    Until it does, \(model.partnerName) may get a status that this phone left earlier, \
-                    but not after \(until.formatted(.dateTime.weekday().hour().minute())).
-                    """)
+                if let until {
+                    Text("""
+                        Until it does, \(model.partnerName) may get a status that this phone left earlier, \
+                        but not after \(until.formatted(.dateTime.weekday().hour().minute())).
+                        """)
+                } else {
+                    Text("""
+                        Until it does, \(model.partnerName) may get a status that this phone left earlier, \
+                        for at most 24 hours.
+                        """)
+                }
             }
         }
     }

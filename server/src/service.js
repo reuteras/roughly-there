@@ -112,9 +112,10 @@ export function createService({
    */
   async function deliver(target, message) {
     const accepted = await sendTo(target, "apns_token", message);
-    if (!accepted || message.kind !== "check") return;
-    const { checkId } = message;
+    const { kind, checkId } = message;
+    if (!accepted || !["check", "exact"].includes(kind)) return;
     store.run("UPDATE checks SET notified = 1 WHERE id = ?", checkId);
+    if (kind !== "check") return;
     await sendTo(target, "location_token", { kind: "locate", checkId });
   }
 
@@ -215,6 +216,9 @@ export function createService({
     createdAt: check.created_at,
     answeredAt: check.answered_at,
     waiting: check.waiting,
+    // So that the phone can tell its owner itself. Never for the person who asked, who would learn that the
+    // owner has turned requests off.
+    ...(check.target === me.id && { notified: Boolean(check.notified) }),
   });
 
   function pairState(me) {

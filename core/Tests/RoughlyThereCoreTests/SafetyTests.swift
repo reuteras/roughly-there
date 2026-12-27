@@ -78,6 +78,16 @@ final class SafetyTests: XCTestCase {
         XCTAssertEqual(try waiting(#","waiting":"asleep""#), .other)
     }
 
+    func testACheckSaysWhetherItsOwnerWasNotified() throws {
+        func notified(_ json: String) throws -> Bool? {
+            let check = #"{"id":"1","direction":"incoming","state":"pending","createdAt":0"#
+            return try JSONDecoder().decode(Check.self, from: Data((check + json + "}").utf8)).notified
+        }
+        XCTAssertNil(try notified(""), "from an older server")
+        XCTAssertEqual(try notified(#","notified":false"#), false)
+        XCTAssertEqual(try notified(#","notified":true"#), true)
+    }
+
     func testALongNameIsCutSoThatItCanBeRead() {
         var settings = SharingSettings()
         settings.places = [Place(label: String(repeating: "x", count: 500), center: here, radius: 100)]

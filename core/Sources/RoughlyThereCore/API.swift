@@ -78,6 +78,8 @@ public struct Check: Codable, Hashable, Identifiable, Sendable {
     public var createdAt: Date
     public var answeredAt: Date?
     public var waiting: Waiting?
+    /// Whether Apple has accepted the notification to the owner of this phone. Missing for the owner's own checks.
+    public var notified: Bool?
 
     /// Whether the owner's settings decide the answer. Nothing else may be answered without asking the owner.
     public var isUsual: Bool { (kind ?? .usual) == .usual }

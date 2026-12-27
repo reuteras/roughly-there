@@ -24,6 +24,8 @@ Före den första frågan visar båda telefonerna en kod som görs av deras geme
    krypterad, när en resväg eller egen tid börjar. Den lämnas bara ut vid en fråga, till den som frågade, och bara om Apple tog emot notisen.
 5. Annars är frågan öppen i 15 minuter.
 
+Om Apple inte tog emot notisen visar en öppen app en egen innan den svarar. Om det inte heller går väntar frågan på ett tryck.
+
 Det första av de här som passar avgör svaret:
 
 1. Egen tid: meddelandet, och ett område som aldrig är finare än vanligt

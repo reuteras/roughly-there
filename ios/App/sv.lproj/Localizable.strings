@@ -234,6 +234,7 @@
 "Until then, your partner may see a status that this phone left earlier, for at most 24 hours." = "Tills dess kan din partner se en status som telefonen lämnade tidigare, i högst 24 timmar.";
 "Until then, your partner may see a status that this phone left earlier, but not after %@." = "Tills dess kan din partner se en status som telefonen lämnade tidigare, men inte efter %@.";
 "The server doesn't know about your latest choice yet" = "Servern känner inte till ditt senaste val än";
+"Until it does, %@ may get a status that this phone left earlier, for at most 24 hours." = "Tills dess kan %@ få en status som telefonen lämnade tidigare, i högst 24 timmar.";
 "Until it does, %@ may get a status that this phone left earlier, but not after %@." = "Tills dess kan %1$@ få en status som telefonen lämnade tidigare, men inte efter %2$@.";
 "Your choices could not be saved. The iPhone may be full. They apply while the app is running. After that nothing is shared until you choose again under I share." = "Dina val kunde inte sparas. Din iPhone kan vara full. De gäller medan appen är igång. Därefter delas inget förrän du väljer igen under Jag delar.";
 "Your choices could not be saved, so earlier ones may still apply when the app is closed. Turn off location for Roughly There in iPhone Settings, and try again." = "Dina val kunde inte sparas, så tidigare val kan fortfarande gälla när appen är stängd. Stäng av platsåtkomst för Roughly There i iPhones Inställningar och försök igen.";
