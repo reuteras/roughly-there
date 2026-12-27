@@ -8,6 +8,14 @@ security_txt := "docs/.well-known/security.txt"
 signer := "AD76F38C807C6FACAA6199F64CBEAB69E35E1833"
 simulator := "-project RoughlyThere.xcodeproj -scheme RoughlyThere -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO"
 
+# The simulators for `just phones`.
+phone_a := "iPhone 18 Pro"
+phone_b := "iPhone 17"
+# Where phone A can be: Mariatorget, Riksdagen, and the subway station Gamla stan between them.
+home := "59.3171,18.0637"
+work := "59.3275,18.0675"
+station := "59.3233,18.0676"
+
 [private]
 default:
     @just --list --unsorted
@@ -52,6 +60,79 @@ swiftlint:
 [group('development')]
 project:
     cd ios && xcodegen generate
+
+# Start the app on two simulators, to be both people, the second in Swedish. Uses the live server, or another: just phones http://127.0.0.1:8080
+[group('development')]
+phones server="": project
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Signed, unlike the other builds: the folder shared with the extension needs it.
+    (cd ios && xcodebuild -project RoughlyThere.xcodeproj -scheme RoughlyThere \
+        -destination 'generic/platform=iOS Simulator' -derivedDataPath ../.build/phones -quiet build)
+    start() {
+        echo "Starting $1"
+        xcrun simctl bootstatus "$1" -b >/dev/null
+        xcrun simctl location "$1" set "$2"
+        xcrun simctl install "$1" .build/phones/Build/Products/Debug-iphonesimulator/RoughlyThere.app
+        xcrun simctl launch "$1" net.reuteras.roughlythere >/dev/null
+    }
+    # The whole phone, so that notifications and the questions from iOS are in Swedish too.
+    swedish() {
+        xcrun simctl bootstatus "$1" -b >/dev/null
+        if xcrun simctl spawn "$1" defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | grep -q sv; then return; fi
+        echo "Changing $1 to Swedish"
+        xcrun simctl spawn "$1" defaults write -g AppleLanguages -array sv-SE en-SE
+        xcrun simctl spawn "$1" defaults write -g AppleLocale sv_SE
+        xcrun simctl shutdown "$1"
+    }
+    if [ -n "{{ server }}" ]; then export SIMCTL_CHILD_ROUGHLYTHERE_SERVER="{{ server }}"; fi
+    # The windows. Xcode 27 has Device Hub instead of the Simulator app.
+    open "$(xcode-select -p)/../Applications/DeviceHub.app"
+    start "{{ phone_a }}" {{ home }}
+    swedish "{{ phone_b }}"
+    start "{{ phone_b }}" 59.3326,18.0649
+
+# Wipe both simulators, to start over with `just phones`. Everything on them is deleted, the app's keys and history included
+[confirm("Wipe the simulators for phone A and phone B? (y/N)")]
+[group('development')]
+wipe-phones:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # A running phone can't be erased.
+    stop() {
+        echo "Stopping $1"
+        # Gives an error for one that is already off.
+        xcrun simctl shutdown "$1" 2>/dev/null || true
+        for _ in $(seq 30); do
+            if xcrun simctl list devices | grep -F "$1 (" | grep -q "(Shutdown)"; then return; fi
+            sleep 1
+        done
+        echo "$1 is still on after 30 seconds. Restart the Mac if it doesn't stop." >&2
+        exit 1
+    }
+    stop "{{ phone_a }}"
+    stop "{{ phone_b }}"
+    xcrun simctl erase "{{ phone_a }}" "{{ phone_b }}"
+    echo "Both are wiped. Start over with: just phones"
+
+# Move phone A home, to Mariatorget
+[group('development')]
+a-home:
+    xcrun simctl location "{{ phone_a }}" set {{ home }}
+
+# Move phone A to work, in Riksdagen
+[group('development')]
+a-work:
+    xcrun simctl location "{{ phone_a }}" set {{ work }}
+
+# Let phone A leave home and stop at Gamla stan, in 40 seconds. "On route" needs a route from home to work in the app
+[group('development')]
+a-travel: a-home
+    # iOS must notice that it leaves, so it moves there instead of jumping.
+    sleep 5
+    xcrun simctl location "{{ phone_a }}" start --speed=25 {{ home }} {{ station }}
+    sleep 35
+    xcrun simctl location "{{ phone_a }}" set {{ station }}
 
 # The site on http://localhost:8000, built again on every change
 [group('development')]
