@@ -38,6 +38,8 @@ något saknas.
 Tryck på **Fråga var … är** på den första fliken, den med din partners namn. Din partner får en notis. Svaret tar oftast
 några sekunder om telefonen går att nå. Annars väntar frågan i upp till 15 minuter på att din partner ska trycka på **Dela nu**.
 
+Tills svaret kommer visar kartan det förra i grått, och hur gammalt det är.
+
 Du kan ha en öppen fråga åt gången. Frågor utan svar räknas också av från dagens antal.
 
 Om notiser är avstängda i telefonen som får frågan besvaras inget automatiskt. **Inte tillgänglig** kan komma för sent,

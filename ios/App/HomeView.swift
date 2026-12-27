@@ -13,6 +13,13 @@ struct HomeView: View {
     private var latest: Check? {
         model.checks.first { $0.direction == .outgoing && ($0.isUsual || $0.state == .answered) }
     }
+    /// Shown until the newest check has an answer, marked as old. Not from another day.
+    private var earlier: Answer? {
+        guard let latest, latest.state != .answered else { return nil }
+        let last = model.checks.first { $0.direction == .outgoing && $0.state == .answered }
+        guard let last, last.createdAt.timeIntervalSinceNow > -24 * 3600 else { return nil }
+        return model.answer(to: last)
+    }
     private var waitingForMe: [Check] {
         model.checks.filter { $0.direction == .incoming && $0.state == .pending && $0.isUsual }
     }
@@ -33,7 +40,11 @@ struct HomeView: View {
                 }
 
                 Section {
-                    AnswerMap(content: latest.flatMap(model.answer(to:))?.content)
+                    if let earlier {
+                        EarlierAnswer(answer: earlier)
+                    } else {
+                        AnswerMap(content: latest.flatMap(model.answer(to:))?.content)
+                    }
                     if let latest { LatestCheck(check: latest) }
                     ActionButton { await model.run { try await model.checkPartner() } } label: {
                         Label("Check where \(model.partnerName) is", systemImage: "location.magnifyingglass")
@@ -85,6 +96,24 @@ struct HomeView: View {
             }
         }
         AccessibilityNotification.Announcement(message).post()
+    }
+}
+
+/// Without color, so that nobody takes it for where the partner is now.
+private struct EarlierAnswer: View {
+    let answer: Answer
+
+    var body: some View {
+        AnswerMap(content: answer.content).saturation(0).opacity(0.5)
+        TimelineView(.everyMinute) { context in
+            let text = AnswerText(answer, now: context.date)
+            let age = answer.madeAt.formatted(.relative(presentation: .named))
+            VStack(alignment: .leading, spacing: 4) {
+                Label("Earlier answer, \(age)", systemImage: "clock.arrow.circlepath").font(.headline)
+                Text([text.spokenTitle, text.detail].filter { !$0.isEmpty }.joined(separator: ". "))
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 

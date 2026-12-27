@@ -23,6 +23,7 @@ extension AppModel {
         guard confirmed || settings.answersAutomatically else { return await leftOpen(id, .byHand) }
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
+        unsent.remove(id)
         let answer: Answer
         if confirmed {
             answer = await preview()
@@ -40,6 +41,7 @@ extension AppModel {
             return Log.checks.info("Check \(id, privacy: .private) already had an answer")
         } catch {
             Log.checks.error("Check \(id, privacy: .private) failed: \(error.localizedDescription, privacy: .public)")
+            if !confirmed { unsent.insert(id) }
             throw error
         }
         Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")

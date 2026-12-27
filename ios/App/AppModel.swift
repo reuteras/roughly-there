@@ -17,7 +17,8 @@ final class AppModel {
     /// The server has more of the history than `checks`.
     var hasOlderChecks = false
     private(set) var authorization: CLAuthorizationStatus = .notDetermined
-    private(set) var notificationsAllowed = true
+    /// Nil until iOS has answered, which can take a minute on a new phone.
+    private(set) var canNotifyNow: Bool?
     var busy = false
     var errorMessage: String?
     /// The keychain outlives the app: an account without settings means that the app was removed and installed again.
@@ -43,6 +44,8 @@ final class AppModel {
     @ObservationIgnored private var lastSaved = LocalState.Saved.saved
     /// The checks being answered right now. Set only in AppModel+Answer.swift.
     @ObservationIgnored var answering: Set<String> = []
+    /// Automatic answers that the server didn't get. Tried again while the app is open.
+    @ObservationIgnored var unsent: Set<String> = []
     @ObservationIgnored private(set) var isLoaded = false
 
     private init() {
@@ -115,6 +118,8 @@ final class AppModel {
     var partnerName: String { state.partnerName.isEmpty ? String(localized: "your partner") : state.partnerName }
     /// First in a sentence, or alone.
     var partnerNameFirst: String { state.partnerName.isEmpty ? String(localized: "Your partner") : state.partnerName }
+    /// For the screens, which only say that notifications are off when that is known.
+    var notificationsAllowed: Bool { canNotifyNow != false }
     /// On the tab about the partner.
     var partnerTitle: String { state.partnerName.isEmpty ? String(localized: "Partner") : state.partnerName }
     var settings: SharingSettings { state.settings }
@@ -245,8 +250,9 @@ final class AppModel {
 
     /// Whether the owner would see that a check was made.
     @discardableResult func canNotify() async -> Bool {
-        notificationsAllowed = await UNUserNotificationCenter.current().showsChecks()
-        return notificationsAllowed
+        let allowed = await UNUserNotificationCenter.current().showsChecks()
+        canNotifyNow = allowed
+        return allowed
     }
 
     func askForNotifications() async {

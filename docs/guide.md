@@ -38,6 +38,8 @@ something is missing.
 Tap **Check where … is** on the first tab, the one with your partner's name. Your partner is notified. The answer usually
 takes seconds if their phone can be reached. Otherwise it waits up to 15 minutes for them to tap **Share now**.
 
+Until the answer comes, the map shows the last one in gray, with how old it is.
+
 You can have one check open at a time. Checks without an answer count towards the daily number too.
 
 If notifications are off on the phone that is checked, nothing is answered automatically. **Not available** can come too late,
