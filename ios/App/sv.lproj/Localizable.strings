@@ -138,7 +138,7 @@
 "Until" = "Till";
 "Until %@" = "Till %@";
 "Start" = "Börja";
-"Your places and routes are hidden meanwhile. %@ sees the message only when checking." = "Dina platser och resvägar är dolda under tiden. %@ ser bara meddelandet genom att fråga.";
+"Your places and routes are hidden meanwhile. %@ sees the message only when checking. You are still notified, but without sound." = "Dina platser och resvägar är dolda under tiden. %@ ser bara meddelandet genom att fråga. Du får fortfarande notiser, men utan ljud.";
 
 /* I share */
 "Precise Location is off for this app. The area shown can be larger than you chose, and your places and routes don't work." = "Exakt plats är avstängt för appen. Området som visas kan vara större än du valt, och dina platser och resvägar fungerar inte.";

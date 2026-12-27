@@ -161,6 +161,7 @@ Det här går inte att testa i en simulator. Prova det innan ni litar på appen.
 ## Hitta i koden
 
 - `ios/LocationPush` är tillägget som svarar när appen inte körs, och `ios/Shared` det som tillägget och appen har gemensamt.
+- `ios/NotificationService` är tillägget som tar bort ljudet från notiser under egen tid.
 - `ios/App/HomeView.swift` och de andra filerna `…View.swift` är skärmarna. Texterna där är på engelska.
 - `ios/App/sv.lproj/Localizable.strings` har de svenska texterna, och `core/Sources/RoughlyThereCore/Resources/sv.lproj` svarens texter.
 - `core/Sources/RoughlyThereCore/Answer.swift` avgör vad som delas. Läs den först.

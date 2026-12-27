@@ -13,7 +13,8 @@ Instructions for coding agents in this repository. The rules here override the g
 | `ci/`     | `check_strings.py` (every text translated), `screenshots.sh` and the pinned SwiftLint image           |
 
 `ios/LocationPush` is an extension that answers checks when the app is not running, and `ios/Shared` is compiled into both.
-The extension only reads what the app has stored.
+`ios/NotificationService` is an extension that takes the sound from notifications during private time.
+Both extensions only read what the app has stored.
 
 `AnswerBuilder` in `core` is the only code that turns a position into something to share. `docs/how-it-works.md`
 explains the design and what the server can see.

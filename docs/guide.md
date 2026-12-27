@@ -103,6 +103,9 @@ Under **I share**, pick a message, how rough a position to show, and when it end
 routes are hidden meanwhile. Choose **No position** to show only the message.
 **Detail** is how rough it is to begin with, for every message.
 
+You are still notified of every check, but without sound, such as at the doctor. The server doesn't know that it is private time: your
+phone takes the sound away.
+
 ## Change your mind
 
 - **Lower the daily number** under Settings. It applies at once. Raising it takes both of you.

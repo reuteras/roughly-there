@@ -103,6 +103,9 @@ Under **Jag delar** väljer du ett meddelande, hur grov position som ska visas o
 resvägar är dolda under tiden. Välj **Ingen position** för att bara visa meddelandet.
 **Noggrannhet** är hur grov den är från början, för alla meddelanden.
 
+Du får fortfarande en notis om varje fråga, men utan ljud, till exempel hos läkaren. Servern vet inte att det är egen tid: det är din
+telefon som tar bort ljudet.
+
 ## Ändra dig
 
 - **Sänk antalet per dag** under Inställningar. Det gäller genast. För att höja krävs ni båda.

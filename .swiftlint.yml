@@ -4,6 +4,7 @@ included:
   - core
   - ios/App
   - ios/LocationPush
+  - ios/NotificationService
   - ios/Shared
 excluded:
   - core/.build

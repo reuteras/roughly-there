@@ -90,7 +90,8 @@ struct PrivateTimeEditor: View {
                 } footer: {
                     Text("""
                     Your places and routes are hidden meanwhile. \
-                    \(model.partnerNameFirst) sees the message only when checking.
+                    \(model.partnerNameFirst) sees the message only when checking. \
+                    You are still notified, but without sound.
                     """)
                 }
             }
