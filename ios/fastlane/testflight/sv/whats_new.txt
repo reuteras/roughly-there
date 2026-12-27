@@ -1,1 +1,13 @@
-Koppla ihop två telefoner, lägg till en plats och fråga varandra. Prova egen tid, och en resväg om du pendlar.
+Ni behöver båda den här versionen.
+
+Nytt:
+- Be om exakt position. Den andra säger ja eller nej varje gång.
+- På en plats ser du dess område på kartan. En plats kan också vara en rektangel.
+- Under egen tid ger frågor en notis utan ljud.
+- Medan du väntar på svar är det senaste kvar på kartan, i grått.
+- Introduktionen frågar om platsåtkomst, noggrannhet och notiser.
+
+Prova gärna:
+- Lås telefonen, eller svep bort appen, och låt den andra fråga. När den är bortsvept krävs platsåtkomsten Alltid.
+- Starta egen tid och låt den andra fråga.
+- Lägg till en resväg och res den.

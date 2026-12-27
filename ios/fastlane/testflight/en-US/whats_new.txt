@@ -1,1 +1,13 @@
-Pair two phones, add a place and check each other. Try private time, and a route if you commute.
+Both of you need this version.
+
+New:
+- Ask for the exact position. The other person says yes or no each time.
+- At a place, you see its area on the map. A place can also be a rectangle.
+- During private time, checks give a notification without sound.
+- While you wait for an answer, the map keeps the last one, in gray.
+- Setup asks about location, detail and notifications.
+
+Please try:
+- Lock the phone, or swipe the app away, and let the other person check. Swiped away, it needs location set to Always.
+- Start private time and let the other person check.
+- Add a route and travel it.
