@@ -34,7 +34,7 @@ struct PlaceEditor: View {
                 Section {
                     Map(position: $camera) {
                         UserAnnotation()
-                        PlaceShape(place: place)
+                        PlaceShape(outline: place.outline)
                     }
                     .onMapCameraChange(frequency: .continuous) { context in
                         // Until a start is chosen the map shows a whole country or more.

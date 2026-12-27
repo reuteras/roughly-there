@@ -40,13 +40,13 @@ final class PlaceTests: XCTestCase {
 
     func testTheCornersAreOnTheEdgeAndInsideTheWatchedCircle() {
         let turned = place(300, 120, 30)
-        XCTAssertEqual(turned.corners.count, 4)
-        for corner in turned.corners {
+        XCTAssertEqual(turned.outline.corners.count, 4)
+        for corner in turned.outline.corners {
             XCTAssertEqual(turned.distance(to: corner), 0, accuracy: 0.5)
             XCTAssertEqual(center.distance(to: corner), turned.outerRadius, accuracy: 1)
         }
         XCTAssertGreaterThan(turned.distance(to: center.moved(east: 200, north: 0)), 50)
-        XCTAssertEqual(Place(label: "Gym", center: center, radius: 60).corners, [])
+        XCTAssertEqual(Place(label: "Gym", center: center, radius: 60).outline.corners, [])
 
         var settings = SharingSettings()
         let gym = Place(label: "Gym", center: center, radius: 60)
@@ -62,7 +62,7 @@ final class PlaceTests: XCTestCase {
         settings.places = [Place(label: "Round", center: center, radius: 150), long]
         let fix = Fix(point: center, accuracy: 5, date: Date())
         let answer = AnswerBuilder.answer(settings: settings, fix: fix, departure: nil, now: Date())
-        XCTAssertEqual(answer.content, .place(label: "Long"))
+        XCTAssertEqual(answer.content, .place(label: "Long", outline: long.outline))
     }
 
     func testAPlaceFromAnEarlierBuildIsStillACircle() throws {
@@ -74,5 +74,17 @@ final class PlaceTests: XCTestCase {
         XCTAssertEqual(place.outerRadius, 80)
         let new = self.place(300, 120, 30)
         XCTAssertEqual(try JSONDecoder().decode(Place.self, from: JSONEncoder().encode(new)), new)
+    }
+
+    /// The answer as the app read it before places had an outline.
+    private enum EarlierContent: Codable, Equatable { case place(label: String) }
+
+    func testEarlierAndNewerAppsReadEachOthersPlaces() throws {
+        let new = Answer.Content.place(label: "Work", outline: place(300, 120, 30).outline)
+        XCTAssertEqual(try JSONDecoder().decode(EarlierContent.self, from: JSONEncoder().encode(new)),
+            .place(label: "Work"))
+        XCTAssertEqual(try JSONDecoder().decode(Answer.Content.self, from: JSONEncoder().encode(new)), new)
+        let old = try JSONEncoder().encode(EarlierContent.place(label: "Work"))
+        XCTAssertEqual(try JSONDecoder().decode(Answer.Content.self, from: old), .place(label: "Work"))
     }
 }

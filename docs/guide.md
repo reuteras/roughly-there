@@ -58,7 +58,7 @@ Everything here is under **I share**, and is yours alone to decide.
 | Setting              | What your partner sees                                              |
 | -------------------- | ------------------------------------------------------------------- |
 | Detail               | A position or a square area, when you are not at one of your places |
-| Places               | Only the name you gave, such as "At work"                           |
+| Places               | The name you gave, such as "At work", and its area on a map         |
 | Routes               | "On route: Work → Home", with when you left                         |
 | Answer automatically | When off, nothing is sent until you tap **Share now**               |
 | Allow requests       | Your exact position, but only when you say yes to a request for it  |
@@ -78,6 +78,7 @@ When requests are turned off, you aren't notified of them, but they are in the h
 Move the map so that the marked area covers the place, and set its size. Choose **Rectangle** for a building that a circle
 fits badly, and turn it with **Angle**. Cover the whole building with
 some margin, as positions are less exact indoors. If two places overlap, the smaller one is shown.
+Your partner sees the area you drew, never where in it you are. If the detail is **No position**, only the name is shown.
 The edges are not sharp: just outside still counts as inside, for as far as the phone is unsure, at most 100 m.
 
 ### Routes

@@ -19,13 +19,13 @@ title: Integritetspolicy
 | Svar, krypterade                                                             | För att lämna dem till din partner             | 30 dagar, eller tills ni inte är ihopkopplade             |
 | En lagrad status, krypterad                                                  | För att svara när din telefon inte går att nå  | Högst 24 timmar                                           |
 
-Svar kan innehålla en position, ett platsnamn eller ett meddelande. De krypteras i din telefon, och bara du och din partner kan läsa dem.
+Svar kan innehålla en position, en plats namn och område, eller ett meddelande. De krypteras i din telefon, och bara du och din partner kan läsa dem.
 Din IP-adress används en kort stund i minnet för att stoppa missbruk, och lagras inte av appens server. Raderade uppgifter kan återskapas från Cloudflares automatiska säkerhetskopior i upp till 30 dagar, och är sedan borta.
 
 Ett konto raderas av sig självt när dess telefon inte har haft kontakt med servern på 12 månader, eller på 30 dagar om det aldrig har varit ihopkopplat. Om ni är
 ihopkopplade är din partner då inte längre ihopkopplad med dig.
 
-Dina platser, resvägar och inställningar och din partners namn stannar i din telefon.
+Dina platser, resvägar och inställningar och din partners namn stannar i din telefon. Ett svar innehåller bara platsen eller resvägen som du är på just då.
 
 ## Vilka andra som är inblandade
 

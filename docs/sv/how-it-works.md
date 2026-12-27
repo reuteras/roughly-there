@@ -27,7 +27,7 @@ Före den första frågan visar båda telefonerna en kod som görs av deras geme
 Det första av de här som passar avgör svaret:
 
 1. Egen tid: meddelandet, och ett område som aldrig är finare än vanligt
-2. En plats: dess namn
+2. En plats: dess namn, och området som ägaren har ritat om noggrannheten inte är **Ingen position**. Aldrig positionen i det
 3. En resväg: från, till, när ägaren gick och den senaste stationen
 4. Ägarens noggrannhet
 

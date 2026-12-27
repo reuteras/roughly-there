@@ -3,7 +3,8 @@ import Foundation
 /// What the partner receives, and all they receive.
 public struct Answer: Codable, Hashable, Sendable {
     public enum Content: Codable, Hashable, Sendable {
-        case place(label: String)
+        /// The outline is nil when the owner shares no positions, and from earlier versions of the app.
+        case place(label: String, outline: PlaceOutline? = nil)
         case area(Area)
         case exact(point: Point, accuracy: Double)
         case onRoute(RouteStatus)
@@ -28,7 +29,7 @@ extension Answer {
     var isPlausible: Bool {
         guard (0...4_102_444_800).contains(madeAt.timeIntervalSince1970) else { return false }
         switch content {
-        case .place(let label): return Self.isShort(label)
+        case .place(let label, let outline): return Self.isShort(label) && outline?.isPlausible != false
         case .area(let area): return area.isPlausible
         case .exact(let point, let accuracy): return point.isPlausible && (0...1_000_000).contains(accuracy)
         case .onRoute(let route): return route.isPlausible
@@ -40,7 +41,7 @@ extension Answer {
     static func isShort(_ text: String) -> Bool { text.utf8.count <= maxTextLength * 25 && text.count <= maxTextLength }
 }
 
-private extension Point {
+extension Point {
     /// The map ends at 85 degrees.
     var isPlausible: Bool { (-85...85).contains(latitude) && (-180...180).contains(longitude) }
 }
@@ -87,7 +88,9 @@ public enum AnswerBuilder {
             return .privateTime(message: period.message, area: fix.flatMap { area(of: $0, precision) })
         }
         if let fix, let place = settings.places.filter({ $0.contains(fix) }).min(by: { $0.size < $1.size }) {
-            return .place(label: String(place.label.prefix(Place.maxLabelLength)))
+            // The place as it was drawn, never the position in it.
+            return .place(label: String(place.label.prefix(Place.maxLabelLength)),
+                outline: settings.precision == .nothing ? nil : place.outline)
         }
         if let route = RouteEngine.status(settings: settings, departure: departure, fix: fix, now: now) {
             return .onRoute(route)
@@ -148,7 +151,7 @@ public struct AnswerText: Hashable, Sendable {
         let time = formatter.string(from: answer.madeAt)
 
         switch answer.content {
-        case .place(let label):
+        case .place(let label, _):
             (title, detail) = (label, String(localized: "At \(time)", bundle: bundle))
         case .area(let area):
             title = String(localized: "Somewhere in this area", bundle: bundle)

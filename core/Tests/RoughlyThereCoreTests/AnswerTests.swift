@@ -22,9 +22,19 @@ final class AnswerTests: XCTestCase {
         AnswerBuilder.answer(settings: settings, fix: fix, departure: departure, now: now).content
     }
 
-    func testAtWorkSharesOnlyTheLabelEvenWithExactPrecision() throws {
+    func testAtWorkSharesTheSameWhereverInItEvenWithExactPrecision() throws {
         var settings = commute()
         settings.precision = .exact
+        let answer = AnswerBuilder.answer(settings: settings, fix: fix(59.3331, 18.0655), departure: nil, now: now)
+        XCTAssertEqual(answer.content, .place(label: "Work", outline: work.outline))
+        XCTAssertEqual(content(settings, fix(59.3320, 18.0640)), answer.content)
+        let json = try XCTUnwrap(String(bytes: JSONEncoder().encode(answer), encoding: .utf8))
+        XCTAssertFalse(json.contains("59.3331") || json.contains("18.0655"), json)
+    }
+
+    func testAPlaceIsOnlyANameWhenNoPositionIsShared() throws {
+        var settings = commute()
+        settings.precision = .nothing
         let answer = AnswerBuilder.answer(settings: settings, fix: fix(59.3331, 18.0655), departure: nil, now: now)
         XCTAssertEqual(answer.content, .place(label: "Work"))
         let json = try XCTUnwrap(String(bytes: JSONEncoder().encode(answer), encoding: .utf8))
@@ -35,16 +45,17 @@ final class AnswerTests: XCTestCase {
         var settings = SharingSettings()
         let outside = fix(59.3380, 18.0649) // 600 m north
         settings.places = [work]
-        XCTAssertNotEqual(content(settings, outside), .place(label: "Work"))
+        XCTAssertNotEqual(content(settings, outside),
+            .place(label: "Work", outline: settings.places[0].outline))
         settings.places[0].radius = 800
-        XCTAssertEqual(content(settings, outside), .place(label: "Work"))
+        XCTAssertEqual(content(settings, outside), .place(label: "Work", outline: settings.places[0].outline))
     }
 
     func testSmallestPlaceWins() {
         var settings = SharingSettings()
         settings.places = [Place(label: "Mall", center: work.center, radius: 500),
             Place(label: "Gym", center: work.center, radius: 50)]
-        XCTAssertEqual(content(settings, fix(59.3326, 18.0649)), .place(label: "Gym"))
+        XCTAssertEqual(content(settings, fix(59.3326, 18.0649)), .place(label: "Gym", outline: settings.places[1].outline))
     }
 
     func testGridGivesTheSameAnswerAnywhereInASquare() {
@@ -96,11 +107,13 @@ final class AnswerTests: XCTestCase {
 
     func testAnUncertainPositionIsNotAtAPlace() {
         var settings = commute()
-        XCTAssertEqual(content(settings, fix(59.3326, 18.0649, accuracy: 500)), .place(label: "Work"))
+        XCTAssertEqual(content(settings, fix(59.3326, 18.0649, accuracy: 500)),
+            .place(label: "Work", outline: work.outline))
         let uncertain = fix(59.3326, 18.0649, accuracy: 3_000)
         XCTAssertEqual(content(settings, uncertain), .area(Area(containing: uncertain.point, sizeMeters: 10_000)))
         settings.places[0].radius = 3_000
-        XCTAssertEqual(content(settings, uncertain), .place(label: "Work"))
+        XCTAssertEqual(content(settings, uncertain),
+            .place(label: "Work", outline: settings.places[0].outline))
     }
 
     func testOldFixIsNotUsed() {
@@ -139,7 +152,7 @@ final class AnswerTests: XCTestCase {
         settings.privateTime?.precision = .nothing
         XCTAssertEqual(content(settings, here), .privateTime(message: "Busy", area: nil))
         settings.privateTime?.end = now
-        XCTAssertEqual(content(settings, here), .place(label: "Work"))
+        XCTAssertEqual(content(settings, here), .place(label: "Work", outline: work.outline))
     }
 
     func testRouteIsAGuessUntilAStationConfirmsIt() throws {

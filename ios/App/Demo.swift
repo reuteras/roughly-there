@@ -44,7 +44,7 @@ struct Demo {
         // swiftlint:disable:next large_tuple
         let samples: [(Check.Direction, Double, Answer.Content)] = [
             (.outgoing, 60, .area(Area(containing: Point(latitude: 59.3155, longitude: 18.0340), sizeMeters: 2_000))),
-            (.incoming, 4_000, .place(label: atWork)),
+            (.incoming, 4_000, .place(label: atWork, outline: work.outline)),
             (.incoming, 90_000, .privateTime(
                 message: swedish ? "Handlar" : "Shopping", area: Area(containing: work.center, sizeMeters: 10_000)))
         ]

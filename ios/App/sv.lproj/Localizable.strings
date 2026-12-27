@@ -144,6 +144,7 @@
 "Detail" = "Noggrannhet";
 "Right now %@ would see" = "Just nu skulle %@ se";
 "No position to show" = "Ingen position att visa";
+"Map of the place" = "Karta över platsen";
 "Map of the shared area" = "Karta över området som delas";
 "Map of the shared position" = "Karta över positionen som delas";
 "Between %@ and %@" = "Mellan %@ och %@";
@@ -154,7 +155,7 @@
 "%lld m radius" = "%lld m radie";
 "Places" = "Platser";
 "Add place" = "Lägg till plats";
-"Inside a place, only its name is shared, never where in it you are." = "På en plats delas bara namnet, aldrig var på platsen du är.";
+"Inside a place, its name and area are shared, never where in it you are. With the detail \"No position\", only the name is." = "På en plats delas dess namn och område, aldrig var på platsen du är. Med noggrannheten ”Ingen position” delas bara namnet.";
 "Routes" = "Resvägar";
 "Add route" = "Lägg till resväg";
 "Add two places first, such as home and work." = "Lägg först till två platser, till exempel hem och jobb.";
