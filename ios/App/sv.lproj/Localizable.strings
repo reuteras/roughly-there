@@ -36,7 +36,8 @@
 "Location is off" = "Platsåtkomst är avstängd";
 "Without it, %@ can't see where you are. You can still check where %@ is." = "Utan den kan %@ inte se var du är. Du kan ändå fråga var %@ är.";
 "Answer also when the app is closed?" = "Svara även när appen är stängd?";
-"Set location to \"Always\". Otherwise %@ only gets an answer while you have the app open. The app looks up your position when %@ checks, and to follow routes you have added." = "Ställ in platsåtkomst på ”Alltid”. Annars får %@ bara svar medan du har appen öppen. Appen tar reda på var du är när %@ frågar, och för att följa resvägar som du har lagt till.";
+"That needs location set to \"Always\", which iOS then asks you about. The app looks up your position when %@ checks, and to follow routes you have added." = "Då behöver platsåtkomst vara ”Alltid”, vilket iOS sedan frågar dig om. Appen tar reda på var du är när %@ frågar, och för att följa resvägar som du har lagt till.";
+"Also when the app is closed" = "Även när appen är stängd";
 "Know about every check" = "Få veta om varje fråga";
 "You are notified each time %@ checks. Without notifications nothing is answered by itself, since no check may be secret." = "Du får en notis varje gång %@ frågar. Utan notiser besvaras inget automatiskt, eftersom ingen fråga får vara hemlig.";
 "This is how it works now" = "Så här fungerar det nu";
