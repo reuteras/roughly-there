@@ -24,17 +24,7 @@ extension AppModel {
         guard answering.insert(id).inserted else { return }
         defer { answering.remove(id) }
         unsent.remove(id)
-        let answer: Answer
-        if confirmed {
-            answer = await preview()
-        } else {
-            let decision = await AutomaticAnswer.decide(state: { await self.state },
-                canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
-            switch decision {
-            case .send(let automatic): answer = automatic
-            case .leaveOpen(let reason): return await leftOpen(id, reason)
-            }
-        }
+        guard let answer = await answer(to: id, confirmed: confirmed) else { return }
         do { try await send(answer, to: id) } catch let error as APIError where error.error == "check_closed" {
             // For an automatic answer, the extension was most likely first.
             guard !confirmed else { throw error }
@@ -45,6 +35,19 @@ extension AppModel {
             throw error
         }
         Log.checks.info("Check \(id, privacy: .private) answered \(confirmed ? "by hand" : "automatically")")
+    }
+
+    /// - Returns: nil when the check was left open.
+    private func answer(to id: String, confirmed: Bool) async -> Answer? {
+        if confirmed { return await preview() }
+        let decision = await AutomaticAnswer.decide(state: { await self.state },
+            canNotify: { await self.canNotify() }, position: { await self.location.currentFix() })
+        switch decision {
+        case .send(let automatic): return automatic
+        case .leaveOpen(let reason):
+            await leftOpen(id, reason)
+            return nil
+        }
     }
 
     /// Tells the partner why there is no answer yet, so that they don't only see "Waiting".
