@@ -352,6 +352,110 @@ test("one check at a time, and an unanswered one expires", () => {
   );
 });
 
+/** Anna asks for Bo's exact position. Bo's phone has a status with the server, and can be woken. */
+async function askForExact(allowed = true) {
+  pairUp();
+  connectPhone({ locationToken: LOCATION });
+  service.setExactRequests(bo(), { allowed });
+  service.setStatus(bo(), { status: SECRET, expiresAt: clock + HOUR });
+  const { id } = service.createCheck(anna(), { kind: "exact" });
+  await settled();
+  return id;
+}
+
+test("nothing but the owner answers a request for the exact position", async () => {
+  const id = await askForExact();
+  assert.deepEqual(
+    pushes.map(({ kind, checkId }) => [kind, checkId]),
+    [["exact", id]],
+    "the location extension is not started",
+  );
+  clock += LIVE_GRACE;
+  const seen = service.getCheck(anna(), id);
+  assert.deepEqual([seen.kind, seen.state], ["exact", "pending"]);
+  const { state, source } = service.answerCheck(bo(), id, { answer: SECRET });
+  assert.deepEqual([state, source], ["answered", "live"]);
+});
+
+test("who asks for the exact position can't tell no, turned off and never seen apart", async () => {
+  const views = [];
+  for (const [allowed, sayNo] of [
+    [true, false],
+    [true, true],
+    [false, false],
+  ]) {
+    anna = newUser();
+    bo = newUser();
+    const id = await askForExact(allowed);
+    if (sayNo)
+      for (const reason of ["by_hand", "no_position"])
+        assert.throws(
+          () => service.markWaiting(bo(), id, { reason }),
+          code("bad_request"),
+        );
+    const start = clock;
+    const view = [service.pairState(anna()).remaining];
+    for (const wait of [0, LIVE_GRACE, CHECK_TTL]) {
+      clock = start + wait;
+      const seen = service.getCheck(anna(), id);
+      // Different for every check, whatever happens to it.
+      delete seen.id;
+      delete seen.createdAt;
+      view.push(seen);
+    }
+    clock = start;
+    views.push(view);
+  }
+  assert.equal(views[0].at(-1).state, "expired");
+  assert.deepEqual(views[1], views[0]);
+  assert.deepEqual(views[2], views[0]);
+});
+
+test("a request that is turned off sends no notification, but is in the owner's history", async () => {
+  const id = await askForExact(false);
+  assert.deepEqual(pushes, []);
+  const [check] = service.listChecks(bo()).checks;
+  assert.deepEqual([check.id, check.kind], [id, "exact"]);
+});
+
+test("an unanswered request for the exact position doesn't block a usual check, but counts", async () => {
+  await askForExact();
+  assert.throws(
+    () => service.createCheck(anna(), { kind: "exact" }),
+    code("check_pending"),
+  );
+  assert.equal(service.createCheck(anna()).kind, "usual");
+  assert.equal(service.pairState(anna()).remaining, 1);
+  clock += CHECK_TTL;
+  service.createCheck(anna(), { kind: "exact" });
+  assert.throws(
+    () => service.createCheck(anna(), { kind: "exact" }),
+    code("check_pending"),
+  );
+  clock += CHECK_TTL;
+  assert.throws(
+    () => service.createCheck(anna(), { kind: "exact" }),
+    code("daily_limit"),
+  );
+});
+
+test("an app that doesn't know what an exact position request is never gets one", () => {
+  pairUp();
+  assert.throws(
+    () => service.createCheck(anna(), { kind: "exact" }),
+    code("partner_app_old"),
+  );
+  assert.equal(service.pairState(anna()).remaining, 3);
+  assert.throws(
+    () => service.createCheck(anna(), { kind: "always" }),
+    code("bad_request"),
+  );
+  assert.throws(
+    () => service.setExactRequests(bo(), { allowed: "yes" }),
+    code("bad_request"),
+  );
+});
+
 test("either person can leave at once, and it erases the history", () => {
   pairUp();
   service.setStatus(anna(), { status: SECRET, expiresAt: clock + HOUR });
@@ -531,6 +635,7 @@ test("a database from the first version is updated", () => {
   db.exec("ALTER TABLE pairs DROP COLUMN approved");
   db.exec("ALTER TABLE checks DROP COLUMN notified");
   db.exec("ALTER TABLE checks DROP COLUMN waiting");
+  db.exec("ALTER TABLE checks DROP COLUMN exact");
   service = createService({ store: openStore(db), now: () => clock });
   const old = newUser();
   for (const column of [
@@ -538,13 +643,14 @@ test("a database from the first version is updated", () => {
     "last_seen",
     "was_paired",
     "status_revision",
+    "exact_requests",
   ])
     db.exec(`ALTER TABLE users DROP COLUMN ${column}`);
   const store = openStore(db);
   assert.deepEqual(
     {
       ...store.get(
-        "SELECT location_token, last_seen, was_paired, status_revision FROM users",
+        "SELECT location_token, last_seen, was_paired, status_revision, exact_requests FROM users",
       ),
     },
     {
@@ -552,11 +658,15 @@ test("a database from the first version is updated", () => {
       last_seen: null,
       was_paired: 1,
       status_revision: 0,
+      exact_requests: null,
     },
   );
   clock += NEVER_PAIRED_TTL * 2;
   service.cleanUp();
   old(); // counts as seen at the first clean-up
   assert.deepEqual(store.all("SELECT approved FROM pairs"), []);
-  assert.deepEqual(store.all("SELECT notified, waiting FROM checks"), []);
+  assert.deepEqual(
+    store.all("SELECT notified, waiting, exact FROM checks"),
+    [],
+  );
 });

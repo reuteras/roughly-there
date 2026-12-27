@@ -83,26 +83,36 @@ test("a location push has its own type and topic, and says nothing", async () =>
   assert.deepEqual(JSON.parse(body), { aps: {}, checkId: "c1" });
 });
 
+test("a request for the exact position starts nothing in the background", async () => {
+  const { create, seen } = setUp(() => [200]);
+  await create().push({ token: "beef", env: "sandbox", kind: "exact" });
+  const { aps } = JSON.parse(seen[0].body);
+  assert.deepEqual(
+    [aps.category, aps["content-available"]],
+    ["EXACT", undefined],
+  );
+});
+
 test("a check is announced also to a phone that was offline for long", async () => {
   const { create, seen, clock } = setUp(() => [200]);
   const apns = create();
-  for (const kind of ["check", "locate", "answer"])
+  for (const kind of ["check", "exact", "locate", "answer"])
     await apns.push({ token: "beef", env: "sandbox", kind });
   const minutes = seen.map(
     ({ headers }) => (headers["apns-expiration"] - clock.now / 1000) / 60,
   );
-  assert.deepEqual(minutes, [30 * 24 * 60, 15, 15]);
+  assert.deepEqual(minutes, [30 * 24 * 60, 30 * 24 * 60, 15, 15]);
 });
 
 test("the phone has every notification in both languages", async () => {
-  const { create, seen } = setUp(() => [200, 200, 200, 200]);
+  const { create, seen } = setUp(() => [200]);
   const apns = create();
-  for (const kind of ["check", "answer", "joined", "approved"])
+  for (const kind of ["check", "exact", "answer", "joined", "approved"])
     await apns.push({ token: "beef", env: "sandbox", kind });
   const names = seen.flatMap(({ body }) =>
     Object.values(JSON.parse(body).aps.alert),
   );
-  assert.equal(names.length, 8);
+  assert.equal(names.length, 10);
   for (const language of ["en", "sv"]) {
     const file = `../../ios/App/${language}.lproj/Localizable.strings`;
     const texts = readFileSync(new URL(file, import.meta.url), "utf8");

@@ -1,6 +1,8 @@
 /* Notifications. The server sends the names of these texts. */
 "Location check" = "Var är du?";
 "Your partner asked where you are." = "Din partner frågade var du är.";
+"Exact position" = "Exakt position";
+"Your partner asks for your exact position." = "Din partner ber om din exakta position.";
 "Answer" = "Svar";
 "Your check has an answer." = "Din fråga har fått ett svar.";
 "Your invite was used" = "Din inbjudan har använts";
