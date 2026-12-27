@@ -159,6 +159,7 @@ The parts below cannot be tested in a simulator. Try them before relying on the 
 ## Finding your way in the code
 
 - `ios/LocationPush` is the extension that answers when the app is not running, and `ios/Shared` what it has in common with the app.
+- `ios/NotificationService` is the extension that takes the sound from notifications during private time.
 - `ios/App/HomeView.swift` and the other `…View.swift` files are the screens. Texts are easy to change there, in English.
 - `ios/App/sv.lproj/Localizable.strings` has the Swedish texts, and `core/Sources/RoughlyThereCore/Resources/sv.lproj` those of the answers.
 - `core/Sources/RoughlyThereCore/Answer.swift` decides what is shared. Read this one first.

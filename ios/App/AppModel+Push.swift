@@ -50,7 +50,7 @@ extension AppModel {
         content.title = check.isUsual ? String(localized: "Location check") : String(localized: "Exact position")
         content.body = check.isUsual ? String(localized: "Your partner asked where you are.")
             : String(localized: "Your partner asks for your exact position.")
-        content.sound = .default
+        content.sound = settings.activePrivateTime(at: Date()) == nil ? .default : nil
         content.categoryIdentifier = check.isUsual ? "CHECK" : "EXACT"
         content.userInfo = ["checkId": check.id]
         do {

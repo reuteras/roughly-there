@@ -93,6 +93,17 @@ test("a request for the exact position starts nothing in the background", async 
   );
 });
 
+test("the phone can take the sound from what a partner asks", async () => {
+  const { create, seen } = setUp(() => [200]);
+  const apns = create();
+  for (const kind of ["check", "exact"])
+    await apns.push({ token: "beef", env: "sandbox", kind });
+  for (const { body } of seen) {
+    const { aps } = JSON.parse(body);
+    assert.deepEqual([aps.sound, aps["mutable-content"]], ["default", 1]);
+  }
+});
+
 test("a check is announced also to a phone that was offline for long", async () => {
   const { create, seen, clock } = setUp(() => [200]);
   const apns = create();

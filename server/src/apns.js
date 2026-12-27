@@ -17,6 +17,8 @@ const MESSAGES = {
       },
       sound: "default",
       category: "CHECK",
+      // Lets the phone take the sound away during private time, which the server doesn't know about.
+      "mutable-content": 1,
       "content-available": 1,
     },
   },
@@ -29,6 +31,7 @@ const MESSAGES = {
       },
       sound: "default",
       category: "EXACT",
+      "mutable-content": 1,
     },
   },
   answer: {

@@ -25,6 +25,7 @@ targets:
     dependencies:
       - package: RoughlyThereCore
       - target: LocationPush
+      - target: NotificationService
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
@@ -96,6 +97,32 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.location.push.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LocationPushService
+  # Takes the sound from notifications during private time.
+  NotificationService:
+    type: app-extension
+    platform: iOS
+    sources: [NotificationService, Shared/Storage.swift, Shared/Log.swift]
+    dependencies:
+      - package: RoughlyThereCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).NotificationService
+        TARGETED_DEVICE_FAMILY: "1"
+    entitlements:
+      path: Generated/NotificationService.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_BUNDLE_IDENTIFIER)]
+    info:
+      path: Generated/NotificationService-Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleDisplayName: Roughly There
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroup: group.$(APP_BUNDLE_IDENTIFIER)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
   # Opens and closes a simulated iPhone Duo, for ci/screenshots.sh. Not part of the app.
   HingeTests:
     type: bundle.ui-testing
