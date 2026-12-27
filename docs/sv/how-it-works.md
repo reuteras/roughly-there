@@ -82,6 +82,8 @@ det den säger om sin status, så en äldre status som kommer fram sent avvisas.
   för varje app, så efter flera frågor kanske bara den senaste. Historiken har alla, i 30 dagar eller tills någon av er slutar dela.
 - Om någon stänger av notiser medan en status är lagrad
   kan den lämnas ut tills den går ut eller appen körs nästa gång.
+- Om telefonen varken kan spara ett val bland inställningarna eller med nycklarna, och inte kan ta bort de äldre inställningarna, kan appen fortfarande svara enligt dem när den
+  är stängd, tills servern vet att du har slutat dela. Appen varnar om det händer. Om du stänger av platsåtkomst för appen kan den inte dela någon ny position.
 - Telefonen bestämmer vad den svarar. Den som ändrar appen kan skicka vad som helst. Orimliga värden visas inte.
 - Den som har din upplåsta telefon kan ändra vad du delar.
 - Den som avslutar raderar historiken för båda, även vem som frågade vem.

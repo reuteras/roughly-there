@@ -560,8 +560,9 @@ export function createService({
       requireBase64(status, "status");
       if (!Number.isSafeInteger(expiresAt) || expiresAt <= now())
         throw bad("expiresAt must be in the future");
-      const number = requireRevision(revision) ?? me.status_revision;
-      if (revision !== undefined && number <= me.status_revision)
+      // A phone that has numbered what it says always does. So one without a number is from an older app.
+      const number = requireRevision(revision) ?? 0;
+      if (me.status_revision > 0 && number <= me.status_revision)
         throw new ApiError(
           409,
           "old_status",
