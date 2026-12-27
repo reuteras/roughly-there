@@ -104,6 +104,30 @@ test("a whole check, and leaving", async () => {
   );
 });
 
+test("a request for the exact position", async () => {
+  const [a, b] = [await register(), await register()];
+  const { inviteId } = (
+    await call("POST", "/v1/invites", {
+      token: a.token,
+      body: { timeZone: "UTC" },
+    })
+  ).body;
+  await call("POST", `/v1/invites/${inviteId}/accept`, { token: b.token });
+  await approve(a, b);
+  const ask = () =>
+    call("POST", "/v1/checks", { token: a.token, body: { kind: "exact" } });
+  assert.equal((await ask()).body.error, "partner_app_old");
+  const allowed = await call("PUT", "/v1/exact-requests", {
+    token: b.token,
+    body: { allowed: true },
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal((await ask()).body.kind, "exact");
+  const [seen] = (await call("GET", "/v1/checks", { token: b.token })).body
+    .checks;
+  assert.deepEqual([seen.kind, seen.direction], ["exact", "incoming"]);
+});
+
 test("ten checks at once still respect the limit", async () => {
   const [a, b] = [await register(), await register()];
   const invite = (

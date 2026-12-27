@@ -40,7 +40,12 @@ function routes(service) {
       (me, body) => service.approvePair(me, body),
     ],
     ["PUT", /^\/v1\/pair\/limit$/, (me, body) => service.setDailyMax(me, body)],
-    ["POST", /^\/v1\/checks$/, (me) => service.createCheck(me)],
+    [
+      "PUT",
+      /^\/v1\/exact-requests$/,
+      (me, body) => service.setExactRequests(me, body),
+    ],
+    ["POST", /^\/v1\/checks$/, (me, body) => service.createCheck(me, body)],
     [
       "GET",
       /^\/v1\/checks$/,
