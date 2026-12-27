@@ -20,6 +20,17 @@ const MESSAGES = {
       "content-available": 1,
     },
   },
+  // Only the owner can answer it, in the app, so nothing is started in the background.
+  exact: {
+    aps: {
+      alert: {
+        "title-loc-key": "Exact position",
+        "loc-key": "Your partner asks for your exact position.",
+      },
+      sound: "default",
+      category: "EXACT",
+    },
+  },
   answer: {
     aps: {
       alert: {
@@ -114,7 +125,7 @@ export function createApns({
         // are only of use at once.
         "apns-expiration": String(
           Math.floor(now() / 1000) +
-            (kind === "check" ? 30 * DAY : 15 * MINUTE),
+            (["check", "exact"].includes(kind) ? 30 * DAY : 15 * MINUTE),
         ),
       },
       body: JSON.stringify({ ...MESSAGES[kind], checkId }),

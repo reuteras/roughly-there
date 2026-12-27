@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS users (
   status_revision INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL,
   last_seen INTEGER,
-  was_paired INTEGER NOT NULL DEFAULT 1
+  was_paired INTEGER NOT NULL DEFAULT 1,
+  exact_requests INTEGER
 );
 CREATE TABLE IF NOT EXISTS invites (
   id TEXT PRIMARY KEY,
@@ -40,7 +41,8 @@ CREATE TABLE IF NOT EXISTS checks (
   created_at INTEGER NOT NULL,
   answered_at INTEGER,
   notified INTEGER NOT NULL DEFAULT 0,
-  waiting TEXT
+  waiting TEXT,
+  exact INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS checks_by_day ON checks (pair_id, requester, day);
 `;
@@ -55,6 +57,9 @@ const ADDED = [
   // Not known for accounts from before, so they count as seen at the next clean-up, and get the longer time.
   ["users", "last_seen", "INTEGER"],
   ["users", "was_paired", "INTEGER NOT NULL DEFAULT 1"],
+  // Whether the owner allows them. Null for an app that is too old to know what they are.
+  ["users", "exact_requests", "INTEGER"],
+  ["checks", "exact", "INTEGER NOT NULL DEFAULT 0"],
 ];
 
 /** Creates or updates the tables. Safe to run at every start. */

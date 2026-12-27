@@ -22,6 +22,9 @@ export const MAX_DAILY = 20;
 /** Why a phone left a check open: it had no position, or its owner answers by hand. */
 export const WAITING_REASONS = ["no_position", "by_hand"];
 
+/** A usual check, or a request for the exact position, which only the owner can answer. */
+const CHECK_KINDS = ["usual", "exact"];
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -135,13 +138,14 @@ export function createService({
    * Brings one check up to date: use the stored status, or give up. The status is
    * released only to the person who asked, so that the other can still decline, and
    * only once Apple has accepted the notification, so that no check is silent. Never when
-   * the phone has said that its owner answers by hand.
+   * the phone has said that its owner answers by hand, or for a request for the exact position.
    */
   function settle(check, reader) {
     if (check.state !== "pending") return check;
     const age = now() - check.created_at;
     if (age >= LIVE_GRACE && age < CHECK_TTL) {
       const mayRelease =
+        !check.exact &&
         check.notified &&
         check.waiting !== "by_hand" &&
         reader.id === check.requester;
@@ -204,6 +208,7 @@ export function createService({
   const present = (check, me) => ({
     id: check.id,
     direction: check.requester === me.id ? "outgoing" : "incoming",
+    kind: check.exact ? "exact" : "usual",
     state: check.state,
     source: check.source,
     answer: check.answer,
@@ -415,13 +420,39 @@ export function createService({
       return pairState(user(me.id));
     },
 
-    createCheck(me) {
+    /** The person who asks is never told that the owner has turned them off. */
+    setExactRequests(me, { allowed }) {
+      if (typeof allowed !== "boolean")
+        throw bad("allowed must be true or false");
+      store.run(
+        "UPDATE users SET exact_requests = ? WHERE id = ?",
+        Number(allowed),
+        me.id,
+      );
+    },
+
+    /**
+     * One of each kind can be open, so that a request for the exact position that is never
+     * answered doesn't get in the way of a usual check.
+     */
+    createCheck(me, { kind = "usual" } = {}) {
+      if (!CHECK_KINDS.includes(kind))
+        throw bad(`kind must be one of ${CHECK_KINDS.join(", ")}`);
+      const exact = Number(kind === "exact");
       const { check, partner } = store.transaction(() => {
         const { pair, partner } = requirePair(me);
+        // An older app would answer it as a usual check.
+        if (exact && partner.exact_requests === null)
+          throw new ApiError(
+            409,
+            "partner_app_old",
+            "Your partner needs to update and open the app first",
+          );
         for (const open of store.all(
-          "SELECT * FROM checks WHERE pair_id = ? AND requester = ? AND state = 'pending'",
+          "SELECT * FROM checks WHERE pair_id = ? AND requester = ? AND state = 'pending' AND exact = ?",
           pair.id,
           me.id,
+          exact,
         )) {
           if (settle(open, me).state === "pending") {
             throw new ApiError(
@@ -438,21 +469,24 @@ export function createService({
         }
         const id = randomUUID();
         store.run(
-          `INSERT INTO checks (id, pair_id, requester, target, day, state, created_at)
-          VALUES (?, ?, ?, ?, ?, 'pending', ?)`,
+          `INSERT INTO checks (id, pair_id, requester, target, day, state, created_at, exact)
+          VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)`,
           id,
           pair.id,
           me.id,
           partner.id,
           dayIn(pair.time_zone, now()),
           now(),
+          exact,
         );
         return {
           check: store.get("SELECT * FROM checks WHERE id = ?", id),
           partner,
         };
       });
-      notify(partner, { kind: "check", checkId: check.id });
+      if (!exact) notify(partner, { kind: "check", checkId: check.id });
+      else if (partner.exact_requests)
+        notify(partner, { kind: "exact", checkId: check.id });
       return present(check, me);
     },
 
@@ -510,7 +544,9 @@ export function createService({
     markWaiting(me, id, { reason, revision }) {
       if (!WAITING_REASONS.includes(reason))
         throw bad(`reason must be one of ${WAITING_REASONS.join(", ")}`);
-      openCheckFor(me, id);
+      // That the owner has seen it, and said no, is nobody else's business.
+      if (openCheckFor(me, id).exact)
+        throw bad("A request for the exact position is left without a reason");
       store.transaction(() => {
         store.run("UPDATE checks SET waiting = ? WHERE id = ?", reason, id);
         if (reason === "by_hand") clearStatus(me, { revision });
