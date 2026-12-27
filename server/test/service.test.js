@@ -397,8 +397,11 @@ test("who asks for the exact position can't tell no, turned off and never seen a
     const view = [service.pairState(anna()).remaining];
     for (const wait of [0, LIVE_GRACE, CHECK_TTL]) {
       clock = start + wait;
-      const { id: _, createdAt, ...rest } = service.getCheck(anna(), id);
-      view.push(rest);
+      const seen = service.getCheck(anna(), id);
+      // Different for every check, whatever happens to it.
+      delete seen.id;
+      delete seen.createdAt;
+      view.push(seen);
     }
     clock = start;
     views.push(view);
