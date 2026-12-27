@@ -86,6 +86,8 @@ pre-commit run --all-files
   release.
 - `Expires` in `docs/.well-known/security.txt`, before 1 December 2027. The file is signed with Peter's key, so any
   change to it breaks the signature. Only Peter can sign it again: see **The site** in `README.md`.
+- `whats_new.txt` in `ios/fastlane/testflight/en-US` and `sv`, What to Test in TestFlight, in the same pull request as a change that
+  testers will notice, not after the upload. Start the list over after each uploaded build.
 - `release_notes.txt` in `ios/fastlane/metadata/en-US` and `sv`, What's New in the App Store, for every version after the
   first. Empty until then.
 - `ios/fastlane/screenshots/`, with `just screenshots`, when the app's screens change. On the iPhone Duo, never turn a display on
