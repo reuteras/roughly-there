@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>roughly-there</title>
+  <rect width="512" height="512" fill="#17323f"/>
+  <circle cx="196" cy="256" r="130" fill="#f4a261"/>
+  <circle cx="316" cy="256" r="130" fill="#74c6be"/>
+  <path d="M256 140.7 A130 130 0 0 1 256 371.3 A130 130 0 0 1 256 140.7 Z" fill="#fffaf0"/>
+</svg>
