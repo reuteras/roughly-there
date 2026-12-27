@@ -59,7 +59,10 @@ struct SharingView: View {
                 } header: {
                     Text("Places")
                 } footer: {
-                    Text("Inside a place, only its name is shared, never where in it you are.")
+                    Text("""
+                        Inside a place, its name and area are shared, never where in it you are. \
+                        With the detail "No position", only the name is.
+                        """)
                 }
 
                 Section {

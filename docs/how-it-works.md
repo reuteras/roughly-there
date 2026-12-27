@@ -27,7 +27,7 @@ Before the first check, both phones show a code made from their shared key, and 
 The first of these that fits decides the answer:
 
 1. Private time: the message, and an area no finer than usual
-2. A place: its name
+2. A place: its name, and the area the owner drew unless the detail is **No position**. Never the position in it
 3. A route: from, to, when the owner left and the last station
 4. The owner's level of detail
 

@@ -4,14 +4,14 @@ import SwiftUI
 
 /// The circle or rectangle of a place, on the map.
 struct PlaceShape: MapContent {
-    let place: Place
+    let outline: PlaceOutline
 
     var body: some MapContent {
-        if place.rectangle == nil {
-            MapCircle(center: place.center.coordinate, radius: place.radius)
+        if outline.rectangle == nil {
+            MapCircle(center: outline.center.coordinate, radius: outline.radius)
                 .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
         } else {
-            MapPolygon(coordinates: place.corners.map(\.coordinate))
+            MapPolygon(coordinates: outline.corners.map(\.coordinate))
                 .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
         }
     }

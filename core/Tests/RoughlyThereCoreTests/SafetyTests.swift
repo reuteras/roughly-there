@@ -45,13 +45,19 @@ final class SafetyTests: XCTestCase {
             .area(Area(center: here, sizeMeters: 1e300)), .area(Area(center: here, sizeMeters: -1)),
             .area(Area(center: nowhere, sizeMeters: 500)), .exact(point: nowhere, accuracy: 10),
             .exact(point: here, accuracy: 1e300), .privateTime(message: "Out", area: Area(center: here, sizeMeters: 0)),
-            .place(label: String(repeating: "x", count: 5_000)), route(minutes: .max), route(minutes: -1)
+            .place(label: String(repeating: "x", count: 5_000)), route(minutes: .max), route(minutes: -1),
+            .place(label: "Work", outline: PlaceOutline(center: nowhere, radius: 50)),
+            .place(label: "Work", outline: PlaceOutline(center: here, radius: 1e300)),
+            .place(label: "Work", outline: PlaceOutline(center: here, radius: 50,
+                rectangle: Place.Rectangle(length: -1, width: 50, angle: 0)))
         ]
         for content in bad { XCTAssertNil(try received(content), "\(content)") }
         XCTAssertNil(try received(.unavailable, madeAt: Date(timeIntervalSince1970: 1e15)))
 
         let good: [Answer.Content] = [
-            .unavailable, .place(label: "Work"), .exact(point: here, accuracy: 10), route(minutes: 35),
+            .unavailable, .place(label: "Work"),
+            .place(label: "Work", outline: PlaceOutline(center: here, radius: 50)),
+            .exact(point: here, accuracy: 10), route(minutes: 35),
             .privateTime(message: "Out", area: nil)
         ]
         for content in good { XCTAssertEqual(try received(content)?.content, content) }
@@ -77,7 +83,8 @@ final class SafetyTests: XCTestCase {
         settings.places = [Place(label: String(repeating: "x", count: 500), center: here, radius: 100)]
         let answer = AnswerBuilder.answer(settings: settings, fix: Fix(point: here, accuracy: 10, date: now),
             departure: nil, now: now)
-        XCTAssertEqual(answer.content, .place(label: String(repeating: "x", count: Place.maxLabelLength)))
+        XCTAssertEqual(answer.content, .place(label: String(repeating: "x", count: Place.maxLabelLength),
+            outline: settings.places[0].outline))
     }
 
     func testLostSettingsAreNeverReplacedByMoreOpenOnes() throws {

@@ -19,13 +19,13 @@ title: Privacy policy
 | Answers, encrypted                                                                | To deliver them to your partner             | 30 days, or until you unpair                       |
 | A stored status, encrypted                                                        | To answer when your phone cannot be reached | At most 24 hours                                   |
 
-Answers can hold a position, a place name or a message. They are encrypted on your phone, and only you and your partner can read them.
+Answers can hold a position, a place's name and area, or a message. They are encrypted on your phone, and only you and your partner can read them.
 Your IP address is used briefly in memory to stop abuse, and is not stored by the app's server. Deleted data can be recovered from Cloudflare's automatic backups for up to 30 days, after which it is gone.
 
 An account is deleted by itself when its phone hasn't contacted the server for 12 months, or for 30 days if it has never been paired. If you are paired, your partner
 is then no longer paired with you.
 
-Your places, routes, settings and your partner's name stay on your phone.
+Your places, routes, settings and your partner's name stay on your phone. An answer only holds the place or route you are on at that moment.
 
 ## Who else is involved
 

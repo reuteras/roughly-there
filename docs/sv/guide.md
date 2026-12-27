@@ -60,7 +60,7 @@ Allt här finns under **Jag delar**, och bestäms av dig ensam.
 | Inställning       | Vad din partner ser                                                            |
 | ----------------- | ------------------------------------------------------------------------------ |
 | Noggrannhet       | En position eller ett kvadratiskt område, när du inte är på en av dina platser |
-| Platser           | Bara namnet du har valt, till exempel ”På jobbet”                              |
+| Platser           | Namnet du har valt, till exempel ”På jobbet”, och dess område på en karta      |
 | Resvägar          | ”På väg: Jobbet → Hemma”, och när du gick                                      |
 | Svara automatiskt | När det är av skickas inget förrän du trycker på **Dela nu**                   |
 | Tillåt frågor     | Din exakta position, men bara när du säger ja till en fråga om den             |
@@ -80,6 +80,7 @@ När sådana frågor är avstängda får du inga notiser om dem, men de finns i 
 Flytta kartan så att det markerade området täcker platsen, och välj storlek. Välj **Rektangel** för en byggnad som en cirkel
 passar dåligt till, och vrid den med **Vinkel**. Täck hela byggnaden med
 lite marginal, eftersom positioner är mindre exakta inomhus. Om två platser överlappar visas den mindre.
+Din partner ser området du har ritat, aldrig var i det du är. Om noggrannheten är **Ingen position** visas bara namnet.
 Kanterna är inte skarpa: strax utanför räknas som innanför, så långt som telefonen är osäker, högst 100 m.
 
 ### Resvägar

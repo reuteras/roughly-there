@@ -48,16 +48,6 @@ public struct Place: Codable, Hashable, Identifiable, Sendable {
     /// Of the circle around the whole place. iOS can only watch circles.
     public var outerRadius: Double { rectangle.map { hypot($0.length, $0.width) / 2 } ?? radius }
 
-    /// Of the rectangle, in order around it. Empty for a circle.
-    public var corners: [Point] {
-        guard let rectangle else { return [] }
-        let (length, width) = (rectangle.length / 2, rectangle.width / 2)
-        let (sine, cosine) = (sin(rectangle.angle * .pi / 180), cos(rectangle.angle * .pi / 180))
-        return [(length, width), (length, -width), (-length, -width), (-length, width)].map { along, across in
-            center.moved(east: along * sine + across * cosine, north: along * cosine - across * sine)
-        }
-    }
-
     /// Meters from the edge, or 0 inside.
     func distance(to point: Point) -> Double {
         guard let rectangle else { return max(0, center.distance(to: point) - radius) }

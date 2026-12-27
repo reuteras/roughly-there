@@ -183,6 +183,12 @@ struct AnswerMap: View {
                         .foregroundStyle(.tint.opacity(0.2)).stroke(.tint, lineWidth: 2)
                 }
                 .accessibilityElement(children: .contain).accessibilityLabel("Map of the shared area")
+            case .place(_, let outline?)?:
+                // The whole place, with nothing about where in it the partner is.
+                Map(initialPosition: region(outline.center, meters: max(400, outline.radius * 3.2))) {
+                    PlaceShape(outline: outline)
+                }
+                .accessibilityElement(children: .contain).accessibilityLabel("Map of the place")
             case let .exact(point, accuracy)?:
                 Map(initialPosition: region(point, meters: max(800, accuracy * 3))) {
                     MapCircle(center: point.coordinate, radius: max(15, accuracy))
