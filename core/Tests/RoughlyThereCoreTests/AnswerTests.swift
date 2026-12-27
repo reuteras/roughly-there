@@ -55,7 +55,8 @@ final class AnswerTests: XCTestCase {
         var settings = SharingSettings()
         settings.places = [Place(label: "Mall", center: work.center, radius: 500),
             Place(label: "Gym", center: work.center, radius: 50)]
-        XCTAssertEqual(content(settings, fix(59.3326, 18.0649)), .place(label: "Gym", outline: settings.places[1].outline))
+        XCTAssertEqual(content(settings, fix(59.3326, 18.0649)),
+            .place(label: "Gym", outline: settings.places[1].outline))
     }
 
     func testGridGivesTheSameAnswerAnywhereInASquare() {
