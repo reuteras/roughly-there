@@ -301,7 +301,7 @@ test("a status older than the phone's last word is refused", async () => {
     });
   leave(2);
   service.clearStatus(bo(), { revision: 3 });
-  for (const old of [1, 2, 3])
+  for (const old of [1, 2, 3, undefined])
     assert.throws(() => leave(old), code("old_status"));
   assert.equal(bo().status, null);
   leave(4);
