@@ -86,13 +86,21 @@ Simulatorn är på engelska från början. Byt språk i den under **Settings > G
 
 ### 7. Var båda personerna
 
-1. Välj en **annan** iPhone-simulator högst upp och tryck på ▶ igen. Om Xcode frågar om appen som körs ska
-   stoppas väljer du att lägga till den nya i stället.
-2. I den första simulatorn trycker du på **Skicka inbjudan** och kopierar. I den andra klistrar du in och trycker på **Anslut**. Om
-   urklippet inte följer med kopierar du från den första med **Edit > Copy** i simulatorns meny.
-3. Jämför koderna, och tryck på **Samma kod, godkänn** i den första.
-4. Ge varje simulator en position med **Features > Location** i menyn.
-5. Fråga den ena från den andra. Utan push låter du appen vara öppen i den som får frågan. Den letar efter frågor var 15:e sekund.
+Med [`just`](https://just.systems) installerat (`brew install just`) bygger ett enda kommando appen och startar den i två simulatorer, den andra på
+svenska, med var sin position:
+
+```sh
+just phones http://127.0.0.1:8080
+```
+
+En ny simulator startas om en gång av sig själv, eftersom iOS annars inte ger den någon adress för notiser.
+
+1. I den första trycker du på **Create invite** och **Send invite** och kopierar länken. I den andra klistrar du in den och trycker på **Anslut**.
+2. Jämför koderna, och tryck på **Same code, approve** i den första.
+3. Fråga den ena från den andra. En server utan nyckel för notiser kan inte skicka några, så låt appen vara öppen i den som får frågan. Den letar
+   efter frågor var 15:e sekund.
+
+`just a-home`, `just a-work` och `just a-travel` flyttar den första. `just wipe-phones` raderar båda, så att du kan börja om.
 
 ## Del 2: På en iPhone
 
